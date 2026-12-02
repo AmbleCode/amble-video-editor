@@ -1,0 +1,98 @@
+{
+  "note": "Built in a temp directory outside the repository with npm and esbuild; nothing here is an npm dependency of the package.",
+  "built": "2026-11-04",
+  "sources": {
+    "@huggingface/transformers": {
+      "version": "4.3.2",
+      "licence": "Apache-2.0",
+      "file": "dist/transformers.web.min.js"
+    },
+    "onnxruntime-web": {
+      "version": "1.31.1",
+      "licence": "MIT",
+      "files": [
+        "dist/ort.wasm.bundle.min.mjs",
+        "dist/ort-wasm-simd-threaded.mjs",
+        "dist/ort-wasm-simd-threaded.wasm"
+      ]
+    },
+    "bundled into transformers-lyre.js": {
+      "@huggingface/jinja": {
+        "version": "0.5.11"
+      },
+      "@huggingface/tokenizers": {
+        "version": "0.2.0"
+      },
+      "onnxruntime-common": {
+        "version": "1.30.0"
+      },
+      "protobufjs": {
+        "version": "7.6.6"
+      },
+      "long": {
+        "version": "5.3.2"
+      },
+      "flatbuffers": {
+        "version": "25.9.23"
+      },
+      "platform": {
+        "version": "1.3.6"
+      },
+      "guid-typescript": {
+        "version": "1.0.9"
+      }
+    }
+  },
+  "build": "esbuild transformers.web.min.js --bundle --format=esm --minify --alias:onnxruntime-web/webgpu=./ort.wasm.bundle.min.mjs --alias:onnxruntime-web=./ort.wasm.bundle.min.mjs --legal-comments=none",
+  "excluded": "sharp (stubbed out by the browser build's ignore-modules), onnxruntime-node, any webgpu/jsep wasm",
+  "files": {
+    "LICENSE-flatbuffers.txt": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "LICENSE-huggingface-jinja.txt": {
+      "bytes": 1069,
+      "sha256": "d6e7b19451c1b3d1d66353bb4b1274138953b3bfd9ae60c56e77b1f548796982"
+    },
+    "LICENSE-huggingface-tokenizers.txt": {
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "LICENSE-long.txt": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "LICENSE-onnxruntime.txt": {
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    "LICENSE-platform.txt": {
+      "bytes": 1095,
+      "sha256": "4a161ebed4f1ef933e16ccfa00d86c718703f5d015a9987ea7ce1bb72a43cd22"
+    },
+    "LICENSE-protobufjs.txt": {
+      "bytes": 1937,
+      "sha256": "49d6a1c9a623784c61c6cb70f773f3457faceb1914a13c8560a9823b7631950c"
+    },
+    "LICENSE-transformers.js.txt": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "ThirdPartyNotices-onnxruntime.txt": {
+      "bytes": 333694,
+      "sha256": "1624b71afb8ec44bd85fd7a8c0e84d4ac0d74de3b56aa6b04005443e1cf4a300"
+    },
+    "ort-wasm-simd-threaded.mjs": {
+      "bytes": 24738,
+      "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3"
+    },
+    "ort-wasm-simd-threaded.wasm": {
+      "bytes": 14848852,
+      "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+    },
+    "transformers-lyre.js": {
+      "bytes": 545355,
+      "sha256": "9386ecd3ed56a69f7be11ef32d3d352429fb9a2a20a67d7cd9f156d1c52a90c8"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "video-editor",
+  "name": "Video editor",
+  "requirements": {
+    "paseo": ">=0.11.2 <1.0.0",
+    "lyre": ">=0.1.9 <1.0.0"
+  },
+  "description": "Edit imported footage in the workspace panel, with Amble agents operating the same project.",
+  "icon": "assets/icon.png",
+  "category": "addon",
+  "demo": {
+    "title": "Edit footage in the workspace",
+    "summary": "The real installed video editor with a generated test clip. The capture is cropped to the extension panel.",
+    "recordedVersion": "0.1.0",
+    "steps": [
+      "Import a video, audio file or image and add it to the timeline.",
+      "Select a clip to edit its properties; panel and agent edits share undo history.",
+      "Review the timeline, then open Export for supported output options."
+    ],
+    "images": [
+      {
+        "src": "assets/demo/panel.png",
+        "alt": "Video editor media bin, test-pattern player, clip inspector and multitrack timeline",
+        "caption": "Installed Windows capture from attempt 8; generated test-pattern footage."
+      }
+    ],
+    "agentUses": [
+      "Inspect clips and capabilities, apply timeline edits, undo or redo changes, and start or check an export while the editor is available."
+    ]
+  }
+}

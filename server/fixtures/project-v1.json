@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "projectId": "project",
+  "workspaceId": "workspace",
+  "document": {
+    "schemaVersion": 1,
+    "revision": 4,
+    "title": "Launch teaser",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#000000",
+    "updatedAt": "2026-10-30T09:15:00.000Z",
+    "assets": [
+      {
+        "id": "asset_1",
+        "kind": "video",
+        "name": "intro.mp4",
+        "mime": "video/mp4",
+        "bytes": 18400000,
+        "duration": 24.5,
+        "width": 1920,
+        "height": 1080,
+        "missing": false,
+        "source": { "kind": "store", "key": "assets/asset_1/intro.mp4" }
+      },
+      {
+        "id": "asset_2",
+        "kind": "audio",
+        "name": "theme.mp3",
+        "mime": "audio/mpeg",
+        "bytes": 3200000,
+        "duration": 60,
+        "width": null,
+        "height": null,
+        "missing": false,
+        "source": { "kind": "store", "key": "assets/asset_2/theme.mp3" }
+      }
+    ],
+    "tracks": [
+      { "id": "V1", "kind": "video", "name": "Video 1", "muted": false, "hidden": false },
+      { "id": "A1", "kind": "audio", "name": "Audio 1", "muted": false, "hidden": false },
+      { "id": "T1", "kind": "title", "name": "Titles", "muted": false, "hidden": false }
+    ],
+    "clips": [
+      {
+        "id": "clip_video",
+        "kind": "media",
+        "trackId": "V1",
+        "assetId": "asset_1",
+        "start": 0,
+        "duration": 12,
+        "inPoint": 5,
+        "opacity": 1,
+        "volume": 1,
+        "muted": false
+      },
+      {
+        "id": "clip_music",
+        "kind": "media",
+        "trackId": "A1",
+        "assetId": "asset_2",
+        "start": 0,
+        "duration": 20,
+        "inPoint": 0,
+        "opacity": 1,
+        "volume": 0.8,
+        "muted": false
+      },
+      {
+        "id": "clip_title",
+        "kind": "title",
+        "trackId": "T1",
+        "title": {
+          "text": "Amble 0.2 is here",
+          "fontSize": 64,
+          "color": "#ffffff",
+          "background": "#000000",
+          "position": "bottom"
+        },
+        "start": 1,
+        "duration": 4,
+        "inPoint": 0,
+        "opacity": 1,
+        "volume": 0,
+        "muted": true
+      }
+    ]
+  },
+  "past": [
+    {
+      "id": "h1",
+      "label": "Add intro.mp4",
+      "actor": "manual",
+      "at": "2026-10-30T09:10:00.000Z",
+      "document": {
+        "schemaVersion": 1,
+        "revision": 3,
+        "title": "Launch teaser",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "background": "#000000",
+        "updatedAt": "2026-10-30T09:10:00.000Z",
+        "assets": [
+          {
+            "id": "asset_1",
+            "kind": "video",
+            "name": "intro.mp4",
+            "mime": "video/mp4",
+            "bytes": 18400000,
+            "duration": 24.5,
+            "width": 1920,
+            "height": 1080,
+            "missing": false,
+            "source": { "kind": "store", "key": "assets/asset_1/intro.mp4" }
+          },
+          {
+            "id": "asset_2",
+            "kind": "audio",
+            "name": "theme.mp3",
+            "mime": "audio/mpeg",
+            "bytes": 3200000,
+            "duration": 60,
+            "width": null,
+            "height": null,
+            "missing": false,
+            "source": { "kind": "store", "key": "assets/asset_2/theme.mp3" }
+          }
+        ],
+        "tracks": [
+          { "id": "V1", "kind": "video", "name": "Video 1", "muted": false, "hidden": false },
+          { "id": "A1", "kind": "audio", "name": "Audio 1", "muted": false, "hidden": false },
+          { "id": "T1", "kind": "title", "name": "Titles", "muted": false, "hidden": false }
+        ],
+        "clips": []
+      }
+    }
+  ],
+  "future": [],
+  "jobs": []
+}

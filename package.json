@@ -1,0 +1,43 @@
+{
+  "name": "amble-video-editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional video editor for Amble. Agents and the panel edit one shared project.",
+  "license": "MIT",
+  "files": [
+    "amble-plugin.json",
+    "index.client.tsx",
+    "index.server.ts",
+    "client",
+    "server",
+    "shared",
+    "vendor",
+    "!server/**/*.test.ts",
+    "!shared/**/*.test.ts",
+    "!client/**/*.test.ts",
+    "!client/**/*.test-support.ts",
+    "!server/fixtures",
+    "README.md",
+    "OVERVIEW.md",
+    "LICENSE",
+    "LICENSE-openreel",
+    "NOTICE.md",
+    "assets"
+  ],
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@amble/plugin": "0.16.1",
+    "@getpaseo/client": "0.11.2",
+    "@types/node": "^22.0.0",
+    "@types/react": "~19.2.0",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.6",
+    "zod": "4.6.7"
+  }
+}

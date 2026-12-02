@@ -1,0 +1,81 @@
+import { useRpc } from "@amble/plugin/client";
+import {
+  appendExportChunk,
+  appendMediaImport,
+  applyVideoEdit,
+  beginExportUpload,
+  beginMediaImport,
+  cancelMediaImport,
+  cancelVideoExport,
+  claimVideoExport,
+  failVideoExport,
+  finishExportUpload,
+  finishMediaImport,
+  forgetAsset,
+  getVideoEditor,
+  getVideoExport,
+  heartbeatVideoExport,
+  importWorkspaceMedia,
+  readMediaChunk,
+  redoVideoEdit,
+  startVideoExport,
+  undoVideoEdit,
+  // Stream F
+  applyVideoTemplate,
+  createVideoProject,
+  deleteVideoProject,
+  getAssetThumbnail,
+  getVideoHistory,
+  importVideoDocument,
+  jumpVideoHistory,
+  listVideoProjects,
+  listVideoTemplates,
+  openVideoProject,
+  renameVideoProject,
+  setAssetMetadata,
+  setAssetThumbnail,
+} from "../shared/actions";
+
+/**
+ * Every RPC the panel calls, as stable callbacks. Streams that add an RPC contract add
+ * one line here (append-only) and read it from `useVideoEditorRpc()`.
+ */
+export function useVideoEditorRpc() {
+  return {
+    getEditor: useRpc(getVideoEditor),
+    applyEdit: useRpc(applyVideoEdit),
+    undo: useRpc(undoVideoEdit),
+    redo: useRpc(redoVideoEdit),
+    importWorkspace: useRpc(importWorkspaceMedia),
+    startExport: useRpc(startVideoExport),
+    cancelJob: useRpc(cancelVideoExport),
+    readChunk: useRpc(readMediaChunk),
+    beginImport: useRpc(beginMediaImport),
+    appendImport: useRpc(appendMediaImport),
+    finishImport: useRpc(finishMediaImport),
+    cancelImport: useRpc(cancelMediaImport),
+    forget: useRpc(forgetAsset),
+    setMetadata: useRpc(setAssetMetadata),
+    claim: useRpc(claimVideoExport),
+    heartbeat: useRpc(heartbeatVideoExport),
+    beginExport: useRpc(beginExportUpload),
+    appendExport: useRpc(appendExportChunk),
+    finishExport: useRpc(finishExportUpload),
+    failExport: useRpc(failVideoExport),
+    inspectExport: useRpc(getVideoExport),
+    // Stream F: projects, templates, history, thumbnails, package import.
+    listProjects: useRpc(listVideoProjects),
+    createProject: useRpc(createVideoProject),
+    openProject: useRpc(openVideoProject),
+    renameProject: useRpc(renameVideoProject),
+    deleteProject: useRpc(deleteVideoProject),
+    listTemplates: useRpc(listVideoTemplates),
+    applyTemplate: useRpc(applyVideoTemplate),
+    getHistory: useRpc(getVideoHistory),
+    jumpHistory: useRpc(jumpVideoHistory),
+    importDocument: useRpc(importVideoDocument),
+    setThumbnail: useRpc(setAssetThumbnail),
+    getThumbnail: useRpc(getAssetThumbnail),
+  };
+}
+export type VideoEditorRpc = ReturnType<typeof useVideoEditorRpc>;
