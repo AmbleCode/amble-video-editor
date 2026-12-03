@@ -25,12 +25,21 @@ function key(partial: Partial<ShortcutEvent> & { key: string }): ShortcutEvent {
   return { target: body, ...partial };
 }
 
-function resolve(event: ShortcutEvent, options: { active?: boolean; busy?: boolean; selected?: string | null } = {}) {
+function resolve(
+  event: ShortcutEvent,
+  options: { active?: boolean; busy?: boolean; selected?: string | null } = {},
+) {
   const { api } = fakeApi(fixtureDocument(), {
     selected: options.selected === undefined ? "c1" : options.selected,
     playhead: 4,
   });
-  return resolveShortcut(SHORTCUTS, event, { active: options.active ?? true, api, busy: options.busy ?? false })?.id ?? null;
+  return (
+    resolveShortcut(SHORTCUTS, event, {
+      active: options.active ?? true,
+      api,
+      busy: options.busy ?? false,
+    })?.id ?? null
+  );
 }
 
 describe("describeKey", () => {
@@ -38,7 +47,9 @@ describe("describeKey", () => {
     expect(describeKey({ key: "z", ctrlKey: true })).toBe("mod+z");
     expect(describeKey({ key: "z", metaKey: true, shiftKey: true })).toBe("mod+shift+z");
     expect(describeKey({ key: "Z", metaKey: true, shiftKey: true })).toBe("mod+shift+z");
-    expect(describeKey({ key: "ArrowLeft", altKey: true, shiftKey: true })).toBe("alt+shift+arrowleft");
+    expect(describeKey({ key: "ArrowLeft", altKey: true, shiftKey: true })).toBe(
+      "alt+shift+arrowleft",
+    );
     expect(describeKey({ key: " " })).toBe("space");
     expect(describeKey({ key: "S", shiftKey: true })).toBe("shift+s");
   });
@@ -61,9 +72,31 @@ describe("registry", () => {
   test("covers every key the editor promises", () => {
     const keys = new Set(SHORTCUTS.flatMap((shortcut) => shortcut.keys));
     for (const expected of [
-      "space", "j", "k", "l", "arrowleft", "arrowright", "shift+arrowleft", "shift+arrowright",
-      "home", "end", "s", "q", "w", "delete", "backspace", "mod+z", "mod+shift+z", "mod+y",
-      "n", "m", "i", "o", "+", "-", "?",
+      "space",
+      "j",
+      "k",
+      "l",
+      "arrowleft",
+      "arrowright",
+      "shift+arrowleft",
+      "shift+arrowright",
+      "home",
+      "end",
+      "s",
+      "q",
+      "w",
+      "delete",
+      "backspace",
+      "mod+z",
+      "mod+shift+z",
+      "mod+y",
+      "n",
+      "m",
+      "i",
+      "o",
+      "+",
+      "-",
+      "?",
     ]) {
       expect(keys.has(expected), expected).toBe(true);
     }
@@ -78,11 +111,17 @@ describe("registry", () => {
   test("the help list is built from the registry and shows aliases together", () => {
     const groups = groupedShortcuts();
     expect(groups.map((entry) => entry.group)).toEqual([
-      "Playback", "Editing", "Markers and range", "Timeline view", "General",
+      "Playback",
+      "Editing",
+      "Markers and range",
+      "Timeline view",
+      "General",
     ]);
     const all = groups.flatMap((entry) => entry.items);
     expect(all).toHaveLength(SHORTCUTS.length);
-    expect(all.find((item) => item.id === "redo")!.keys).toBe("Ctrl/Cmd + Shift + Z / Ctrl/Cmd + Y");
+    expect(all.find((item) => item.id === "redo")!.keys).toBe(
+      "Ctrl/Cmd + Shift + Z / Ctrl/Cmd + Y",
+    );
     expect(all.find((item) => item.id === "frame-back")!.keys).toBe("←");
     expect(all.find((item) => item.id === "zoom-in")!.keys).toBe("+ / =");
     expect(formatKeys("alt+shift+arrowright")).toBe("Alt + Shift + →");
@@ -91,7 +130,12 @@ describe("registry", () => {
 
 describe("input guard", () => {
   test("text fields, selects, editable content and sliders keep their keys", () => {
-    for (const target of [input, area, editable, { tag: "select", editable: false, role: null, id: null }]) {
+    for (const target of [
+      input,
+      area,
+      editable,
+      { tag: "select", editable: false, role: null, id: null },
+    ]) {
       expect(isTypingTarget(target)).toBe(true);
       expect(resolve(key({ key: "s", target }))).toBeNull();
       expect(resolve(key({ key: " ", target }))).toBeNull();
@@ -110,7 +154,7 @@ describe("input guard", () => {
     }
     // The other shortcuts still work from the canvas box.
     expect(resolve(key({ key: "s", target: canvasHandle }))).toBe("split");
-    expect(resolve(key({ key: " " , target: canvasHandle }))).toBe("play-pause");
+    expect(resolve(key({ key: " ", target: canvasHandle }))).toBe("play-pause");
   });
 
   test("a keystroke is ignored while an IME is composing or when another handler already took it", () => {
@@ -207,9 +251,21 @@ describe("dispatch", () => {
     expect(resolve(key({ key: "Delete" }), { selected: null })).toBeNull();
     expect(resolve(key({ key: "ArrowLeft", altKey: true }), { selected: null })).toBeNull();
     const closed = fakeApi(fixtureDocument());
-    expect(resolveShortcut(SHORTCUTS, key({ key: "Escape" }), { active: true, api: closed.api, busy: false })).toBeNull();
+    expect(
+      resolveShortcut(SHORTCUTS, key({ key: "Escape" }), {
+        active: true,
+        api: closed.api,
+        busy: false,
+      }),
+    ).toBeNull();
     closed.api.store.set({ shortcutsOpen: true });
-    expect(resolveShortcut(SHORTCUTS, key({ key: "Escape" }), { active: true, api: closed.api, busy: false })?.id).toBe("help-close");
+    expect(
+      resolveShortcut(SHORTCUTS, key({ key: "Escape" }), {
+        active: true,
+        api: closed.api,
+        busy: false,
+      })?.id,
+    ).toBe("help-close");
   });
 });
 

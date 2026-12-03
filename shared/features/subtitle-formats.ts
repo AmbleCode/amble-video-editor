@@ -48,8 +48,17 @@ const NAMED_ENTITIES: Record<string, string> = {
 function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z]{2,6});/g, (whole, body: string) => {
     if (body[0] === "#") {
-      const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-      if (!Number.isFinite(code) || code < 32 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return "";
+      const code =
+        body[1] === "x" || body[1] === "X"
+          ? parseInt(body.slice(2), 16)
+          : parseInt(body.slice(1), 10);
+      if (
+        !Number.isFinite(code) ||
+        code < 32 ||
+        code > 0x10ffff ||
+        (code >= 0xd800 && code <= 0xdfff)
+      )
+        return "";
       return String.fromCodePoint(code);
     }
     const named = NAMED_ENTITIES[body.toLowerCase()];
@@ -59,11 +68,18 @@ function decodeEntities(text: string): string {
 
 /** Strips markup from one cue's text and normalises whitespace per line. */
 export function cleanCueText(raw: string): string {
-  const noTags = raw.replace(/\{\\[^}]*\}/g, "").replace(/<\/?[A-Za-z][^<>]*>|<\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}>/g, "");
+  const noTags = raw
+    .replace(/\{\\[^}]*\}/g, "")
+    .replace(/<\/?[A-Za-z][^<>]*>|<\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}>/g, "");
   const decoded = decodeEntities(noTags);
   return decoded
     .split("\n")
-    .map((line) => line.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/[ \t]+/g, " ").trim())
+    .map((line) =>
+      line
+        .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+        .replace(/[ \t]+/g, " ")
+        .trim(),
+    )
     .filter((line) => line.length > 0)
     .join("\n");
 }
@@ -144,13 +160,19 @@ export function formatTimestamp(seconds: number, separator: "," | "."): string {
 
 function bodyLines(text: string): string {
   // A blank line would end the cue in both formats.
-  return text.replace(/\r\n?/g, "\n").split("\n").map((line) => line.trim()).filter(Boolean).join("\n");
+  return text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function formatSrt(cues: readonly ParsedCue[]): string {
   return cues
-    .map((cue, index) =>
-      `${index + 1}\n${formatTimestamp(cue.start, ",")} --> ${formatTimestamp(cue.end, ",")}\n${bodyLines(cue.text)}\n`
+    .map(
+      (cue, index) =>
+        `${index + 1}\n${formatTimestamp(cue.start, ",")} --> ${formatTimestamp(cue.end, ",")}\n${bodyLines(cue.text)}\n`,
     )
     .join("\n");
 }

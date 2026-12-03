@@ -168,7 +168,14 @@ export const overlayFinishStage: RenderStage = {
     runEffects(layer.target, state.effects, width, height);
     // The layer already carries the clip's alpha (the text and shape stages draw with it).
     paintBlended(input, () =>
-      paint(layer.original, state, layer.canvas, { x: 0, y: 0, w: width, h: height }, state.dest, 1),
+      paint(
+        layer.original,
+        state,
+        layer.canvas,
+        { x: 0, y: 0, w: width, h: height },
+        state.dest,
+        1,
+      ),
     );
   },
 };
@@ -194,7 +201,14 @@ function drawAdjustment(input: RenderStageInput): void {
   // Opacity is the strength of the adjustment: it mixes the adjusted copy over the original.
   const flat: RenderFrameState = { ...state, filters: [], rotation: 0, flipH: false, flipV: false };
   paintBlended(input, () =>
-    paint(ctx, flat, canvas, { x: 0, y: 0, w: width, h: height }, { x: 0, y: 0, w: width, h: height }, state.alpha),
+    paint(
+      ctx,
+      flat,
+      canvas,
+      { x: 0, y: 0, w: width, h: height },
+      { x: 0, y: 0, w: width, h: height },
+      state.alpha,
+    ),
   );
 }
 

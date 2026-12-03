@@ -79,20 +79,20 @@ export function Timeline({ api }: TimelineProps) {
   // Measure the lane area (the scroller minus the sticky header column).
   const onLayout = useCallback(
     (event: LayoutChangeEvent) => {
-      const width = Math.max(0, Math.round(event.nativeEvent.layout.width - LAYOUT.trackHeaderWidth));
+      const width = Math.max(
+        0,
+        Math.round(event.nativeEvent.layout.width - LAYOUT.trackHeaderWidth),
+      );
       store.set({ timelineViewport: width });
     },
     [store],
   );
 
-  const onScroll = useCallback(
-    (event: { nativeEvent: { contentOffset: { x: number } } }) => {
-      scrollX.current = event.nativeEvent.contentOffset.x;
-      const half = Math.max(1, latest.current.viewport / 2);
-      setWindowKey(Math.floor(scrollX.current / half));
-    },
-    [],
-  );
+  const onScroll = useCallback((event: { nativeEvent: { contentOffset: { x: number } } }) => {
+    scrollX.current = event.nativeEvent.contentOffset.x;
+    const half = Math.max(1, latest.current.viewport / 2);
+    setWindowKey(Math.floor(scrollX.current / half));
+  }, []);
 
   // Latest values for the native wheel handler and the scroll effects.
   const latest = useRef({ pps, viewport, duration: api.duration, playhead, zoom });
@@ -108,7 +108,10 @@ export function Timeline({ api }: TimelineProps) {
     const fallback =
       lastPps.current > 0 && playheadX >= 0 && playheadX <= current.viewport
         ? { time: current.playhead, x: current.playhead * lastPps.current - scrollX.current }
-        : { time: (scrollX.current + current.viewport / 2) / lastPps.current, x: current.viewport / 2 };
+        : {
+            time: (scrollX.current + current.viewport / 2) / lastPps.current,
+            x: current.viewport / 2,
+          };
     const target = anchor.current ?? fallback;
     anchor.current = null;
     lastPps.current = pps;
@@ -118,7 +121,12 @@ export function Timeline({ api }: TimelineProps) {
   // Follow the playhead off screen (playback, keyboard steps) but never during a scrub.
   useEffect(() => {
     if (gesture.scrubbing) return;
-    const next = revealScroll(playhead, latest.current.pps, scrollX.current, latest.current.viewport);
+    const next = revealScroll(
+      playhead,
+      latest.current.pps,
+      scrollX.current,
+      latest.current.viewport,
+    );
     if (next !== null) scrollRef.current?.scrollTo({ x: next, animated: false });
   }, [playhead, gesture.scrubbing]);
 
@@ -140,7 +148,9 @@ export function Timeline({ api }: TimelineProps) {
         if (!event.ctrlKey && !event.metaKey) return;
         event.preventDefault();
         const current = latest.current;
-        const rect = (node as { getBoundingClientRect(): { left: number } }).getBoundingClientRect();
+        const rect = (
+          node as { getBoundingClientRect(): { left: number } }
+        ).getBoundingClientRect();
         const x = Math.max(0, event.clientX - rect.left - LAYOUT.trackHeaderWidth);
         const fit = fitPps(current.viewport, current.duration);
         const next = clampPps(current.pps * Math.exp(-event.deltaY * 0.01), fit);
@@ -178,8 +188,15 @@ export function Timeline({ api }: TimelineProps) {
       onLayout={onLayout}
       onScroll={onScroll}
       scrollEventThrottle={32}
-      style={[{ flex: 1, backgroundColor: editorTokens(theme).tlBg }, SCROLLER, web({ userSelect: "none" })]}
-      contentContainerStyle={{ width: LAYOUT.trackHeaderWidth + model.contentWidth, minHeight: "100%" }}
+      style={[
+        { flex: 1, backgroundColor: editorTokens(theme).tlBg },
+        SCROLLER,
+        web({ userSelect: "none" }),
+      ]}
+      contentContainerStyle={{
+        width: LAYOUT.trackHeaderWidth + model.contentWidth,
+        minHeight: "100%",
+      }}
     >
       <Ruler
         pps={pps}
@@ -212,7 +229,13 @@ export function Timeline({ api }: TimelineProps) {
       <View
         pointerEvents="none"
         style={[
-          { position: "absolute", top: RULER_HEIGHT, bottom: 0, left: LAYOUT.trackHeaderWidth, right: 0 },
+          {
+            position: "absolute",
+            top: RULER_HEIGHT,
+            bottom: 0,
+            left: LAYOUT.trackHeaderWidth,
+            right: 0,
+          },
           web({ zIndex: 4 }),
         ]}
       >
@@ -252,7 +275,10 @@ export function Timeline({ api }: TimelineProps) {
               borderColor: theme.colors.border,
             }}
           >
-            <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.foreground, fontSize: 10 }}>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ color: theme.colors.foreground, fontSize: 10 }}
+            >
               {gesture.hint}
             </Text>
           </View>

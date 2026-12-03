@@ -11,9 +11,19 @@ const BAR_HEIGHT = 56;
 function Bars({ counts, color, label }: { counts: number[]; color: string; label: string }) {
   const max = Math.max(1, ...counts);
   return (
-    <View accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "flex-end", height: BAR_HEIGHT, gap: 0 }}>
+    <View
+      accessibilityLabel={label}
+      style={{ flexDirection: "row", alignItems: "flex-end", height: BAR_HEIGHT, gap: 0 }}
+    >
       {counts.map((count, index) => (
-        <View key={index} style={{ flex: 1, height: Math.max(count > 0 ? 1 : 0, (count / max) * BAR_HEIGHT), backgroundColor: color }} />
+        <View
+          key={index}
+          style={{
+            flex: 1,
+            height: Math.max(count > 0 ? 1 : 0, (count / max) * BAR_HEIGHT),
+            backgroundColor: color,
+          }}
+        />
       ))}
     </View>
   );
@@ -43,7 +53,11 @@ export function ScopesGroup() {
       {scopes && stats ? (
         <>
           <Note>Luma histogram (dark to bright)</Note>
-          <Bars counts={scopes.histogram.luma} color={theme.colors.foreground} label="Luma histogram" />
+          <Bars
+            counts={scopes.histogram.luma}
+            color={theme.colors.foreground}
+            label="Luma histogram"
+          />
           <Note>Red, green and blue</Note>
           <Bars counts={scopes.histogram.r} color="#e5484d" label="Red histogram" />
           <Bars counts={scopes.histogram.g} color="#30a46c" label="Green histogram" />
@@ -53,7 +67,14 @@ export function ScopesGroup() {
             {scopes.waveform.map((row, y) => (
               <View key={y} style={{ flexDirection: "row", height: 6 }}>
                 {row.map((count, x) => (
-                  <View key={x} style={{ flex: 1, backgroundColor: "#7ee787", opacity: count === 0 ? 0 : 0.2 + 0.8 * (count / waveMax) }} />
+                  <View
+                    key={x}
+                    style={{
+                      flex: 1,
+                      backgroundColor: "#7ee787",
+                      opacity: count === 0 ? 0 : 0.2 + 0.8 * (count / waveMax),
+                    }}
+                  />
                 ))}
               </View>
             ))}
@@ -61,7 +82,10 @@ export function ScopesGroup() {
           <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>
             {`Luma ${stats.lumaMin}-${stats.lumaMax} (mean ${stats.lumaMean}). Crushed ${stats.crushedPercent}%, clipped ${stats.clippedPercent}%. Mean R ${stats.mean.r} G ${stats.mean.g} B ${stats.mean.b}. ${SCOPE_BINS} bins per channel.`}
           </Text>
-          <Note>Measures the preview canvas (what you see, after every effect), not the source file. It does not update while playing.</Note>
+          <Note>
+            Measures the preview canvas (what you see, after every effect), not the source file. It
+            does not update while playing.
+          </Note>
         </>
       ) : null}
     </Group>

@@ -1,5 +1,10 @@
 import { useCallback, useMemo, useRef } from "react";
-import type { EditorDocument, EditorOperation, EditorSnapshot, VideoAsset } from "../../shared/editor";
+import type {
+  EditorDocument,
+  EditorOperation,
+  EditorSnapshot,
+  VideoAsset,
+} from "../../shared/editor";
 import type { BrowserWindow, DomFile } from "../dom";
 import { ACCEPT, errorCode, randomId } from "../format";
 import {
@@ -13,11 +18,7 @@ import {
 } from "../media";
 import type { VideoEditorRpc } from "../rpc";
 import type { EditorStore, MediaActions } from "../state";
-import {
-  THUMBNAIL_MAX_SOURCE_BYTES,
-  makeThumbnail,
-  pngDataUrl,
-} from "./thumbnails";
+import { THUMBNAIL_MAX_SOURCE_BYTES, makeThumbnail, pngDataUrl } from "./thumbnails";
 import type { ImportQueueItem, RecordedClip } from "./types";
 
 interface QueuedFile {
@@ -62,7 +63,9 @@ export function useMediaActions(input: {
   const patchItem = useCallback(
     (id: string, patch: Partial<ImportQueueItem>) => {
       store.set((state) => ({
-        importQueue: state.importQueue.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+        importQueue: state.importQueue.map((item) =>
+          item.id === id ? { ...item, ...patch } : item,
+        ),
       }));
     },
     [store],
@@ -113,7 +116,10 @@ export function useMediaActions(input: {
       while (pending.current.length > 0) {
         const entry = pending.current.shift()!;
         const remaining = pending.current.length;
-        store.set({ busy: remaining > 0 ? `Importing media (${remaining} more waiting)` : "Importing media", error: null });
+        store.set({
+          busy: remaining > 0 ? `Importing media (${remaining} more waiting)` : "Importing media",
+          error: null,
+        });
         patchItem(entry.item.id, { state: "uploading", progress: 0 });
         try {
           let result;
@@ -141,12 +147,18 @@ export function useMediaActions(input: {
       const lastFailure = [...state.importQueue].reverse().find((item) => item.state === "failed");
       store.set({
         busy: null,
-        notice: imported > 0
-          ? `Imported ${imported} ${imported === 1 ? "file" : "files"}${failed > 0 ? `, ${failed} failed` : ""}${
-            skippedCount > 0 ? `, skipped ${skippedCount} that ${skippedCount === 1 ? "is" : "are"} not video, audio or image` : ""
-          }.`
-          : state.notice,
-        error: failed > 0 && imported === 0 ? (lastFailure?.error ?? "VIDEO_EDITOR_FAILED") : state.error,
+        notice:
+          imported > 0
+            ? `Imported ${imported} ${imported === 1 ? "file" : "files"}${failed > 0 ? `, ${failed} failed` : ""}${
+                skippedCount > 0
+                  ? `, skipped ${skippedCount} that ${skippedCount === 1 ? "is" : "are"} not video, audio or image`
+                  : ""
+              }.`
+            : state.notice,
+        error:
+          failed > 0 && imported === 0
+            ? (lastFailure?.error ?? "VIDEO_EDITOR_FAILED")
+            : state.error,
       });
       await refetch();
     }
@@ -163,7 +175,9 @@ export function useMediaActions(input: {
       store.set((state) => ({
         // Finished rows are dropped when a new batch starts so the list stays about this batch.
         importQueue: [
-          ...state.importQueue.filter((item) => item.state === "waiting" || item.state === "uploading"),
+          ...state.importQueue.filter(
+            (item) => item.state === "waiting" || item.state === "uploading",
+          ),
           ...queued.map((entry) => entry.item),
         ],
       }));
@@ -200,7 +214,14 @@ export function useMediaActions(input: {
         return;
       }
       // Relink one existing asset: single file, same asset id.
-      const accept = kind === "video" ? "video/*" : kind === "audio" ? "audio/*" : kind === "image" ? "image/*" : ACCEPT;
+      const accept =
+        kind === "video"
+          ? "video/*"
+          : kind === "audio"
+            ? "audio/*"
+            : kind === "image"
+              ? "image/*"
+              : ACCEPT;
       const file = await pickFile(browser, accept);
       if (!file) return;
       store.set({ busy: "Importing media", error: null, notice: null });
@@ -215,7 +236,8 @@ export function useMediaActions(input: {
           append: (request) => appendImport(request),
           finish: (request) => finishImport(request),
           cancel: (request) => cancelImport(request),
-          onProgress: (progress) => store.set({ busy: `Importing media ${Math.round(progress * 100)}%` }),
+          onProgress: (progress) =>
+            store.set({ busy: `Importing media ${Math.round(progress * 100)}%` }),
         });
         store.set({ notice: `Imported ${result.asset.name}` });
         await refetch();
@@ -226,7 +248,18 @@ export function useMediaActions(input: {
         store.set({ busy: null });
       }
     },
-    [appendImport, beginImport, browser, cancelImport, document, finishImport, importFiles, refetch, scope, store],
+    [
+      appendImport,
+      beginImport,
+      browser,
+      cancelImport,
+      document,
+      finishImport,
+      importFiles,
+      refetch,
+      scope,
+      store,
+    ],
   );
 
   const importRecording = useCallback(
@@ -234,7 +267,11 @@ export function useMediaActions(input: {
       await enqueue([
         {
           file: blobAsFile(recording.blob, recording.name, recording.mime),
-          metadata: { duration: recording.duration, width: recording.width, height: recording.height },
+          metadata: {
+            duration: recording.duration,
+            width: recording.width,
+            height: recording.height,
+          },
         },
       ]);
     },
@@ -243,7 +280,9 @@ export function useMediaActions(input: {
 
   const clearImportQueue = useCallback(() => {
     store.set((state) => ({
-      importQueue: state.importQueue.filter((item) => item.state === "waiting" || item.state === "uploading"),
+      importQueue: state.importQueue.filter(
+        (item) => item.state === "waiting" || item.state === "uploading",
+      ),
     }));
   }, [store]);
 
@@ -263,7 +302,10 @@ export function useMediaActions(input: {
         if (!assetUrls || asset.bytes > THUMBNAIL_MAX_SOURCE_BYTES) return null;
         try {
           const url = await assetUrls.resolve(asset);
-          const data = await makeThumbnail(browser, { url, kind: asset.kind === "image" ? "image" : "video" });
+          const data = await makeThumbnail(browser, {
+            url,
+            kind: asset.kind === "image" ? "image" : "video",
+          });
           if (!data) return null;
           await setThumbnail({ ...scope, assetId: asset.id, data }).catch(() => undefined);
           return pngDataUrl(data);
@@ -284,7 +326,7 @@ export function useMediaActions(input: {
     (asset: VideoAsset) => {
       if (!document) return;
       const track = document.tracks.find((candidate) =>
-        asset.kind === "audio" ? candidate.kind === "audio" : candidate.kind === "video"
+        asset.kind === "audio" ? candidate.kind === "audio" : candidate.kind === "video",
       );
       if (!track) {
         store.set({ error: "VIDEO_EDITOR_TRACK_NOT_FOUND" });
@@ -298,9 +340,8 @@ export function useMediaActions(input: {
       // record it on the asset (so the bin, trim limits and agents see it), then add the clip
       // in the same step using the revision the metadata write returned.
       void (async () => {
-        const measured = browser && assetUrls
-          ? await probeAssetMetadata(browser, assetUrls, asset)
-          : null;
+        const measured =
+          browser && assetUrls ? await probeAssetMetadata(browser, assetUrls, asset) : null;
         if (!measured || measured.duration === null) {
           store.set({ error: "VIDEO_EDITOR_DURATION_UNKNOWN", notice: null });
           return;
@@ -341,7 +382,7 @@ export function useMediaActions(input: {
           ...scope,
           path: path.trim(),
           expectedRevision: document.revision,
-        }).then((result: { snapshot: EditorSnapshot }) => result.snapshot)
+        }).then((result: { snapshot: EditorSnapshot }) => result.snapshot),
       );
     },
     [document, importWorkspace, run, scope],
@@ -351,7 +392,7 @@ export function useMediaActions(input: {
     (asset: VideoAsset) => {
       if (!document) return;
       void run("Removing asset", () =>
-        forget({ ...scope, assetId: asset.id, expectedRevision: document.revision })
+        forget({ ...scope, assetId: asset.id, expectedRevision: document.revision }),
       );
     },
     [document, forget, run, scope],

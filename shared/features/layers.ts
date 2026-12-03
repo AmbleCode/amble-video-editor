@@ -1,8 +1,19 @@
 import { z } from "zod";
 import type { EditorDocument } from "../editor";
-import { VIDEO_EDITOR_MAX_CLIPS, VIDEO_EDITOR_MAX_DURATION, VIDEO_EDITOR_MAX_TRACKS } from "../limits";
+import {
+  VIDEO_EDITOR_MAX_CLIPS,
+  VIDEO_EDITOR_MAX_DURATION,
+  VIDEO_EDITOR_MAX_TRACKS,
+} from "../limits";
 import { checkedStart, trackIndexOrFail } from "./clip-ops";
-import { durationNumber, fail, identifier, overlayClipBase, positiveDuration, roundTime } from "./common";
+import {
+  durationNumber,
+  fail,
+  identifier,
+  overlayClipBase,
+  positiveDuration,
+  roundTime,
+} from "./common";
 import { visualClipShape } from "./compose";
 import { defaultTrackName, nextTrackId } from "./track-utils";
 import { defineFeatureOperation, type EditorFeature } from "./types";
@@ -70,14 +81,21 @@ const addAdjustmentLayer = defineFeatureOperation(
       if (track.kind !== "video") fail("VIDEO_EDITOR_TRACK_KIND");
     } else {
       trackId = tracks.find(
-        (track) => track.kind === "video" && !track.locked && freeFor(document, track.id, start, duration),
+        (track) =>
+          track.kind === "video" && !track.locked && freeFor(document, track.id, start, duration),
       )?.id;
       if (trackId === undefined) {
         if (tracks.length >= VIDEO_EDITOR_MAX_TRACKS) fail("VIDEO_EDITOR_TRACK_LIMIT");
         trackId = nextTrackId(tracks, "video");
         tracks = [
           ...tracks,
-          { id: trackId, kind: "video", name: defaultTrackName(tracks, "video"), muted: false, hidden: false },
+          {
+            id: trackId,
+            kind: "video",
+            name: defaultTrackName(tracks, "video"),
+            muted: false,
+            hidden: false,
+          },
         ];
       }
     }

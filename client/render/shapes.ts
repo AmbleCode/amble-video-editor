@@ -11,7 +11,14 @@
 import type { ShapeStyle } from "../../shared/features/shapes";
 import { sanitizeSvg, svgDataUrl } from "../../shared/features/svg";
 import { browserWindow, type DomCanvasContext, type DomImage } from "../dom";
-import { hexToRgba, polyPath, polygonPoints, roundedRectPath, starPoints, type Box } from "./overlay-geometry";
+import {
+  hexToRgba,
+  polyPath,
+  polygonPoints,
+  roundedRectPath,
+  starPoints,
+  type Box,
+} from "./overlay-geometry";
 import type { RenderStage } from "./types";
 
 export interface ShapePaint {
@@ -66,13 +73,17 @@ export function shapeBox(shape: ShapeStyle, canvasWidth: number, canvasHeight: n
   };
 }
 
-const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif';
+const EMOJI_FONT =
+  '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif';
 
 /** Closed outline of a speech bubble: rounded body with a tail at the bottom left. */
 function bubblePath(ctx: DomCanvasContext, box: Box, cornerRadius: number): void {
   const bodyHeight = box.h * 0.8;
   const bottom = box.y + bodyHeight;
-  const r = Math.max(0, Math.min(cornerRadius * Math.min(box.w, bodyHeight) * 0.5, box.w / 2 - 1, bodyHeight / 2 - 1));
+  const r = Math.max(
+    0,
+    Math.min(cornerRadius * Math.min(box.w, bodyHeight) * 0.5, box.w / 2 - 1, bodyHeight / 2 - 1),
+  );
   const tailLeft = Math.max(box.x + r + 1, box.x + box.w * 0.16);
   const tailRight = Math.min(box.x + box.w - r - 1, tailLeft + box.w * 0.2);
   const tip = { x: box.x + box.w * 0.1, y: box.y + box.h };
@@ -167,7 +178,14 @@ export async function drawShape(
       const baseX = end.x - ux * headLength;
       const baseY = end.y - uy * headLength;
       const half = headLength * 0.5;
-      head = [end.x, end.y, baseX - uy * half, baseY + ux * half, baseX + uy * half, baseY - ux * half];
+      head = [
+        end.x,
+        end.y,
+        baseX - uy * half,
+        baseY + ux * half,
+        baseX + uy * half,
+        baseY - ux * half,
+      ];
       shaftEnd = { x: baseX + ux * headLength * 0.2, y: baseY + uy * headLength * 0.2 };
     }
     ctx.beginPath();

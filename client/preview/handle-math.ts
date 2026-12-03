@@ -32,7 +32,12 @@ export interface HandleModel {
 }
 
 /** Rough box of a title as the text stage lays it out (single or wrapped lines, centred). */
-export function estimateTitleBox(clip: Extract<VideoClip, { kind: "title" }>, width: number, height: number, documentHeight: number): Rect {
+export function estimateTitleBox(
+  clip: Extract<VideoClip, { kind: "title" }>,
+  width: number,
+  height: number,
+  documentHeight: number,
+): Rect {
   const font = Math.max(8, clip.title.fontSize * (height / documentHeight));
   const padding = Math.max(8, font * 0.25);
   const maxWidth = width * 0.86;
@@ -67,7 +72,13 @@ export function handleModel(clip: VideoClip, document: EditorDocument): HandleMo
       crop: resolveCrop(clip),
       fit: resolveFit(clip),
     });
-    return { base: layout.base, anchorFrame: layout.base, transform, canvasWidth: width, canvasHeight: height };
+    return {
+      base: layout.base,
+      anchorFrame: layout.base,
+      transform,
+      canvasWidth: width,
+      canvasHeight: height,
+    };
   }
   if (clip.kind === "title") {
     return {
@@ -97,13 +108,22 @@ export const withTransform = (model: HandleModel, transform: ClipTransform): Han
 });
 
 export function corners(model: HandleModel): [Point, Point, Point, Point] {
-  return transformedCorners(model.base, model.anchorFrame, model.transform, model.canvasWidth, model.canvasHeight);
+  return transformedCorners(
+    model.base,
+    model.anchorFrame,
+    model.transform,
+    model.canvasWidth,
+    model.canvasHeight,
+  );
 }
 
 /** The fixed point of scale and rotation, on the canvas, after the offset. */
 export function pivot(model: HandleModel): Point {
   const origin = anchorPoint(model.anchorFrame, model.transform);
-  return { x: origin.x + model.transform.x * model.canvasWidth, y: origin.y + model.transform.y * model.canvasHeight };
+  return {
+    x: origin.x + model.transform.x * model.canvasWidth,
+    y: origin.y + model.transform.y * model.canvasHeight,
+  };
 }
 
 export function centre(model: HandleModel): Point {
@@ -129,7 +149,13 @@ export interface MoveResult {
 }
 
 /** Moves by (dx, dy) canvas pixels, snapping the bounding box to the canvas centre and edges. */
-export function moveBy(model: HandleModel, dx: number, dy: number, threshold: number, snap = true): MoveResult {
+export function moveBy(
+  model: HandleModel,
+  dx: number,
+  dy: number,
+  threshold: number,
+  snap = true,
+): MoveResult {
   const { transform, canvasWidth, canvasHeight } = model;
   let x = clamp(transform.x + dx / canvasWidth, TRANSFORM_RANGES.x);
   let y = clamp(transform.y + dy / canvasHeight, TRANSFORM_RANGES.y);
@@ -158,7 +184,8 @@ export function scaleTo(model: HandleModel, start: Point, pointer: Point): numbe
 /** Rotation (degrees, -180..180) after dragging the rotate handle from `start` to `pointer`. */
 export function rotateTo(model: HandleModel, start: Point, pointer: Point, snap = true): number {
   const fixed = pivot(model);
-  const angle = (point: Point) => (Math.atan2(point.y - fixed.y, point.x - fixed.x) * 180) / Math.PI;
+  const angle = (point: Point) =>
+    (Math.atan2(point.y - fixed.y, point.x - fixed.x) * 180) / Math.PI;
   let rotation = model.transform.rotation + (angle(pointer) - angle(start));
   rotation = ((((rotation + 180) % 360) + 360) % 360) - 180;
   if (snap) rotation = snapAngle(rotation, 45, 3);
@@ -166,9 +193,18 @@ export function rotateTo(model: HandleModel, start: Point, pointer: Point, snap 
 }
 
 /** Arrow-key nudge: one canvas pixel, ten with shift. */
-export function nudge(model: HandleModel, key: string, big: boolean): { x: number; y: number } | null {
+export function nudge(
+  model: HandleModel,
+  key: string,
+  big: boolean,
+): { x: number; y: number } | null {
   const step = big ? 10 : 1;
-  const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[key];
+  const delta = {
+    ArrowLeft: [-step, 0],
+    ArrowRight: [step, 0],
+    ArrowUp: [0, -step],
+    ArrowDown: [0, step],
+  }[key];
   if (!delta) return null;
   return {
     x: round(clamp(model.transform.x + delta[0]! / model.canvasWidth, TRANSFORM_RANGES.x)),

@@ -419,11 +419,17 @@ function withTransition(clip: VideoClip, transition: ClipTransition): VideoClip 
 }
 
 function replaceClip(document: EditorDocument, clip: VideoClip): EditorDocument {
-  return { ...document, clips: document.clips.map((candidate) => (candidate.id === clip.id ? clip : candidate)) };
+  return {
+    ...document,
+    clips: document.clips.map((candidate) => (candidate.id === clip.id ? clip : candidate)),
+  };
 }
 
 const edgeSchema = z.enum(TRANSITION_EDGES);
-const durationInput = z.number().min(TRANSITION_DURATION_RANGE[0]).max(TRANSITION_DURATION_RANGE[1]);
+const durationInput = z
+  .number()
+  .min(TRANSITION_DURATION_RANGE[0])
+  .max(TRANSITION_DURATION_RANGE[1]);
 
 const addTransition = defineFeatureOperation(
   z
@@ -443,10 +449,18 @@ const addTransition = defineFeatureOperation(
     if (!isVisualClip(document, clip)) fail("VIDEO_EDITOR_TRANSITION_TARGET");
     let duration = operation.duration;
     if (duration === undefined) {
-      duration = Math.min(DEFAULT_TRANSITION_DURATION, maxTransitionDuration(document, clip, operation.edge));
+      duration = Math.min(
+        DEFAULT_TRANSITION_DURATION,
+        maxTransitionDuration(document, clip, operation.edge),
+      );
       duration = roundTime(duration);
       if (duration < TRANSITION_DURATION_RANGE[0]) {
-        const problem = transitionProblem(document, clip, operation.edge, TRANSITION_DURATION_RANGE[0]);
+        const problem = transitionProblem(
+          document,
+          clip,
+          operation.edge,
+          TRANSITION_DURATION_RANGE[0],
+        );
         fail(problem ?? "VIDEO_EDITOR_TRANSITION_DURATION");
       }
     } else {
@@ -459,10 +473,18 @@ const addTransition = defineFeatureOperation(
       duration,
       easing: operation.easing ?? existing?.easing ?? "ease-in-out",
     };
-    if (existing && existing.type === spec.type && existing.duration === spec.duration && existing.easing === spec.easing)
+    if (
+      existing &&
+      existing.type === spec.type &&
+      existing.duration === spec.duration &&
+      existing.easing === spec.easing
+    )
       return null;
     return {
-      document: replaceClip(document, withTransition(clip, { ...clip.transition, [operation.edge]: spec })),
+      document: replaceClip(
+        document,
+        withTransition(clip, { ...clip.transition, [operation.edge]: spec }),
+      ),
       label: `Add ${TRANSITION_LABELS[spec.type].toLowerCase()}`,
     };
   },
@@ -488,14 +510,21 @@ const updateTransition = defineFeatureOperation(
       duration: operation.duration ?? existing.duration,
       easing: operation.easing ?? existing.easing,
     };
-    if (spec.type === existing.type && spec.duration === existing.duration && spec.easing === existing.easing)
+    if (
+      spec.type === existing.type &&
+      spec.duration === existing.duration &&
+      spec.easing === existing.easing
+    )
       return null;
     if (spec.duration !== existing.duration) {
       const problem = transitionProblem(document, clip, operation.edge, spec.duration);
       if (problem) fail(problem);
     }
     return {
-      document: replaceClip(document, withTransition(clip, { ...clip.transition, [operation.edge]: spec })),
+      document: replaceClip(
+        document,
+        withTransition(clip, { ...clip.transition, [operation.edge]: spec }),
+      ),
       label: `Change ${TRANSITION_LABELS[spec.type].toLowerCase()}`,
     };
   },

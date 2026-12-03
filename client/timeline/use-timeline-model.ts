@@ -134,7 +134,9 @@ export function buildTimelineModel(input: TimelineModelInput): TimelineModel {
     }
     return { track, clips };
   });
-  const step = TICK_STEPS_LEGACY.find((candidate) => span / candidate <= 12) ?? TICK_STEPS_LEGACY[TICK_STEPS_LEGACY.length - 1]!;
+  const step =
+    TICK_STEPS_LEGACY.find((candidate) => span / candidate <= 12) ??
+    TICK_STEPS_LEGACY[TICK_STEPS_LEGACY.length - 1]!;
   const ticks: TimelineTick[] = [];
   for (let time = 0; time <= span; time += step) {
     ticks.push({ time, label: tickLabelLegacy(time), leftPct: (time / span) * 100 });

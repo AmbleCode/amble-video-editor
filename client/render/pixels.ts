@@ -68,7 +68,11 @@ export function blendColors(mode: BlendMode, backdrop: Rgb, source: Rgb): Rgb {
   if (mode === "normal") return source;
   const separable = SEPARABLE[mode];
   if (separable) {
-    return [separable(backdrop[0], source[0]), separable(backdrop[1], source[1]), separable(backdrop[2], source[2])];
+    return [
+      separable(backdrop[0], source[0]),
+      separable(backdrop[1], source[1]),
+      separable(backdrop[2], source[2]),
+    ];
   }
   switch (mode) {
     case "hue":
@@ -194,7 +198,13 @@ export function chromaKeyPixels(data: Uint8ClampedArray, key: ClipChromaKey): vo
 // Mask
 
 /** Coverage (0..1) of a mask at pixel centre (px, py) in a width x height frame. */
-export function maskCoverage(mask: ClipMask, width: number, height: number, px: number, py: number): number {
+export function maskCoverage(
+  mask: ClipMask,
+  width: number,
+  height: number,
+  px: number,
+  py: number,
+): number {
   const halfW = (mask.width * width) / 2;
   const halfH = (mask.height * height) / 2;
   const angle = (-mask.rotation * Math.PI) / 180;
@@ -212,7 +222,8 @@ export function maskCoverage(mask: ClipMask, width: number, height: number, px: 
     const radius = mask.shape === "rounded" ? mask.cornerRadius * Math.min(halfW, halfH) : 0;
     const qx = Math.abs(dx) - halfW + radius;
     const qy = Math.abs(dy) - halfH + radius;
-    distance = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
+    distance =
+      Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
   }
   const soft = mask.feather * Math.min(halfW, halfH);
   let coverage: number;
@@ -224,7 +235,12 @@ export function maskCoverage(mask: ClipMask, width: number, height: number, px: 
   return mask.invert ? 1 - coverage : coverage;
 }
 
-export function maskPixels(data: Uint8ClampedArray, width: number, height: number, mask: ClipMask): void {
+export function maskPixels(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  mask: ClipMask,
+): void {
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const index = (y * width + x) * 4 + 3;
@@ -266,7 +282,12 @@ export function grainPixels(
 }
 
 /** Unsharp-style 5-tap sharpen; `amount` 0..1 scales the kernel's centre boost. */
-export function sharpenPixels(data: Uint8ClampedArray, width: number, height: number, amount: number): void {
+export function sharpenPixels(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  amount: number,
+): void {
   if (width < 3 || height < 3) return;
   const source = data.slice();
   const k = amount * 1.5;
@@ -276,7 +297,8 @@ export function sharpenPixels(data: Uint8ClampedArray, width: number, height: nu
       const index = y * stride + x * 4;
       for (let channel = 0; channel < 3; channel += 1) {
         const at = index + channel;
-        const around = source[at - 4]! + source[at + 4]! + source[at - stride]! + source[at + stride]!;
+        const around =
+          source[at - 4]! + source[at + 4]! + source[at - stride]! + source[at + stride]!;
         data[at] = source[at]! + k * (4 * source[at]! - around) * 0.25;
       }
     }
@@ -287,7 +309,10 @@ export function sharpenPixels(data: Uint8ClampedArray, width: number, height: nu
 // Effect constructors
 
 /** A pixel effect that works on RGBA bytes; `apply` reads and writes the canvas itself. */
-export function pixelEffect(id: string, run: (data: Uint8ClampedArray, width: number, height: number) => void): PixelEffect {
+export function pixelEffect(
+  id: string,
+  run: (data: Uint8ClampedArray, width: number, height: number) => void,
+): PixelEffect {
   return {
     id,
     pixels: run,

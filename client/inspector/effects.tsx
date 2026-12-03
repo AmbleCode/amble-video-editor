@@ -75,12 +75,16 @@ export function EffectsTab({ api, clip }: InspectorTabProps) {
     <View style={{ gap: 10 }}>
       {clip.kind === "adjustment" ? (
         <Note>
-          This adjustment layer applies its filters, colour, mask, opacity and blend mode to everything on lower
-          tracks while it plays.
+          This adjustment layer applies its filters, colour, mask, opacity and blend mode to
+          everything on lower tracks while it plays.
         </Note>
       ) : null}
       {look ? (
-        <Group title={`Look: ${look.name}`} onReset={() => commit({ type: "reset_clip_filters", clipId: id })} resetLabel="Remove look filters">
+        <Group
+          title={`Look: ${look.name}`}
+          onReset={() => commit({ type: "reset_clip_filters", clipId: id })}
+          resetLabel="Remove look filters"
+        >
           <SliderRow
             label="Look intensity"
             value={lookAmount}
@@ -93,11 +97,17 @@ export function EffectsTab({ api, clip }: InspectorTabProps) {
               commit({ type: "apply_clip_look", clipId: id, look: look.id, intensity });
             }}
           />
-          <Note>Sets the filters below and the Color tab. Change them by hand to leave the look.</Note>
+          <Note>
+            Sets the filters below and the Color tab. Change them by hand to leave the look.
+          </Note>
         </Group>
       ) : null}
 
-      <Group title="Filters" onReset={() => commit({ type: "reset_clip_filters", clipId: id })} resetLabel="Reset filters">
+      <Group
+        title="Filters"
+        onReset={() => commit({ type: "reset_clip_filters", clipId: id })}
+        resetLabel="Reset filters"
+      >
         {FILTER_FIELDS.map((field) => (
           <SliderRow
             key={field.key}
@@ -110,10 +120,16 @@ export function EffectsTab({ api, clip }: InspectorTabProps) {
             onCommit={(value) => setFilter({ [field.key]: value })}
           />
         ))}
-        <Note>Vignette, grain and sharpen are drawn per pixel and cost more on large projects.</Note>
+        <Note>
+          Vignette, grain and sharpen are drawn per pixel and cost more on large projects.
+        </Note>
       </Group>
 
-      <Group title="Blend mode" onReset={() => commit({ type: "set_clip_blend", clipId: id, blendMode: "normal" })} resetLabel="Reset blend mode">
+      <Group
+        title="Blend mode"
+        onReset={() => commit({ type: "set_clip_blend", clipId: id, blendMode: "normal" })}
+        resetLabel="Reset blend mode"
+      >
         <ChipRow>
           {BLEND_MODES.map((mode) => (
             <Chip
@@ -147,7 +163,9 @@ export function EffectsTab({ api, clip }: InspectorTabProps) {
                 label={field.label}
                 value={mask[field.key]}
                 range={field.range}
-                sliderRange={field.key === "width" || field.key === "height" ? [0.01, 1.5] : undefined}
+                sliderRange={
+                  field.key === "width" || field.key === "height" ? [0.01, 1.5] : undefined
+                }
                 scale={100}
                 decimals={1}
                 unit="%"
@@ -164,21 +182,35 @@ export function EffectsTab({ api, clip }: InspectorTabProps) {
               unit="deg"
               onCommit={(rotation) => setMask({ rotation })}
             />
-            <Toggle label="Invert mask" value={mask.invert} onChange={(invert) => setMask({ invert })} />
+            <Toggle
+              label="Invert mask"
+              value={mask.invert}
+              onChange={(invert) => setMask({ invert })}
+            />
           </>
         ) : (
           <>
-            <Note>Show only part of the clip through a rectangle, rounded rectangle or ellipse.</Note>
+            <Note>
+              Show only part of the clip through a rectangle, rounded rectangle or ellipse.
+            </Note>
             <Action label="Add mask" onPress={() => setMask({ ...STARTER_MASK })} />
           </>
         )}
       </Group>
 
       {isMedia ? (
-        <Group title="Chroma key" onReset={chroma ? () => setKey(null) : undefined} resetLabel="Remove chroma key">
+        <Group
+          title="Chroma key"
+          onReset={chroma ? () => setKey(null) : undefined}
+          resetLabel="Remove chroma key"
+        >
           {chroma ? (
             <>
-              <Toggle label="Key enabled" value={chroma.enabled} onChange={(enabled) => setKey({ enabled })} />
+              <Toggle
+                label="Key enabled"
+                value={chroma.enabled}
+                onChange={(enabled) => setKey({ enabled })}
+              />
               <ChipRow>
                 {KEY_SWATCHES.map((swatch) => (
                   <Chip
@@ -195,16 +227,41 @@ export function EffectsTab({ api, clip }: InspectorTabProps) {
                 value={keyText ?? chroma.color}
                 onChangeText={setKeyText}
                 onBlur={() => {
-                  if (keyText !== null && COLOR.test(keyText) && keyText !== chroma.color) setKey({ color: keyText.toLowerCase() });
+                  if (keyText !== null && COLOR.test(keyText) && keyText !== chroma.color)
+                    setKey({ color: keyText.toLowerCase() });
                   setKeyText(null);
                 }}
                 autoCapitalize="none"
                 maxLength={7}
                 style={styles.input}
               />
-              <SliderRow label="Key similarity" value={chroma.similarity} range={COMPOSITE_RANGES.chromaSimilarity} scale={100} decimals={0} unit="%" onCommit={(similarity) => setKey({ similarity })} />
-              <SliderRow label="Key smoothness" value={chroma.smoothness} range={COMPOSITE_RANGES.chromaSmoothness} scale={100} decimals={0} unit="%" onCommit={(smoothness) => setKey({ smoothness })} />
-              <SliderRow label="Spill suppression" value={chroma.spill} range={COMPOSITE_RANGES.chromaSpill} scale={100} decimals={0} unit="%" onCommit={(spill) => setKey({ spill })} />
+              <SliderRow
+                label="Key similarity"
+                value={chroma.similarity}
+                range={COMPOSITE_RANGES.chromaSimilarity}
+                scale={100}
+                decimals={0}
+                unit="%"
+                onCommit={(similarity) => setKey({ similarity })}
+              />
+              <SliderRow
+                label="Key smoothness"
+                value={chroma.smoothness}
+                range={COMPOSITE_RANGES.chromaSmoothness}
+                scale={100}
+                decimals={0}
+                unit="%"
+                onCommit={(smoothness) => setKey({ smoothness })}
+              />
+              <SliderRow
+                label="Spill suppression"
+                value={chroma.spill}
+                range={COMPOSITE_RANGES.chromaSpill}
+                scale={100}
+                decimals={0}
+                unit="%"
+                onCommit={(spill) => setKey({ spill })}
+              />
             </>
           ) : (
             <>

@@ -161,7 +161,9 @@ function sortedCurve(points: { x: number; y: number }[]): { x: number; y: number
 }
 
 const setColor = defineFeatureOperation(
-  z.strictObject({ type: z.literal("set_clip_color"), clipId: identifier, color: colorPatch }).strict(),
+  z
+    .strictObject({ type: z.literal("set_clip_color"), clipId: identifier, color: colorPatch })
+    .strict(),
   (document, operation) => {
     const patch = operation.color;
     if (Object.keys(definedEntries(patch)).length === 0) fail("VIDEO_EDITOR_VISUAL_EMPTY");

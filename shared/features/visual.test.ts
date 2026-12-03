@@ -14,7 +14,13 @@ import { LOOKS } from "../looks";
 import { BLEND_MODES } from "./composite";
 import { resolveColor } from "./color";
 import { resolveFilters } from "./filters";
-import { PIP_POSITIONS, pipTransform, resolveCrop, resolveFit, resolveTransform } from "./transform";
+import {
+  PIP_POSITIONS,
+  pipTransform,
+  resolveCrop,
+  resolveFit,
+  resolveTransform,
+} from "./transform";
 
 const NOW = "2026-11-02T00:00:00.000Z";
 const context = (ids: string[] = []) => {
@@ -76,19 +82,43 @@ function attempt(document: EditorDocument, operation: unknown): string {
   }
   return "";
 }
-const clipOf = (document: EditorDocument, id: string) => document.clips.find((clip) => clip.id === id)!;
+const clipOf = (document: EditorDocument, id: string) =>
+  document.clips.find((clip) => clip.id === id)!;
 
 describe("transform operations", () => {
   test("a partial patch changes only the named fields and stores only non-defaults", () => {
     const base = documentWithClips();
-    const moved = run(base, { type: "set_clip_transform", clipId: "c1", transform: { x: 0.25, scale: 2 } });
+    const moved = run(base, {
+      type: "set_clip_transform",
+      clipId: "c1",
+      transform: { x: 0.25, scale: 2 },
+    });
     expect(clipOf(moved, "c1").transform).toEqual({
-      x: 0.25, y: 0, scale: 2, rotation: 0, anchorX: 0.5, anchorY: 0.5, flipH: false, flipV: false,
+      x: 0.25,
+      y: 0,
+      scale: 2,
+      rotation: 0,
+      anchorX: 0.5,
+      anchorY: 0.5,
+      flipH: false,
+      flipV: false,
     });
     expect(moved.revision).toBe(base.revision + 1);
-    const rotated = run(moved, { type: "set_clip_transform", clipId: "c1", transform: { rotation: 90 } });
-    expect(resolveTransform(clipOf(rotated, "c1"))).toMatchObject({ x: 0.25, scale: 2, rotation: 90 });
-    const back = run(rotated, { type: "set_clip_transform", clipId: "c1", transform: { x: 0, scale: 1, rotation: 0 } });
+    const rotated = run(moved, {
+      type: "set_clip_transform",
+      clipId: "c1",
+      transform: { rotation: 90 },
+    });
+    expect(resolveTransform(clipOf(rotated, "c1"))).toMatchObject({
+      x: 0.25,
+      scale: 2,
+      rotation: 90,
+    });
+    const back = run(rotated, {
+      type: "set_clip_transform",
+      clipId: "c1",
+      transform: { x: 0, scale: 1, rotation: 0 },
+    });
     expect(clipOf(back, "c1").transform).toBeUndefined();
   });
 
@@ -107,7 +137,9 @@ describe("transform operations", () => {
 
   test("out of range values are refused by the schema", () => {
     const parsed = editorOperationSchema.safeParse({
-      type: "set_clip_transform", clipId: "c1", transform: { scale: 99 },
+      type: "set_clip_transform",
+      clipId: "c1",
+      transform: { scale: 99 },
     });
     expect(parsed.success).toBe(false);
   });
@@ -116,12 +148,12 @@ describe("transform operations", () => {
     const base = documentWithClips();
     const title = run(base, { type: "set_clip_transform", clipId: "t1", transform: { y: -0.2 } });
     expect(resolveTransform(clipOf(title, "t1")).y).toBe(-0.2);
-    expect(attempt(base, { type: "set_clip_transform", clipId: "adj", transform: { x: 0.1 } })).toBe(
-      "VIDEO_EDITOR_CLIP_KIND",
-    );
-    expect(attempt(base, { type: "set_clip_transform", clipId: "nope", transform: { x: 0.1 } })).toBe(
-      "VIDEO_EDITOR_CLIP_NOT_FOUND",
-    );
+    expect(
+      attempt(base, { type: "set_clip_transform", clipId: "adj", transform: { x: 0.1 } }),
+    ).toBe("VIDEO_EDITOR_CLIP_KIND");
+    expect(
+      attempt(base, { type: "set_clip_transform", clipId: "nope", transform: { x: 0.1 } }),
+    ).toBe("VIDEO_EDITOR_CLIP_NOT_FOUND");
   });
 
   test("crop and fit are media only and crop pairs are bounded", () => {
@@ -131,14 +163,16 @@ describe("transform operations", () => {
     expect(attempt(base, { type: "set_clip_crop", clipId: "t1", crop: { l: 0.1 } })).toBe(
       "VIDEO_EDITOR_CLIP_KIND",
     );
-    expect(attempt(cropped, { type: "set_clip_crop", clipId: "c1", crop: { l: 0.5, r: 0.5 } })).toBe(
-      "VIDEO_EDITOR_CROP_RANGE",
-    );
+    expect(
+      attempt(cropped, { type: "set_clip_crop", clipId: "c1", crop: { l: 0.5, r: 0.5 } }),
+    ).toBe("VIDEO_EDITOR_CROP_RANGE");
     const cover = run(base, { type: "set_clip_fit", clipId: "c1", fit: "cover" });
     expect(resolveFit(clipOf(cover, "c1") as never)).toBe("cover");
     const contain = run(cover, { type: "set_clip_fit", clipId: "c1", fit: "contain" });
     expect(clipOf(contain, "c1")).not.toHaveProperty("fit");
-    expect(attempt(base, { type: "set_clip_fit", clipId: "t1", fit: "cover" })).toBe("VIDEO_EDITOR_CLIP_KIND");
+    expect(attempt(base, { type: "set_clip_fit", clipId: "t1", fit: "cover" })).toBe(
+      "VIDEO_EDITOR_CLIP_KIND",
+    );
   });
 
   test("flip toggles and a second flip returns to the default", () => {
@@ -153,7 +187,12 @@ describe("transform operations", () => {
 
   test("picture-in-picture presets land in the named corner and reset clears them", () => {
     const base = documentWithClips();
-    const pip = run(base, { type: "apply_pip_preset", clipId: "c1", position: "bottom-right", scale: 0.25 });
+    const pip = run(base, {
+      type: "apply_pip_preset",
+      clipId: "c1",
+      position: "bottom-right",
+      scale: 0.25,
+    });
     const transform = resolveTransform(clipOf(pip, "c1"));
     expect(transform.scale).toBe(0.25);
     expect(transform.x).toBeCloseTo(0.5 - 0.125 - 0.03, 4);
@@ -175,11 +214,27 @@ describe("transform operations", () => {
 describe("filter and look operations", () => {
   test("set_clip_filters merges, clears a look label and prunes neutral values", () => {
     const base = documentWithClips();
-    const filtered = run(base, { type: "set_clip_filters", clipId: "c1", filters: { blur: 4, contrast: 0.2 } });
-    expect(resolveFilters(clipOf(filtered, "c1"))).toMatchObject({ blur: 4, contrast: 0.2, preset: null });
-    const neutral = run(filtered, { type: "set_clip_filters", clipId: "c1", filters: { blur: 0, contrast: 0 } });
+    const filtered = run(base, {
+      type: "set_clip_filters",
+      clipId: "c1",
+      filters: { blur: 4, contrast: 0.2 },
+    });
+    expect(resolveFilters(clipOf(filtered, "c1"))).toMatchObject({
+      blur: 4,
+      contrast: 0.2,
+      preset: null,
+    });
+    const neutral = run(filtered, {
+      type: "set_clip_filters",
+      clipId: "c1",
+      filters: { blur: 0, contrast: 0 },
+    });
     expect(clipOf(neutral, "c1").filters).toBeUndefined();
-    const adjustment = run(base, { type: "set_clip_filters", clipId: "adj", filters: { sepia: 0.5 } });
+    const adjustment = run(base, {
+      type: "set_clip_filters",
+      clipId: "adj",
+      filters: { sepia: 0.5 },
+    });
     expect(resolveFilters(clipOf(adjustment, "adj")).sepia).toBe(0.5);
     expect(attempt(base, { type: "set_clip_filters", clipId: "c1", filters: {} })).toBe(
       "VIDEO_EDITOR_VISUAL_EMPTY",
@@ -199,9 +254,14 @@ describe("filter and look operations", () => {
 
   test("a look at half intensity sits halfway to neutral and an unknown look is refused", () => {
     const base = documentWithClips();
-    const full = resolveFilters(clipOf(run(base, { type: "apply_clip_look", clipId: "c1", look: "vivid-pop" }), "c1"));
+    const full = resolveFilters(
+      clipOf(run(base, { type: "apply_clip_look", clipId: "c1", look: "vivid-pop" }), "c1"),
+    );
     const half = resolveFilters(
-      clipOf(run(base, { type: "apply_clip_look", clipId: "c1", look: "vivid-pop", intensity: 0.5 }), "c1"),
+      clipOf(
+        run(base, { type: "apply_clip_look", clipId: "c1", look: "vivid-pop", intensity: 0.5 }),
+        "c1",
+      ),
     );
     expect(half.saturation).toBeCloseTo(full.saturation / 2, 3);
     expect(attempt(base, { type: "apply_clip_look", clipId: "c1", look: "nope" })).toBe(
@@ -224,8 +284,16 @@ describe("colour operations", () => {
       color: {
         temperature: 0.3,
         lift: { r: 0.1 },
-        curves: { master: [{ x: 0, y: 0.1 }, { x: 1, y: 1 }] },
-        hsl: [{ band: "red", hue: 0.2 }, { band: "blue", hue: 0 }],
+        curves: {
+          master: [
+            { x: 0, y: 0.1 },
+            { x: 1, y: 1 },
+          ],
+        },
+        hsl: [
+          { band: "red", hue: 0.2 },
+          { band: "blue", hue: 0 },
+        ],
       },
     });
     const color = resolveColor(clipOf(graded, "c1"));
@@ -242,36 +310,81 @@ describe("colour operations", () => {
     const base = documentWithClips();
     const graded = run(base, { type: "set_clip_color", clipId: "c1", color: { exposure: 1 } });
     const ident = run(graded, {
-      type: "set_clip_color", clipId: "c1",
-      color: { exposure: 0, curves: { r: [{ x: 0, y: 0 }, { x: 1, y: 1 }] } },
+      type: "set_clip_color",
+      clipId: "c1",
+      color: {
+        exposure: 0,
+        curves: {
+          r: [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+          ],
+        },
+      },
     });
     expect(clipOf(ident, "c1").color).toBeUndefined();
-    expect(attempt(base, { type: "set_clip_color", clipId: "c1", color: {} })).toBe("VIDEO_EDITOR_VISUAL_EMPTY");
-    expect(clipOf(run(graded, { type: "reset_clip_color", clipId: "c1" }), "c1").color).toBeUndefined();
+    expect(attempt(base, { type: "set_clip_color", clipId: "c1", color: {} })).toBe(
+      "VIDEO_EDITOR_VISUAL_EMPTY",
+    );
+    expect(
+      clipOf(run(graded, { type: "reset_clip_color", clipId: "c1" }), "c1").color,
+    ).toBeUndefined();
   });
 
   test("built-in and imported LUTs validate; a damaged table is rejected", () => {
     const base = documentWithClips();
-    const builtin = run(base, { type: "set_clip_color", clipId: "c1", color: { lut: { id: "noir", intensity: 0.5 } } });
+    const builtin = run(base, {
+      type: "set_clip_color",
+      clipId: "c1",
+      color: { lut: { id: "noir", intensity: 0.5 } },
+    });
     expect(resolveColor(clipOf(builtin, "c1")).lut).toEqual({ id: "noir", intensity: 0.5 });
-    expect(attempt(base, { type: "set_clip_color", clipId: "c1", color: { lut: { id: "unknown-lut" } } })).toBe(
-      "VIDEO_EDITOR_LUT_INVALID",
-    );
-    const cube = ["LUT_3D_SIZE 2", "0 0 0", "1 0 0", "0 1 0", "1 1 0", "0 0 1", "1 0 1", "0 1 1", "1 1 1"].join("\n");
+    expect(
+      attempt(base, {
+        type: "set_clip_color",
+        clipId: "c1",
+        color: { lut: { id: "unknown-lut" } },
+      }),
+    ).toBe("VIDEO_EDITOR_LUT_INVALID");
+    const cube = [
+      "LUT_3D_SIZE 2",
+      "0 0 0",
+      "1 0 0",
+      "0 1 0",
+      "1 1 0",
+      "0 0 1",
+      "1 0 1",
+      "0 1 1",
+      "1 1 1",
+    ].join("\n");
     const imported = importCube(cube);
     const withData = run(base, {
-      type: "set_clip_color", clipId: "c1",
-      color: { lut: { id: "imported", intensity: 1, name: "Test", size: imported.size, data: imported.data } },
+      type: "set_clip_color",
+      clipId: "c1",
+      color: {
+        lut: {
+          id: "imported",
+          intensity: 1,
+          name: "Test",
+          size: imported.size,
+          data: imported.data,
+        },
+      },
     });
     expect(resolveColor(clipOf(withData, "c1")).lut?.size).toBe(2);
     expect(
       attempt(base, {
-        type: "set_clip_color", clipId: "c1",
+        type: "set_clip_color",
+        clipId: "c1",
         color: { lut: { id: "imported", size: 2, data: "AAAA" } },
       }),
     ).toBe("VIDEO_EDITOR_LUT_INVALID");
     expect(
-      attempt(base, { type: "set_clip_color", clipId: "c1", color: { lut: { id: "imported", size: 2 } } }),
+      attempt(base, {
+        type: "set_clip_color",
+        clipId: "c1",
+        color: { lut: { id: "imported", size: 2 } },
+      }),
     ).toBe("VIDEO_EDITOR_LUT_INVALID");
   });
 });
@@ -287,27 +400,60 @@ describe("composite operations", () => {
 
   test("mask patches fill from the defaults, null removes, and a hard full frame is not stored", () => {
     const base = documentWithClips();
-    const masked = run(base, { type: "set_clip_mask", clipId: "c1", mask: { shape: "ellipse", feather: 0.2 } });
-    expect(clipOf(masked, "c1").mask).toEqual({
-      shape: "ellipse", x: 0.5, y: 0.5, width: 1, height: 1, rotation: 0, feather: 0.2, cornerRadius: 0, invert: false,
+    const masked = run(base, {
+      type: "set_clip_mask",
+      clipId: "c1",
+      mask: { shape: "ellipse", feather: 0.2 },
     });
-    const moved = run(masked, { type: "set_clip_mask", clipId: "c1", mask: { x: 0.3, invert: true } });
-    expect(clipOf(moved, "c1").mask).toMatchObject({ shape: "ellipse", x: 0.3, invert: true, feather: 0.2 });
-    expect(clipOf(run(moved, { type: "set_clip_mask", clipId: "c1", mask: null }), "c1").mask).toBeUndefined();
-    expect(attempt(base, { type: "set_clip_mask", clipId: "c1", mask: {} })).toBe("VIDEO_EDITOR_VISUAL_EMPTY");
+    expect(clipOf(masked, "c1").mask).toEqual({
+      shape: "ellipse",
+      x: 0.5,
+      y: 0.5,
+      width: 1,
+      height: 1,
+      rotation: 0,
+      feather: 0.2,
+      cornerRadius: 0,
+      invert: false,
+    });
+    const moved = run(masked, {
+      type: "set_clip_mask",
+      clipId: "c1",
+      mask: { x: 0.3, invert: true },
+    });
+    expect(clipOf(moved, "c1").mask).toMatchObject({
+      shape: "ellipse",
+      x: 0.3,
+      invert: true,
+      feather: 0.2,
+    });
+    expect(
+      clipOf(run(moved, { type: "set_clip_mask", clipId: "c1", mask: null }), "c1").mask,
+    ).toBeUndefined();
+    expect(attempt(base, { type: "set_clip_mask", clipId: "c1", mask: {} })).toBe(
+      "VIDEO_EDITOR_VISUAL_EMPTY",
+    );
   });
 
   test("chroma key is media only, defaults to green and can be removed", () => {
     const base = documentWithClips();
-    const keyed = run(base, { type: "set_clip_chroma_key", clipId: "c1", chromaKey: { similarity: 0.5 } });
+    const keyed = run(base, {
+      type: "set_clip_chroma_key",
+      clipId: "c1",
+      chromaKey: { similarity: 0.5 },
+    });
     expect(clipOf(keyed, "c1")).toMatchObject({
       chromaKey: { enabled: true, color: "#00ff00", similarity: 0.5, smoothness: 0.1, spill: 0 },
     });
-    const off = run(keyed, { type: "set_clip_chroma_key", clipId: "c1", chromaKey: { enabled: false } });
+    const off = run(keyed, {
+      type: "set_clip_chroma_key",
+      clipId: "c1",
+      chromaKey: { enabled: false },
+    });
     expect(clipOf(off, "c1")).toMatchObject({ chromaKey: { enabled: false, similarity: 0.5 } });
-    expect(clipOf(run(off, { type: "set_clip_chroma_key", clipId: "c1", chromaKey: null }), "c1")).not.toHaveProperty(
-      "chromaKey",
-    );
+    expect(
+      clipOf(run(off, { type: "set_clip_chroma_key", clipId: "c1", chromaKey: null }), "c1"),
+    ).not.toHaveProperty("chromaKey");
     expect(attempt(base, { type: "set_clip_chroma_key", clipId: "t1", chromaKey: {} })).toBe(
       "VIDEO_EDITOR_CLIP_KIND",
     );
@@ -316,8 +462,16 @@ describe("composite operations", () => {
   test("adjustment layers take filters, colour, blend and mask", () => {
     let document = documentWithClips();
     document = run(document, { type: "set_clip_blend", clipId: "adj", blendMode: "multiply" });
-    document = run(document, { type: "set_clip_mask", clipId: "adj", mask: { shape: "rounded", width: 0.5 } });
-    document = run(document, { type: "set_clip_color", clipId: "adj", color: { temperature: -0.2 } });
+    document = run(document, {
+      type: "set_clip_mask",
+      clipId: "adj",
+      mask: { shape: "rounded", width: 0.5 },
+    });
+    document = run(document, {
+      type: "set_clip_color",
+      clipId: "adj",
+      color: { temperature: -0.2 },
+    });
     expect(clipOf(document, "adj")).toMatchObject({ blendMode: "multiply" });
     validateEditorDocument(document);
   });
@@ -327,9 +481,20 @@ describe("capabilities and agent notes", () => {
   test("publish the operations, ranges and enums, with every status flag true", () => {
     const capabilities = buildVideoCapabilities();
     for (const type of [
-      "set_clip_transform", "set_clip_crop", "set_clip_fit", "flip_clip", "apply_pip_preset",
-      "reset_clip_transform", "set_clip_filters", "apply_clip_look", "reset_clip_filters",
-      "set_clip_color", "reset_clip_color", "set_clip_blend", "set_clip_mask", "set_clip_chroma_key",
+      "set_clip_transform",
+      "set_clip_crop",
+      "set_clip_fit",
+      "flip_clip",
+      "apply_pip_preset",
+      "reset_clip_transform",
+      "set_clip_filters",
+      "apply_clip_look",
+      "reset_clip_filters",
+      "set_clip_color",
+      "reset_clip_color",
+      "set_clip_blend",
+      "set_clip_mask",
+      "set_clip_chroma_key",
     ]) {
       expect(capabilities.operations).toContain(type);
     }
@@ -341,7 +506,10 @@ describe("capabilities and agent notes", () => {
     expect(capabilities.ranges["pip.scale"]).toEqual([0.05, 1]);
     for (const id of ["transform", "filters", "color", "composite"]) {
       expect(capabilities.features.find((feature) => feature.id === id)!.status).toEqual({
-        schema: true, operations: true, render: true, ui: true,
+        schema: true,
+        operations: true,
+        render: true,
+        ui: true,
       });
     }
   });

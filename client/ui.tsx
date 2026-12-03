@@ -17,7 +17,7 @@ export function Action({
   onPress(): void;
   disabled?: boolean;
   primary?: boolean;
-  /** Transparent until hovered/pressed, as upstream's toolbar buttons. */
+  /** Transparent until hovered/pressed, like a toolbar button. */
   ghost?: boolean;
 }) {
   const theme = useEditorTheme();
@@ -71,11 +71,11 @@ export function IconButton({
   label: string;
   onPress?(): void;
   disabled?: boolean;
-  /** Selected: soft accent fill with an accent glyph (upstream's toggled toolbar button). */
+  /** Selected: soft accent fill with an accent glyph (a toggled toolbar button). */
   active?: boolean;
   /** Solid accent fill (the one emphasised action). */
   primary?: boolean;
-  /** Transparent at rest, as upstream's toolbar icon buttons. */
+  /** Transparent at rest, like a toolbar icon button. */
   ghost?: boolean;
   size?: number;
 }) {

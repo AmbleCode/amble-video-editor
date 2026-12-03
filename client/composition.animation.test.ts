@@ -34,7 +34,10 @@ class FakeVideo {
     if (type === "loadedmetadata") setTimeout(() => this.fire(type), 0);
   }
   removeEventListener(type: string, listener: (event?: unknown) => void) {
-    this.listeners.set(type, (this.listeners.get(type) ?? []).filter((candidate) => candidate !== listener));
+    this.listeners.set(
+      type,
+      (this.listeners.get(type) ?? []).filter((candidate) => candidate !== listener),
+    );
   }
   private fire(type: string) {
     for (const listener of this.listeners.get(type) ?? []) listener();
@@ -75,8 +78,16 @@ function documentWith(clips: unknown[]): EditorDocument {
     updatedAt: "x",
     assets: [
       {
-        id: "a", kind: "video", name: "a", mime: "video/mp4", bytes: 1, duration: 20, width: 640, height: 360,
-        missing: false, source: { kind: "store", key: "k" },
+        id: "a",
+        kind: "video",
+        name: "a",
+        mime: "video/mp4",
+        bytes: 1,
+        duration: 20,
+        width: 640,
+        height: 360,
+        missing: false,
+        source: { kind: "store", key: "k" },
       },
     ],
     tracks: [{ id: "V1", kind: "video", name: "V", muted: false, hidden: false }],
@@ -84,8 +95,23 @@ function documentWith(clips: unknown[]): EditorDocument {
   } as unknown as EditorDocument;
 }
 
-const clip = (id: string, start: number, duration: number, extra: Record<string, unknown> = {}) => ({
-  id, kind: "media", trackId: "V1", assetId: "a", start, duration, inPoint: 0, opacity: 1, volume: 1, muted: false, ...extra,
+const clip = (
+  id: string,
+  start: number,
+  duration: number,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  kind: "media",
+  trackId: "V1",
+  assetId: "a",
+  start,
+  duration,
+  inPoint: 0,
+  opacity: 1,
+  volume: 1,
+  muted: false,
+  ...extra,
 });
 
 async function engineFor(document: EditorDocument) {
@@ -101,7 +127,9 @@ async function engineFor(document: EditorDocument) {
 
 describe("playback sync with speed, reverse and transition tails", () => {
   it("plays forward at the clip speed from the mapped source time", async () => {
-    const { engine, videos } = await engineFor(documentWith([clip("c1", 0, 5, { inPoint: 1, speed: 2 })]));
+    const { engine, videos } = await engineFor(
+      documentWith([clip("c1", 0, 5, { inPoint: 1, speed: 2 })]),
+    );
     await engine.syncPlayback(1, true);
     expect(videos).toHaveLength(1);
     expect(videos[0]!.playbackRate).toBe(2);
@@ -111,14 +139,18 @@ describe("playback sync with speed, reverse and transition tails", () => {
   });
 
   it("scrubbing a slowed clip seeks to the mapped time without playing", async () => {
-    const { engine, videos } = await engineFor(documentWith([clip("c1", 0, 8, { inPoint: 2, speed: 0.5 })]));
+    const { engine, videos } = await engineFor(
+      documentWith([clip("c1", 0, 8, { inPoint: 2, speed: 0.5 })]),
+    );
     await engine.syncPlayback(4, false);
     expect(videos[0]!.currentTime).toBe(4); // 2 + 4 * 0.5
     expect(videos[0]!.paused).toBe(true);
   });
 
   it("a reversed clip never plays: it seeks to every frame, silently", async () => {
-    const { engine, videos } = await engineFor(documentWith([clip("c1", 0, 4, { inPoint: 2, reverse: true })]));
+    const { engine, videos } = await engineFor(
+      documentWith([clip("c1", 0, 4, { inPoint: 2, reverse: true })]),
+    );
     await engine.syncPlayback(0.5, true);
     expect(videos[0]!.paused).toBe(true);
     expect(videos[0]!.plays).toBe(0);
@@ -131,7 +163,10 @@ describe("playback sync with speed, reverse and transition tails", () => {
   it("a transition tail from a different part of the same asset gets its own silent element", async () => {
     const document = documentWith([
       clip("c1", 0, 4, { inPoint: 0 }),
-      clip("c2", 4, 4, { inPoint: 10, transition: { in: { type: "fade", duration: 2, easing: "linear" } } }),
+      clip("c2", 4, 4, {
+        inPoint: 10,
+        transition: { in: { type: "fade", duration: 2, easing: "linear" } },
+      }),
     ]);
     const { engine, videos } = await engineFor(document);
     await engine.syncPlayback(5, false);
@@ -144,7 +179,10 @@ describe("playback sync with speed, reverse and transition tails", () => {
   it("a split clip's tail shares the one element because both show the same moment", async () => {
     const document = documentWith([
       clip("c1", 0, 4, { inPoint: 0 }),
-      clip("c2", 4, 4, { inPoint: 4, transition: { in: { type: "fade", duration: 2, easing: "linear" } } }),
+      clip("c2", 4, 4, {
+        inPoint: 4,
+        transition: { in: { type: "fade", duration: 2, easing: "linear" } },
+      }),
     ]);
     const { engine, videos } = await engineFor(document);
     await engine.syncPlayback(5, false);
@@ -155,7 +193,10 @@ describe("playback sync with speed, reverse and transition tails", () => {
   it("outside the transition window there is no tail element", async () => {
     const document = documentWith([
       clip("c1", 0, 4, { inPoint: 0 }),
-      clip("c2", 4, 4, { inPoint: 10, transition: { in: { type: "fade", duration: 2, easing: "linear" } } }),
+      clip("c2", 4, 4, {
+        inPoint: 10,
+        transition: { in: { type: "fade", duration: 2, easing: "linear" } },
+      }),
     ]);
     const { engine, videos } = await engineFor(document);
     await engine.syncPlayback(7, false);

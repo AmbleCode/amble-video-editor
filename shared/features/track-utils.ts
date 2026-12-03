@@ -58,7 +58,9 @@ function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    const keys = Object.keys(record).filter((key) => record[key] !== undefined).sort();
+    const keys = Object.keys(record)
+      .filter((key) => record[key] !== undefined)
+      .sort();
     return `{${keys.map((key) => `${JSON.stringify(key)}:${stable(record[key])}`).join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
@@ -71,8 +73,12 @@ function stable(value: unknown): string {
  * edit, so it also protects operations other streams add later.
  */
 export function assertLockedTracksUntouched(before: EditorDocument, after: EditorDocument): void {
-  const lockedBefore = new Set(before.tracks.filter((track) => track.locked).map((track) => track.id));
-  const lockedAfter = new Set(after.tracks.filter((track) => track.locked).map((track) => track.id));
+  const lockedBefore = new Set(
+    before.tracks.filter((track) => track.locked).map((track) => track.id),
+  );
+  const lockedAfter = new Set(
+    after.tracks.filter((track) => track.locked).map((track) => track.id),
+  );
   if (lockedBefore.size === 0 && lockedAfter.size === 0) return;
   const afterById = new Map(after.clips.map((clip) => [clip.id, clip]));
   const beforeById = new Map(before.clips.map((clip) => [clip.id, clip]));
@@ -84,6 +90,7 @@ export function assertLockedTracksUntouched(before: EditorDocument, after: Edito
   for (const clip of after.clips) {
     if (!lockedAfter.has(clip.trackId)) continue;
     const previous = beforeById.get(clip.id);
-    if (!previous || stable(previous) !== stable(clip)) throw new Error("VIDEO_EDITOR_TRACK_LOCKED");
+    if (!previous || stable(previous) !== stable(clip))
+      throw new Error("VIDEO_EDITOR_TRACK_LOCKED");
   }
 }

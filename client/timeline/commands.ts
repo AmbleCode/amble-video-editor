@@ -1,12 +1,12 @@
-import { markerAt, rangeWithIn, rangeWithOut, resolveWorkRange } from "../../shared/features/markers";
+import {
+  markerAt,
+  rangeWithIn,
+  rangeWithOut,
+  resolveWorkRange,
+} from "../../shared/features/markers";
 import type { EditorApi } from "../state";
 import { collectSnapPoints } from "./snap";
-import {
-  planNudge,
-  planSplit,
-  planTrimToTime,
-  isTrackLocked,
-} from "./edit-plan";
+import { planNudge, planSplit, planTrimToTime, isTrackLocked } from "./edit-plan";
 import { effectivePps, fitPps, stepZoom } from "./scale";
 
 // The timeline's verbs, shared by the toolbar buttons and the keyboard shortcuts so both
@@ -129,7 +129,9 @@ export function jumpToEdit(api: EditorApi, direction: 1 | -1): void {
     .filter((point) => point.kind === "clip" || point.kind === "marker" || point.kind === "origin")
     .map((point) => point.time);
   const eps = frame(api) / 2;
-  const candidates = points.filter((time) => (direction > 0 ? time > playhead + eps : time < playhead - eps));
+  const candidates = points.filter((time) =>
+    direction > 0 ? time > playhead + eps : time < playhead - eps,
+  );
   if (candidates.length === 0) {
     api.seek(direction > 0 ? api.duration : 0);
     return;

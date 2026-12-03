@@ -47,7 +47,9 @@ function groupsFor(clip: VideoClip): string[] {
 function propertiesIn(clip: VideoClip, group: string): AnimatableProperty[] {
   return ANIMATABLE_PROPERTIES.filter((property) => {
     if (property.mediaOnly && clip.kind !== "media") return false;
-    return group === ANIMATED ? (clip.keyframes?.[property.path]?.length ?? 0) > 0 : property.group === group;
+    return group === ANIMATED
+      ? (clip.keyframes?.[property.path]?.length ?? 0) > 0
+      : property.group === group;
   });
 }
 
@@ -158,7 +160,12 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
     const at = keyframeIndexAt(frames, clipT);
     setFocus(property.path);
     if (at >= 0) {
-      api.apply({ type: "remove_keyframe", clipId: clip.id, property: property.path, t: frames[at]!.t });
+      api.apply({
+        type: "remove_keyframe",
+        clipId: clip.id,
+        property: property.path,
+        t: frames[at]!.t,
+      });
       setSelectedT(null);
     } else {
       applySet(property.path, clipT, round3(animatedPropertyValue(clip, property.path, clipT)));
@@ -178,7 +185,10 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
     api.seek(clip.start + target.t);
   };
 
-  const onCurvePointer = (point: CanvasPoint, pointer: { pointerId: number; clientX: number; clientY: number }) => {
+  const onCurvePointer = (
+    point: CanvasPoint,
+    pointer: { pointerId: number; clientX: number; clientY: number },
+  ) => {
     const window = windowRef.current;
     if (!focusProperty || !window || focusFrames.length === 0) return;
     const box = curveBox(CURVE_WIDTH, CURVE_HEIGHT);
@@ -207,7 +217,14 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
         if (cancelled || !finished) return;
         if (Math.abs(finished.t - frame.t) < 0.0005 && finished.value === frame.value) return;
         setSelectedT(finished.t);
-        api.apply({ type: "move_keyframe", clipId: clip.id, property: path, from: frame.t, to: finished.t, value: finished.value });
+        api.apply({
+          type: "move_keyframe",
+          clipId: clip.id,
+          property: path,
+          from: frame.t,
+          to: finished.t,
+          value: finished.value,
+        });
       },
     });
   };
@@ -268,7 +285,12 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
                 onPress={() => toggleKeyframe(property)}
                 style={{ width: 26, height: 26, alignItems: "center", justifyContent: "center" }}
               >
-                <Text style={{ fontSize: 16, color: animated ? theme.colors.accent : theme.colors.foregroundMuted }}>
+                <Text
+                  style={{
+                    fontSize: 16,
+                    color: animated ? theme.colors.accent : theme.colors.foregroundMuted,
+                  }}
+                >
                   {here ? "◆" : "◇"}
                 </Text>
               </Pressable>
@@ -284,7 +306,11 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
                 <Text numberOfLines={1} style={[styles.text, { fontSize: 12 }]}>
                   {property.label}
                 </Text>
-                <Text style={styles.subtitle}>{animated ? `${frames.length} keyframe${frames.length === 1 ? "" : "s"}` : "static"}</Text>
+                <Text style={styles.subtitle}>
+                  {animated
+                    ? `${frames.length} keyframe${frames.length === 1 ? "" : "s"}`
+                    : "static"}
+                </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -327,7 +353,9 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
         <View style={styles.section}>
           <Text style={styles.text}>{focusProperty.label} curve</Text>
           {focusFrames.length === 0 ? (
-            <Text style={styles.subtitle}>No keyframes yet. Press the diamond to add one at the playhead.</Text>
+            <Text style={styles.subtitle}>
+              No keyframes yet. Press the diamond to add one at the playhead.
+            </Text>
           ) : (
             <>
               <DomCanvasView
@@ -337,7 +365,9 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
                 draw={drawCurve}
                 onPointerDown={onCurvePointer}
               />
-              <Text style={styles.subtitle}>Drag a diamond to change its time and value. Esc cancels a drag.</Text>
+              <Text style={styles.subtitle}>
+                Drag a diamond to change its time and value. Esc cancels a drag.
+              </Text>
               <View style={styles.wrap}>
                 {focusFrames.map((frame) => (
                   <Chip
@@ -367,7 +397,13 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
                   disabled={busy}
                   onCommit={(to) => {
                     setSelectedT(round3(to));
-                    api.apply({ type: "move_keyframe", clipId: clip.id, property: focusProperty.path, from: selected.t, to });
+                    api.apply({
+                      type: "move_keyframe",
+                      clipId: clip.id,
+                      property: focusProperty.path,
+                      from: selected.t,
+                      to,
+                    });
                   }}
                 />
                 <NumberInput
@@ -390,7 +426,12 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
                     label="Remove keyframe"
                     disabled={busy}
                     onPress={() => {
-                      api.apply({ type: "remove_keyframe", clipId: clip.id, property: focusProperty.path, t: selected.t });
+                      api.apply({
+                        type: "remove_keyframe",
+                        clipId: clip.id,
+                        property: focusProperty.path,
+                        t: selected.t,
+                      });
                       setSelectedT(null);
                     }}
                   />
@@ -412,7 +453,9 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
                     onPress={() =>
                       applySet(focusProperty.path, selected.t, selected.value, {
                         easing,
-                        ...(easing === "bezier" ? { bezier: selected.bezier ?? [0.25, 0.1, 0.25, 1] } : {}),
+                        ...(easing === "bezier"
+                          ? { bezier: selected.bezier ?? [0.25, 0.1, 0.25, 1] }
+                          : {}),
                         ...(easing === "steps" ? { steps: selected.steps ?? 4 } : {}),
                       })
                     }
@@ -436,7 +479,10 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
                         onCommit={(next) => {
                           const points = [...bezier] as [number, number, number, number];
                           points[index] = next;
-                          applySet(focusProperty.path, selected.t, selected.value, { easing: "bezier", bezier: points });
+                          applySet(focusProperty.path, selected.t, selected.value, {
+                            easing: "bezier",
+                            bezier: points,
+                          });
                         }}
                       />
                     );
@@ -453,13 +499,18 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
                   precision={0}
                   disabled={busy}
                   onCommit={(steps) =>
-                    applySet(focusProperty.path, selected.t, selected.value, { easing: "steps", steps: Math.round(steps) })
+                    applySet(focusProperty.path, selected.t, selected.value, {
+                      easing: "steps",
+                      steps: Math.round(steps),
+                    })
                   }
                 />
               ) : null}
             </View>
           ) : focusFrames.length > 0 ? (
-            <Text style={styles.subtitle}>Select a keyframe to edit its time, value and easing.</Text>
+            <Text style={styles.subtitle}>
+              Select a keyframe to edit its time, value and easing.
+            </Text>
           ) : null}
           {Object.keys(clip.keyframes ?? {}).length > 0 ? (
             <Chip

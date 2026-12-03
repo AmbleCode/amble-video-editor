@@ -24,7 +24,8 @@ export function useExportRunner(input: {
   exporting: string | null;
   refetch(): Promise<unknown>;
 }): ExportActions {
-  const { browser, assetUrls, document, snapshot, visible, scope, rpc, store, exporting, refetch } = input;
+  const { browser, assetUrls, document, snapshot, visible, scope, rpc, store, exporting, refetch } =
+    input;
   const {
     appendExport,
     beginExport,
@@ -112,8 +113,12 @@ export function useExportRunner(input: {
           ...(claimed.job.width !== undefined && claimed.job.height !== undefined
             ? { width: claimed.job.width, height: claimed.job.height }
             : {}),
-          ...(claimed.job.videoBitrate !== undefined ? { videoBitrate: claimed.job.videoBitrate } : {}),
-          ...(claimed.job.audioBitrate !== undefined ? { audioBitrate: claimed.job.audioBitrate } : {}),
+          ...(claimed.job.videoBitrate !== undefined
+            ? { videoBitrate: claimed.job.videoBitrate }
+            : {}),
+          ...(claimed.job.audioBitrate !== undefined
+            ? { audioBitrate: claimed.job.audioBitrate }
+            : {}),
           ...(claimed.job.range ? { range: claimed.job.range } : {}),
           signal: controller.signal,
           browser,
@@ -125,7 +130,9 @@ export function useExportRunner(input: {
             const now = Date.now();
             if (now - lastHeartbeat > 10_000) {
               lastHeartbeat = now;
-              void heartbeat({ ...scope, jobId: job.id, rendererId, progress }).catch(() => undefined);
+              void heartbeat({ ...scope, jobId: job.id, rendererId, progress }).catch(
+                () => undefined,
+              );
             }
           },
         });
@@ -170,7 +177,9 @@ export function useExportRunner(input: {
         await refetch();
       } catch (failure) {
         const code = errorCode(failure);
-        await failExport({ ...scope, jobId: job.id, rendererId, error: code }).catch(() => undefined);
+        await failExport({ ...scope, jobId: job.id, rendererId, error: code }).catch(
+          () => undefined,
+        );
         if (code === "VIDEO_EDITOR_EXPORT_CANCELLED") store.set({ notice: "Export cancelled." });
         else store.set({ error: code });
         await refetch();
@@ -254,5 +263,8 @@ export function useExportRunner(input: {
     [inspectExport, refetch, scope],
   );
 
-  return useMemo(() => ({ start: exportNow, save, cancel, check }), [cancel, check, exportNow, save]);
+  return useMemo(
+    () => ({ start: exportNow, save, cancel, check }),
+    [cancel, check, exportNow, save],
+  );
 }

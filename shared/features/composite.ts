@@ -59,7 +59,12 @@ export const maskSchema = z
 export type ClipMask = z.infer<typeof maskSchema>;
 export const DEFAULT_MASK: ClipMask = maskSchema.parse({});
 /** What the panel's "Add mask" button stores: a soft-edged ellipse inside the frame. */
-export const STARTER_MASK: ClipMask = { ...DEFAULT_MASK, shape: "ellipse", width: 0.8, height: 0.8 };
+export const STARTER_MASK: ClipMask = {
+  ...DEFAULT_MASK,
+  shape: "ellipse",
+  width: 0.8,
+  height: 0.8,
+};
 
 export const chromaKeySchema = z
   .strictObject({
@@ -85,7 +90,9 @@ export function resolveBlendMode(clip: { blendMode?: BlendMode | undefined }): B
 export function resolveMask(clip: { mask?: ClipMask | undefined }): ClipMask | null {
   return clip.mask ?? null;
 }
-export function resolveChromaKey(clip: { chromaKey?: ClipChromaKey | undefined }): ClipChromaKey | null {
+export function resolveChromaKey(clip: {
+  chromaKey?: ClipChromaKey | undefined;
+}): ClipChromaKey | null {
   return clip.chromaKey ?? null;
 }
 

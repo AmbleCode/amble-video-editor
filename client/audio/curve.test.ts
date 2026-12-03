@@ -11,7 +11,13 @@ import {
 } from "./curve";
 import { barsForRange, computePeaks, PeaksStore } from "./peaks";
 import { fillImpulse, impulseLength } from "./impulse";
-import { envelopeBars, formatValue, parseTyped, ratioFromValue, valueFromRatio } from "./slider-math";
+import {
+  envelopeBars,
+  formatValue,
+  parseTyped,
+  ratioFromValue,
+  valueFromRatio,
+} from "./slider-math";
 
 class RecordingParam implements DomAudioParam {
   value = 1;
@@ -91,17 +97,30 @@ describe("fade curve", () => {
 
   test("a step (two points at one time) is written as a set, not a ramp", () => {
     const param = new RecordingParam();
-    scheduleCurve(param, [{ time: 0, value: 1 }, { time: 1, value: 1 }, { time: 1, value: 0.2 }], {
-      timeline: 0,
-      context: 0,
-    });
+    scheduleCurve(
+      param,
+      [
+        { time: 0, value: 1 },
+        { time: 1, value: 1 },
+        { time: 1, value: 0.2 },
+      ],
+      {
+        timeline: 0,
+        context: 0,
+      },
+    );
     expect(param.events.at(-1)).toEqual(["set", 0.2, 1]);
   });
 });
 
 describe("ducking curve", () => {
   test("dips to 1 - amount, landing exactly when the voice starts, and releases after it ends", () => {
-    const curve = duckCurve({ voices: [{ start: 5, end: 8 }], amount: 0.6, attack: 0.5, release: 1 })!;
+    const curve = duckCurve({
+      voices: [{ start: 5, end: 8 }],
+      amount: 0.6,
+      attack: 0.5,
+      release: 1,
+    })!;
     expect(curve).toEqual([
       { time: 4.5, value: 1 },
       { time: 5, value: 0.4 },
@@ -117,7 +136,10 @@ describe("ducking curve", () => {
 
   test("voices closer than attack + release are bridged so the level does not pump", () => {
     const apart = duckCurve({
-      voices: [{ start: 2, end: 3 }, { start: 3.5, end: 5 }],
+      voices: [
+        { start: 2, end: 3 },
+        { start: 3.5, end: 5 },
+      ],
       amount: 0.5,
       attack: 0.5,
       release: 1,
@@ -125,7 +147,10 @@ describe("ducking curve", () => {
     // Gap 0.5 <= 1.5: one continuous dip from 1.5 to 6.
     expect(apart.filter((point) => point.value === 0.5).map((point) => point.time)).toEqual([2, 5]);
     const far = duckCurve({
-      voices: [{ start: 2, end: 3 }, { start: 10, end: 11 }],
+      voices: [
+        { start: 2, end: 3 },
+        { start: 10, end: 11 },
+      ],
       amount: 0.5,
       attack: 0.5,
       release: 1,
@@ -156,7 +181,9 @@ describe("ducking curve", () => {
 
   test("no voices or zero amount means no ducking", () => {
     expect(duckCurve({ voices: [], amount: 0.5, attack: 0.1, release: 0.1 })).toBeNull();
-    expect(duckCurve({ voices: [{ start: 0, end: 1 }], amount: 0, attack: 0.1, release: 0.1 })).toBeNull();
+    expect(
+      duckCurve({ voices: [{ start: 0, end: 1 }], amount: 0, attack: 0.1, release: 0.1 }),
+    ).toBeNull();
   });
 
   test("zero attack and release make hard steps", () => {
@@ -181,8 +208,19 @@ describe("ducking curve", () => {
 
   test("mergeIntervals sorts, drops empty ones and merges within the gap", () => {
     expect(
-      mergeIntervals([{ start: 5, end: 6 }, { start: 1, end: 2 }, { start: 2.2, end: 3 }, { start: 9, end: 9 }], 0.25),
-    ).toEqual([{ start: 1, end: 3 }, { start: 5, end: 6 }]);
+      mergeIntervals(
+        [
+          { start: 5, end: 6 },
+          { start: 1, end: 2 },
+          { start: 2.2, end: 3 },
+          { start: 9, end: 9 },
+        ],
+        0.25,
+      ),
+    ).toEqual([
+      { start: 1, end: 3 },
+      { start: 5, end: 6 },
+    ]);
   });
 });
 
@@ -190,7 +228,9 @@ describe("peaks", () => {
   test("computePeaks takes the loudest absolute sample per bin across channels", () => {
     const left = new Float32Array([0, 0.5, 0, 0, -0.25, 0, 0, 0]);
     const right = new Float32Array([0, 0, 0, -0.75, 0, 0, 0, 0.1]);
-    expect(Array.from(computePeaks([left, right], 4))).toEqual([0.5, 0.75, 0.25, 0.10000000149011612]);
+    expect(Array.from(computePeaks([left, right], 4))).toEqual([
+      0.5, 0.75, 0.25, 0.10000000149011612,
+    ]);
     expect(Array.from(computePeaks([], 3))).toEqual([0, 0, 0]);
     expect(computePeaks([new Float32Array([2, -3])], 1)[0]).toBe(1);
   });
@@ -200,7 +240,14 @@ describe("peaks", () => {
     const bars = barsForRange({ peaks, assetDuration: 8, from: 2, span: 4, count: 2 });
     expect(bars[0]).toBeCloseTo(0.4, 6);
     expect(bars[1]).toBeCloseTo(0.6, 6);
-    const reversed = barsForRange({ peaks, assetDuration: 8, from: 2, span: 4, count: 2, reverse: true });
+    const reversed = barsForRange({
+      peaks,
+      assetDuration: 8,
+      from: 2,
+      span: 4,
+      count: 2,
+      reverse: true,
+    });
     expect(reversed[0]).toBeCloseTo(0.6, 6);
     expect(reversed[1]).toBeCloseTo(0.4, 6);
     expect(barsForRange({ peaks, assetDuration: 0, from: 0, span: 4, count: 2 })).toEqual([]);
@@ -247,10 +294,11 @@ describe("peaks", () => {
     expect(store.peek("skipped")).toBeUndefined();
 
     let attempts = 0;
-    const bad = () => store.request("bad", async () => {
-      attempts += 1;
-      throw new Error("VIDEO_EDITOR_AUDIO_DECODE");
-    });
+    const bad = () =>
+      store.request("bad", async () => {
+        attempts += 1;
+        throw new Error("VIDEO_EDITOR_AUDIO_DECODE");
+      });
     expect(await bad().promise).toBeNull();
     expect(await bad().promise).toBeNull();
     expect(attempts).toBe(1);
@@ -258,11 +306,12 @@ describe("peaks", () => {
     let clock = 0;
     const retrying = new PeaksStore(4, 1000, () => clock);
     let tries = 0;
-    const flaky = () => retrying.request("flaky", async () => {
-      tries += 1;
-      if (tries === 1) throw new Error("VIDEO_EDITOR_MEDIA_DISPOSED");
-      return new Float32Array([1]);
-    });
+    const flaky = () =>
+      retrying.request("flaky", async () => {
+        tries += 1;
+        if (tries === 1) throw new Error("VIDEO_EDITOR_MEDIA_DISPOSED");
+        return new Float32Array([1]);
+      });
     expect(await flaky().promise).toBeNull();
     clock = 500;
     expect(await flaky().promise).toBeNull();

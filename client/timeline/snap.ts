@@ -26,10 +26,16 @@ export function collectSnapPoints(
   options: { playhead: number; excludeClipIds?: readonly string[] },
 ): SnapPoint[] {
   const excluded = new Set(options.excludeClipIds ?? []);
-  const points: SnapPoint[] = [{ time: 0, kind: "origin" }, { time: options.playhead, kind: "playhead" }];
+  const points: SnapPoint[] = [
+    { time: 0, kind: "origin" },
+    { time: options.playhead, kind: "playhead" },
+  ];
   for (const clip of document.clips) {
     if (excluded.has(clip.id)) continue;
-    points.push({ time: clip.start, kind: "clip" }, { time: roundTime(clip.start + clip.duration), kind: "clip" });
+    points.push(
+      { time: clip.start, kind: "clip" },
+      { time: roundTime(clip.start + clip.duration), kind: "clip" },
+    );
   }
   for (const marker of document.markers ?? []) points.push({ time: marker.time, kind: "marker" });
   const range = resolveWorkRange(document);
@@ -63,7 +69,8 @@ export function snapEdges(
     for (const point of points) {
       const delta = point.time - edge;
       if (Math.abs(delta) > threshold) continue;
-      if (!best || Math.abs(delta) < Math.abs(best.delta) - 1e-9) best = { delta, point, edge: index };
+      if (!best || Math.abs(delta) < Math.abs(best.delta) - 1e-9)
+        best = { delta, point, edge: index };
     }
   }
   if (best || !(grid > 0)) return best;

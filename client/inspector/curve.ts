@@ -27,7 +27,12 @@ export interface CurveBox {
 }
 
 export function curveBox(width: number, height: number, pad = 10): CurveBox {
-  return { left: pad, top: pad, width: Math.max(1, width - pad * 2), height: Math.max(1, height - pad * 2) };
+  return {
+    left: pad,
+    top: pad,
+    width: Math.max(1, width - pad * 2),
+    height: Math.max(1, height - pad * 2),
+  };
 }
 
 export interface ValueWindow {
@@ -84,7 +89,10 @@ export function hitKeyframe(
   let best = -1;
   let bestDistance = radius;
   frames.forEach((frame, index) => {
-    const distance = Math.hypot(timeToX(box, duration, frame.t) - x, valueToY(box, window, frame.value) - y);
+    const distance = Math.hypot(
+      timeToX(box, duration, frame.t) - x,
+      valueToY(box, window, frame.value) - y,
+    );
     if (distance <= bestDistance) {
       best = index;
       bestDistance = distance;
@@ -121,7 +129,9 @@ export function framesWithDrag(
   drag: { index: number; t: number; value: number } | null | undefined,
 ): Keyframe[] {
   if (!drag) return [...frames];
-  const moved = frames.map((frame, index) => (index === drag.index ? { ...frame, t: drag.t, value: drag.value } : frame));
+  const moved = frames.map((frame, index) =>
+    index === drag.index ? { ...frame, t: drag.t, value: drag.value } : frame,
+  );
   return moved.sort((left, right) => left.t - right.t);
 }
 
@@ -165,7 +175,9 @@ export function drawValueCurve(ctx: DomCanvasContext, input: ValueCurveInput): V
   frames.forEach((frame, index) => {
     const x = timeToX(box, input.duration, frame.t);
     const y = valueToY(box, window, frame.value);
-    const isSelected = input.drag ? index === frames.findIndex((candidate) => candidate.t === input.drag!.t) : index === input.selected;
+    const isSelected = input.drag
+      ? index === frames.findIndex((candidate) => candidate.t === input.drag!.t)
+      : index === input.selected;
     const size = isSelected ? 6 : 5;
     ctx.fillStyle = isSelected ? colors.pointSelected : colors.point;
     ctx.beginPath();
@@ -199,7 +211,8 @@ export function drawEasingCurve(ctx: DomCanvasContext, input: EasingCurveInput):
   }
   const low = Math.min(0, ...samples);
   const high = Math.max(1, ...samples);
-  const toY = (value: number) => box.top + box.height - ((value - low) / (high - low || 1)) * box.height;
+  const toY = (value: number) =>
+    box.top + box.height - ((value - low) / (high - low || 1)) * box.height;
   ctx.save();
   ctx.fillStyle = colors.background;
   ctx.fillRect(0, 0, width, height);
@@ -230,7 +243,10 @@ export function drawEasingCurve(ctx: DomCanvasContext, input: EasingCurveInput):
     ctx.lineTo(box.left + x2 * box.width, toY(y2));
     ctx.stroke();
     ctx.fillStyle = colors.pointSelected;
-    for (const [x, y] of [[x1, y1], [x2, y2]] as const) {
+    for (const [x, y] of [
+      [x1, y1],
+      [x2, y2],
+    ] as const) {
       ctx.beginPath();
       ctx.arc(box.left + x * box.width, toY(y), 3.5, 0, Math.PI * 2);
       ctx.fill();

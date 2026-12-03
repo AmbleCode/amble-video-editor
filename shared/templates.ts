@@ -69,7 +69,7 @@ const SPECS: readonly TemplateSpec[] = [
     description: "Five four-second slide cards to lay photos or clips over.",
     canvas: { width: 1920, height: 1080, fps: 30, background: "#000000" },
     titles: SLIDE_COLORS.map((color, index) =>
-      title(`Slide ${index + 1}`, index * 4, 4, "middle", 96, color)
+      title(`Slide ${index + 1}`, index * 4, 4, "middle", 96, color),
     ),
   },
   {

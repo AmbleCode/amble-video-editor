@@ -97,7 +97,10 @@ export function NumberControl({
   );
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-      <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: theme.colors.foregroundMuted, fontSize: 11 }}>
+      <Text
+        numberOfLines={1}
+        style={{ flex: 1, minWidth: 0, color: theme.colors.foregroundMuted, fontSize: 11 }}
+      >
         {label}
       </Text>
       {stepButton(-1)}
@@ -122,13 +125,26 @@ export function NumberControl({
           backgroundColor: theme.colors.surface0,
         }}
       />
-      {suffix ? <Text style={{ color: theme.colors.foregroundMuted, fontSize: 10, width: 14 }}>{suffix}</Text> : null}
+      {suffix ? (
+        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 10, width: 14 }}>
+          {suffix}
+        </Text>
+      ) : null}
       {stepButton(1)}
     </View>
   );
 }
 
-const SWATCHES = ["#ffffff", "#000000", "#ef4444", "#f59e0b", "#facc15", "#22c55e", "#3b82f6", "#a855f7"] as const;
+const SWATCHES = [
+  "#ffffff",
+  "#000000",
+  "#ef4444",
+  "#f59e0b",
+  "#facc15",
+  "#22c55e",
+  "#3b82f6",
+  "#a855f7",
+] as const;
 
 /** Colour as quick swatches plus a #rrggbb box. Commits only valid hex. */
 export function ColorControl({
@@ -159,7 +175,10 @@ export function ColorControl({
               borderRadius: 10,
               backgroundColor: swatch,
               borderWidth: swatch.toLowerCase() === value.toLowerCase() ? 2 : 1,
-              borderColor: swatch.toLowerCase() === value.toLowerCase() ? theme.colors.accent : theme.colors.border,
+              borderColor:
+                swatch.toLowerCase() === value.toLowerCase()
+                  ? theme.colors.accent
+                  : theme.colors.border,
             }}
           />
         ))}
@@ -206,7 +225,9 @@ export function Chips<T extends string>({
   const theme = useEditorTheme();
   return (
     <View style={{ gap: 4 }}>
-      {label ? <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>{label}</Text> : null}
+      {label ? (
+        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>{label}</Text>
+      ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
         {options.map((option) => {
           const selected = option.id === value;

@@ -53,12 +53,23 @@ export interface ShortcutDefinition {
   run(api: EditorApi): void;
 }
 
-export type ShortcutGroup = "Playback" | "Editing" | "Markers and range" | "Timeline view" | "General";
+export type ShortcutGroup =
+  | "Playback"
+  | "Editing"
+  | "Markers and range"
+  | "Timeline view"
+  | "General";
 
 const toggle = (api: EditorApi) => api.togglePlay();
 
 export const SHORTCUTS: readonly ShortcutDefinition[] = [
-  { id: "play-pause", keys: ["space"], description: "Play or pause", group: "Playback", run: toggle },
+  {
+    id: "play-pause",
+    keys: ["space"],
+    description: "Play or pause",
+    group: "Playback",
+    run: toggle,
+  },
   {
     id: "pause",
     keys: ["k"],
@@ -85,17 +96,90 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     repeat: true,
     run: (api) => stepSeconds(api, -1),
   },
-  { id: "frame-back", keys: ["arrowleft"], description: "Back one frame", group: "Playback", repeat: true, run: (api) => stepFrames(api, -1) },
-  { id: "frame-forward", keys: ["arrowright"], description: "Forward one frame", group: "Playback", repeat: true, run: (api) => stepFrames(api, 1) },
-  { id: "second-back", keys: ["shift+arrowleft"], description: "Back one second", group: "Playback", repeat: true, run: (api) => stepSeconds(api, -1) },
-  { id: "second-forward", keys: ["shift+arrowright"], description: "Forward one second", group: "Playback", repeat: true, run: (api) => stepSeconds(api, 1) },
-  { id: "previous-edit", keys: ["arrowup"], description: "Previous clip edge or marker", group: "Playback", run: (api) => jumpToEdit(api, -1) },
-  { id: "next-edit", keys: ["arrowdown"], description: "Next clip edge or marker", group: "Playback", run: (api) => jumpToEdit(api, 1) },
-  { id: "start", keys: ["home"], description: "Go to the start", group: "Playback", run: (api) => api.seek(0) },
-  { id: "end", keys: ["end"], description: "Go to the end", group: "Playback", run: (api) => api.seek(api.duration) },
-  { id: "split", keys: ["s"], description: "Split at the playhead", group: "Editing", edit: true, run: splitAtPlayhead },
-  { id: "trim-start", keys: ["q"], description: "Trim the start of the selected clip to the playhead", group: "Editing", edit: true, run: (api) => trimToPlayhead(api, "start") },
-  { id: "trim-end", keys: ["w"], description: "Trim the end of the selected clip to the playhead", group: "Editing", edit: true, run: (api) => trimToPlayhead(api, "end") },
+  {
+    id: "frame-back",
+    keys: ["arrowleft"],
+    description: "Back one frame",
+    group: "Playback",
+    repeat: true,
+    run: (api) => stepFrames(api, -1),
+  },
+  {
+    id: "frame-forward",
+    keys: ["arrowright"],
+    description: "Forward one frame",
+    group: "Playback",
+    repeat: true,
+    run: (api) => stepFrames(api, 1),
+  },
+  {
+    id: "second-back",
+    keys: ["shift+arrowleft"],
+    description: "Back one second",
+    group: "Playback",
+    repeat: true,
+    run: (api) => stepSeconds(api, -1),
+  },
+  {
+    id: "second-forward",
+    keys: ["shift+arrowright"],
+    description: "Forward one second",
+    group: "Playback",
+    repeat: true,
+    run: (api) => stepSeconds(api, 1),
+  },
+  {
+    id: "previous-edit",
+    keys: ["arrowup"],
+    description: "Previous clip edge or marker",
+    group: "Playback",
+    run: (api) => jumpToEdit(api, -1),
+  },
+  {
+    id: "next-edit",
+    keys: ["arrowdown"],
+    description: "Next clip edge or marker",
+    group: "Playback",
+    run: (api) => jumpToEdit(api, 1),
+  },
+  {
+    id: "start",
+    keys: ["home"],
+    description: "Go to the start",
+    group: "Playback",
+    run: (api) => api.seek(0),
+  },
+  {
+    id: "end",
+    keys: ["end"],
+    description: "Go to the end",
+    group: "Playback",
+    run: (api) => api.seek(api.duration),
+  },
+  {
+    id: "split",
+    keys: ["s"],
+    description: "Split at the playhead",
+    group: "Editing",
+    edit: true,
+    run: splitAtPlayhead,
+  },
+  {
+    id: "trim-start",
+    keys: ["q"],
+    description: "Trim the start of the selected clip to the playhead",
+    group: "Editing",
+    edit: true,
+    run: (api) => trimToPlayhead(api, "start"),
+  },
+  {
+    id: "trim-end",
+    keys: ["w"],
+    description: "Trim the end of the selected clip to the playhead",
+    group: "Editing",
+    edit: true,
+    run: (api) => trimToPlayhead(api, "end"),
+  },
   {
     id: "delete",
     keys: ["delete", "backspace"],
@@ -105,22 +189,139 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     when: (api) => api.clip !== null,
     run: deleteSelected,
   },
-  { id: "nudge-left", keys: ["alt+arrowleft"], description: "Move the selected clip one frame earlier", group: "Editing", edit: true, repeat: true, when: (api) => api.clip !== null, run: (api) => nudgeSelected(api, -1 / Math.max(1, api.document.fps)) },
-  { id: "nudge-right", keys: ["alt+arrowright"], description: "Move the selected clip one frame later", group: "Editing", edit: true, repeat: true, when: (api) => api.clip !== null, run: (api) => nudgeSelected(api, 1 / Math.max(1, api.document.fps)) },
-  { id: "nudge-left-second", keys: ["alt+shift+arrowleft"], description: "Move the selected clip one second earlier", group: "Editing", edit: true, repeat: true, when: (api) => api.clip !== null, run: (api) => nudgeSelected(api, -1) },
-  { id: "nudge-right-second", keys: ["alt+shift+arrowright"], description: "Move the selected clip one second later", group: "Editing", edit: true, repeat: true, when: (api) => api.clip !== null, run: (api) => nudgeSelected(api, 1) },
-  { id: "undo", keys: ["mod+z"], description: "Undo", group: "Editing", edit: true, run: (api) => api.undo() },
-  { id: "redo", keys: ["mod+shift+z", "mod+y"], description: "Redo", group: "Editing", edit: true, run: (api) => api.redo() },
-  { id: "marker", keys: ["m"], description: "Add a marker at the playhead (or remove the one there)", group: "Markers and range", edit: true, run: toggleMarker },
-  { id: "range-in", keys: ["i"], description: "Set the in point", group: "Markers and range", edit: true, run: setRangeIn },
-  { id: "range-out", keys: ["o"], description: "Set the out point", group: "Markers and range", edit: true, run: setRangeOut },
-  { id: "range-clear", keys: ["alt+x"], description: "Clear the in/out range", group: "Markers and range", edit: true, when: (api) => !!api.document.range, run: clearRange },
-  { id: "loop", keys: ["shift+l"], description: "Loop the in/out range while playing", group: "Markers and range", run: toggleLoop },
-  { id: "snap", keys: ["n"], description: "Turn snapping on or off", group: "Timeline view", run: toggleSnap },
-  { id: "zoom-in", keys: ["+", "="], description: "Zoom in", group: "Timeline view", repeat: true, run: (api) => zoomBy(api, 1) },
-  { id: "zoom-out", keys: ["-", "_"], description: "Zoom out", group: "Timeline view", repeat: true, run: (api) => zoomBy(api, -1) },
-  { id: "zoom-fit", keys: ["\\"], description: "Fit the project in the timeline", group: "Timeline view", run: zoomToFit },
-  { id: "help", keys: ["?"], description: "Show or hide this list", group: "General", run: (api) => toggleShortcuts(api) },
+  {
+    id: "nudge-left",
+    keys: ["alt+arrowleft"],
+    description: "Move the selected clip one frame earlier",
+    group: "Editing",
+    edit: true,
+    repeat: true,
+    when: (api) => api.clip !== null,
+    run: (api) => nudgeSelected(api, -1 / Math.max(1, api.document.fps)),
+  },
+  {
+    id: "nudge-right",
+    keys: ["alt+arrowright"],
+    description: "Move the selected clip one frame later",
+    group: "Editing",
+    edit: true,
+    repeat: true,
+    when: (api) => api.clip !== null,
+    run: (api) => nudgeSelected(api, 1 / Math.max(1, api.document.fps)),
+  },
+  {
+    id: "nudge-left-second",
+    keys: ["alt+shift+arrowleft"],
+    description: "Move the selected clip one second earlier",
+    group: "Editing",
+    edit: true,
+    repeat: true,
+    when: (api) => api.clip !== null,
+    run: (api) => nudgeSelected(api, -1),
+  },
+  {
+    id: "nudge-right-second",
+    keys: ["alt+shift+arrowright"],
+    description: "Move the selected clip one second later",
+    group: "Editing",
+    edit: true,
+    repeat: true,
+    when: (api) => api.clip !== null,
+    run: (api) => nudgeSelected(api, 1),
+  },
+  {
+    id: "undo",
+    keys: ["mod+z"],
+    description: "Undo",
+    group: "Editing",
+    edit: true,
+    run: (api) => api.undo(),
+  },
+  {
+    id: "redo",
+    keys: ["mod+shift+z", "mod+y"],
+    description: "Redo",
+    group: "Editing",
+    edit: true,
+    run: (api) => api.redo(),
+  },
+  {
+    id: "marker",
+    keys: ["m"],
+    description: "Add a marker at the playhead (or remove the one there)",
+    group: "Markers and range",
+    edit: true,
+    run: toggleMarker,
+  },
+  {
+    id: "range-in",
+    keys: ["i"],
+    description: "Set the in point",
+    group: "Markers and range",
+    edit: true,
+    run: setRangeIn,
+  },
+  {
+    id: "range-out",
+    keys: ["o"],
+    description: "Set the out point",
+    group: "Markers and range",
+    edit: true,
+    run: setRangeOut,
+  },
+  {
+    id: "range-clear",
+    keys: ["alt+x"],
+    description: "Clear the in/out range",
+    group: "Markers and range",
+    edit: true,
+    when: (api) => !!api.document.range,
+    run: clearRange,
+  },
+  {
+    id: "loop",
+    keys: ["shift+l"],
+    description: "Loop the in/out range while playing",
+    group: "Markers and range",
+    run: toggleLoop,
+  },
+  {
+    id: "snap",
+    keys: ["n"],
+    description: "Turn snapping on or off",
+    group: "Timeline view",
+    run: toggleSnap,
+  },
+  {
+    id: "zoom-in",
+    keys: ["+", "="],
+    description: "Zoom in",
+    group: "Timeline view",
+    repeat: true,
+    run: (api) => zoomBy(api, 1),
+  },
+  {
+    id: "zoom-out",
+    keys: ["-", "_"],
+    description: "Zoom out",
+    group: "Timeline view",
+    repeat: true,
+    run: (api) => zoomBy(api, -1),
+  },
+  {
+    id: "zoom-fit",
+    keys: ["\\"],
+    description: "Fit the project in the timeline",
+    group: "Timeline view",
+    run: zoomToFit,
+  },
+  {
+    id: "help",
+    keys: ["?"],
+    description: "Show or hide this list",
+    group: "General",
+    run: (api) => toggleShortcuts(api),
+  },
   {
     id: "help-close",
     keys: ["escape"],
@@ -162,7 +363,15 @@ export function matchShortcut(
 const OWN_KEYS_ROLES = new Set(["textbox", "searchbox", "combobox", "spinbutton", "slider"]);
 /** Controls that act on Space and Enter. Timeline items (`ve-tl-` ids) opt out of this. */
 const ACTIVATABLE_TAGS = new Set(["button", "a", "summary"]);
-const ACTIVATABLE_ROLES = new Set(["button", "tab", "switch", "checkbox", "menuitem", "link", "radio"]);
+const ACTIVATABLE_ROLES = new Set([
+  "button",
+  "tab",
+  "switch",
+  "checkbox",
+  "menuitem",
+  "link",
+  "radio",
+]);
 export const TIMELINE_ID_PREFIX = "ve-tl-";
 /**
  * The on-canvas clip box handles arrow keys itself (nudge). Its id starts with this prefix so
@@ -229,8 +438,17 @@ export function resolveShortcut(
 /** Shortcuts grouped for the help overlay, in registry order. Aliases are listed together. */
 export function groupedShortcuts(
   shortcuts: readonly ShortcutDefinition[] = SHORTCUTS,
-): Array<{ group: ShortcutGroup; items: Array<{ id: string; keys: string; description: string }> }> {
-  const order: ShortcutGroup[] = ["Playback", "Editing", "Markers and range", "Timeline view", "General"];
+): Array<{
+  group: ShortcutGroup;
+  items: Array<{ id: string; keys: string; description: string }>;
+}> {
+  const order: ShortcutGroup[] = [
+    "Playback",
+    "Editing",
+    "Markers and range",
+    "Timeline view",
+    "General",
+  ];
   return order
     .map((group) => ({
       group,

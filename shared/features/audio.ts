@@ -262,7 +262,9 @@ export function effectiveFades(clip: {
 }
 
 /** True when a media clip carries no audio processing at all (volume and mute excluded). */
-export function hasAudioProcessing(clip: AudioCarrier & { fadeIn?: number; fadeOut?: number }): boolean {
+export function hasAudioProcessing(
+  clip: AudioCarrier & { fadeIn?: number; fadeOut?: number },
+): boolean {
   const resolved = resolveClipAudio(clip);
   return (
     (clip.fadeIn ?? 0) > 0 ||
@@ -465,9 +467,15 @@ const setClipFade = defineFeatureOperation(
   (document, operation) => {
     const clip = mediaClip(document, operation.clipId);
     if (operation.fadeIn === undefined && operation.fadeOut === undefined) return null;
-    const fadeIn = operation.fadeIn === undefined ? (clip.fadeIn ?? 0) : roundTime(operation.fadeIn);
-    const fadeOut = operation.fadeOut === undefined ? (clip.fadeOut ?? 0) : roundTime(operation.fadeOut);
-    if (fadeIn > clip.duration + 0.001 || fadeOut > clip.duration + 0.001 || fadeIn + fadeOut > clip.duration + 0.001) {
+    const fadeIn =
+      operation.fadeIn === undefined ? (clip.fadeIn ?? 0) : roundTime(operation.fadeIn);
+    const fadeOut =
+      operation.fadeOut === undefined ? (clip.fadeOut ?? 0) : roundTime(operation.fadeOut);
+    if (
+      fadeIn > clip.duration + 0.001 ||
+      fadeOut > clip.duration + 0.001 ||
+      fadeIn + fadeOut > clip.duration + 0.001
+    ) {
       return fail("VIDEO_EDITOR_AUDIO_FADE_RANGE");
     }
     if (fadeIn === (clip.fadeIn ?? 0) && fadeOut === (clip.fadeOut ?? 0)) return null;

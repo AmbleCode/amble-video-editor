@@ -66,7 +66,10 @@ export interface Placement {
 }
 
 /** The anchor in pixels: a fraction of `frame` (the picture for media, the canvas for layers). */
-export function anchorPoint(frame: Rect, transform: Pick<ClipTransform, "anchorX" | "anchorY">): Point {
+export function anchorPoint(
+  frame: Rect,
+  transform: Pick<ClipTransform, "anchorX" | "anchorY">,
+): Point {
   return { x: frame.x + transform.anchorX * frame.w, y: frame.y + transform.anchorY * frame.h };
 }
 

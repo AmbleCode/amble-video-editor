@@ -22,7 +22,9 @@ describe("snap points", () => {
 
   test("leaves out the clips being dragged", () => {
     const points = collectSnapPoints(fixtureDocument(), { playhead: 0, excludeClipIds: ["c1"] });
-    expect(points.filter((point) => point.kind === "clip").map((point) => point.time)).not.toContain(10);
+    expect(
+      points.filter((point) => point.kind === "clip").map((point) => point.time),
+    ).not.toContain(10);
   });
 });
 
@@ -66,7 +68,10 @@ describe("snapping", () => {
   });
 
   test("snapTime returns the snapped time and the point, or the input untouched", () => {
-    expect(snapTime(19.95, points, 0.2)).toEqual({ time: 20, point: { time: 20, kind: "playhead" } });
+    expect(snapTime(19.95, points, 0.2)).toEqual({
+      time: 20,
+      point: { time: 20, kind: "playhead" },
+    });
     expect(snapTime(15.5, points, 0.2)).toEqual({ time: 15.5, point: null });
   });
 });

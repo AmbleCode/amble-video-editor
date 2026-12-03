@@ -7,7 +7,12 @@
 // same transform maps that layer (see draw.ts); anchorX/anchorY are canvas fractions there.
 // Adjustment layers have no geometry. Keyframed values arrive through animated().
 
-import { resolveCrop, resolveFit, resolveTransform, type ClipTransform } from "../../shared/features/transform";
+import {
+  resolveCrop,
+  resolveFit,
+  resolveTransform,
+  type ClipTransform,
+} from "../../shared/features/transform";
 import { layoutMedia, placeRect } from "./clip-geometry";
 import { animated } from "./pipeline";
 import type { RenderFrameState, RenderStage } from "./types";

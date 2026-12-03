@@ -193,5 +193,8 @@ export function easingLabel(name: string): string {
   if (name === "bezier") return "Custom bezier";
   if (name === "steps") return "Steps";
   if (name === "hold") return "Hold";
-  return name.split("-").join(" ").replace(/^./, (letter) => letter.toUpperCase());
+  return name
+    .split("-")
+    .join(" ")
+    .replace(/^./, (letter) => letter.toUpperCase());
 }

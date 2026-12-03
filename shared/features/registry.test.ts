@@ -49,7 +49,7 @@ describe("feature registry", () => {
     const ids = EDITOR_FEATURES.map((feature) => feature.id);
     expect(new Set(ids).size).toBe(ids.length);
     const types = EDITOR_FEATURES.flatMap((feature) =>
-      (feature.operations as readonly { type: string }[]).map((op) => op.type)
+      (feature.operations as readonly { type: string }[]).map((op) => op.type),
     );
     expect(new Set(types).size).toBe(types.length);
     for (const type of types) expect(CORE_OPERATION_TYPES).not.toContain(type);
@@ -58,8 +58,21 @@ describe("feature registry", () => {
 
   test("every planned stream feature is registered with an honest status", () => {
     expect(EDITOR_FEATURES.map((feature) => feature.id)).toEqual([
-      "tracks", "markers", "transform", "filters", "color", "composite", "keyframes",
-      "transition", "speed", "audio", "master-audio", "text", "shapes", "subtitles", "layers",
+      "tracks",
+      "markers",
+      "transform",
+      "filters",
+      "color",
+      "composite",
+      "keyframes",
+      "transition",
+      "speed",
+      "audio",
+      "master-audio",
+      "text",
+      "shapes",
+      "subtitles",
+      "layers",
     ]);
     for (const feature of EDITOR_FEATURES) {
       expect(feature.status.schema).toBe(true);
@@ -89,29 +102,40 @@ describe("feature registry", () => {
       validateEditorDocument({
         ...document,
         range: { in: 5, out: 5 },
-      })
+      }),
     ).toThrow("VIDEO_EDITOR_RANGE_INVALID");
     expect(() =>
       validateEditorDocument({
         ...document,
         subtitles: [{ id: "x", start: 3, end: 1, text: "bad" }],
-      })
+      }),
     ).toThrow("VIDEO_EDITOR_SUBTITLE_RANGE");
     expect(() =>
       validateEditorDocument({
         ...document,
         clips: document.clips.map((clip) => ({
           ...clip,
-          keyframes: { opacity: [{ t: 1, value: 0, easing: "linear" as const }, { t: 1, value: 1, easing: "linear" as const }] },
+          keyframes: {
+            opacity: [
+              { t: 1, value: 0, easing: "linear" as const },
+              { t: 1, value: 1, easing: "linear" as const },
+            ],
+          },
         })),
-      })
+      }),
     ).toThrow("VIDEO_EDITOR_KEYFRAME_ORDER");
   });
 });
 
 describe("feature operation dispatch", () => {
   const setTrackLock = defineFeatureOperation(
-    z.strictObject({ type: z.literal("test_lock_track"), trackId: z.string(), locked: z.boolean() }).strict(),
+    z
+      .strictObject({
+        type: z.literal("test_lock_track"),
+        trackId: z.string(),
+        locked: z.boolean(),
+      })
+      .strict(),
     (document, operation) => {
       const track = document.tracks.find((candidate) => candidate.id === operation.trackId);
       if (!track) throw new Error("VIDEO_EDITOR_TRACK_NOT_FOUND");
@@ -120,7 +144,7 @@ describe("feature operation dispatch", () => {
         document: {
           ...document,
           tracks: document.tracks.map((candidate) =>
-            candidate.id === track.id ? { ...candidate, locked: operation.locked } : candidate
+            candidate.id === track.id ? { ...candidate, locked: operation.locked } : candidate,
           ),
         },
         label: `Lock ${track.name}`,
@@ -134,7 +158,8 @@ describe("feature operation dispatch", () => {
     operations: [setTrackLock],
     validators: [
       (document: EditorDocument) => {
-        if (document.tracks.every((track) => track.locked)) throw new Error("VIDEO_EDITOR_FAKE_ALL_LOCKED");
+        if (document.tracks.every((track) => track.locked))
+          throw new Error("VIDEO_EDITOR_FAKE_ALL_LOCKED");
       },
     ],
     capabilities: { enums: { fakeKinds: ["x"] }, ranges: { "fake.range": [0, 1] } },
@@ -171,9 +196,10 @@ describe("feature operation dispatch", () => {
     );
     // Without the feature in the set the validator is not consulted.
     expect(() =>
-      validateEditorDocument(
-        { ...document, tracks: document.tracks.map((track) => ({ ...track, locked: true })) },
-      )
+      validateEditorDocument({
+        ...document,
+        tracks: document.tracks.map((track) => ({ ...track, locked: true })),
+      }),
     ).not.toThrow();
     expect(() => applyEditorOperation(document, lock("nope", true), context(), features)).toThrow(
       "VIDEO_EDITOR_TRACK_NOT_FOUND",
@@ -194,7 +220,11 @@ describe("feature operation dispatch", () => {
       {
         type: "batch",
         // Lock tracks other than the one holding c1: a locked track now rejects clip edits (stream B).
-        operations: [lock("A1", true), lock("T1", true), { type: "set_clip", clipId: "c1", opacity: 0.5 }],
+        operations: [
+          lock("A1", true),
+          lock("T1", true),
+          { type: "set_clip", clipId: "c1", opacity: 0.5 },
+        ],
       } as unknown as EditorOperation,
       context(),
       features,
@@ -205,7 +235,9 @@ describe("feature operation dispatch", () => {
 
   test("the wire schema keeps rejecting unknown operation types until a feature registers one", () => {
     expect(editorOperationSchema.safeParse(lock("V1", true)).success).toBe(false);
-    expect(editorOperationSchema.safeParse({ type: "remove_clip", clipId: "c1" }).success).toBe(true);
+    expect(editorOperationSchema.safeParse({ type: "remove_clip", clipId: "c1" }).success).toBe(
+      true,
+    );
   });
 
   test("a clip split keeps the source range of a sped-up clip and calls feature hooks", () => {
@@ -214,7 +246,12 @@ describe("feature operation dispatch", () => {
       ...base,
       clips: base.clips.map((clip) => ({ ...clip, speed: 2 })),
     } as EditorDocument;
-    const hook = { ...fake, hooks: { splitClip: ({ left, right }: { left: unknown; right: unknown }) => ({ left, right }) } };
+    const hook = {
+      ...fake,
+      hooks: {
+        splitClip: ({ left, right }: { left: unknown; right: unknown }) => ({ left, right }),
+      },
+    };
     const split = applyEditorOperation(
       sped,
       { type: "split_clip", clipId: "c1", at: 4 },
@@ -244,7 +281,9 @@ describe("capabilities", () => {
     expect(videoCapabilitiesSchema.safeParse(capabilities).success).toBe(true);
     expect(capabilities.clipKinds).toEqual(["media", "title", "shape", "adjustment"]);
     expect(capabilities.trackKinds).toEqual(["video", "audio", "title"]);
-    expect(capabilities.operations).toEqual(expect.arrayContaining(["add_clip", "batch", "set_document"]));
+    expect(capabilities.operations).toEqual(
+      expect.arrayContaining(["add_clip", "batch", "set_document"]),
+    );
     expect(capabilities.enums.blendModes).toContain("multiply");
     expect(capabilities.enums.fitModes).toEqual(["contain", "cover", "stretch"]);
     expect(capabilities.ranges["clip.opacity"]).toEqual([0, 1]);
@@ -261,7 +300,10 @@ describe("capabilities", () => {
         title: "Extra",
         status: { schema: true, operations: true, render: false, ui: false },
         operations: [
-          defineFeatureOperation(z.strictObject({ type: z.literal("extra_op") }).strict(), () => null),
+          defineFeatureOperation(
+            z.strictObject({ type: z.literal("extra_op") }).strict(),
+            () => null,
+          ),
         ],
         validators: [],
         capabilities: { enums: { extraKinds: ["a", "b"] }, ranges: { "extra.value": [1, 2] } },

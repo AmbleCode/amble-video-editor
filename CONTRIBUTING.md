@@ -29,7 +29,7 @@ runtime.
 
 ## Licence of contributions
 
-By contributing you agree that your contribution is licensed under the MIT License of this
+By contributing you agree that your contribution is licensed under the Apache License 2.0 of this
 repository.
 
 ## Contact

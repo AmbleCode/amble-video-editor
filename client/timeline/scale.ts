@@ -63,7 +63,12 @@ export function effectivePps(zoom: number | null, viewport: number, duration: nu
 }
 
 /** One zoom step. Returns `null` (= fit) when zooming out reaches the fit scale. */
-export function stepZoom(current: number, fit: number, direction: 1 | -1, factor = ZOOM_STEP): number | null {
+export function stepZoom(
+  current: number,
+  fit: number,
+  direction: 1 | -1,
+  factor = ZOOM_STEP,
+): number | null {
   const next = direction > 0 ? current * factor : current / factor;
   const { min, max } = zoomBounds(fit);
   if (next <= min * 1.0001) return null;
@@ -73,7 +78,8 @@ export function stepZoom(current: number, fit: number, direction: 1 | -1, factor
 /** Slider position (0..1) for a scale; logarithmic so each notch is the same factor. */
 export function ppsToSlider(pps: number, bounds: ZoomBounds): number {
   if (bounds.max <= bounds.min) return 0;
-  const t = Math.log(clamp(pps, bounds.min, bounds.max) / bounds.min) / Math.log(bounds.max / bounds.min);
+  const t =
+    Math.log(clamp(pps, bounds.min, bounds.max) / bounds.min) / Math.log(bounds.max / bounds.min);
   return clamp(t, 0, 1);
 }
 
@@ -159,7 +165,7 @@ export function chooseTickPlan(pps: number, fps: number): TickPlan {
     const step = frames / rate;
     if (step * safePps >= MIN_MAJOR_PX) {
       const minor = frames === 1 ? 1 : frames === 15 ? 3 : 5;
-      const minorStep = (frames / minor) / rate;
+      const minorStep = frames / minor / rate;
       return {
         step,
         minorStep: minorStep * safePps >= MIN_MINOR_PX ? minorStep : step,
@@ -194,7 +200,8 @@ export function formatRulerLabel(time: number, plan: TickPlan, fps: number): str
   const hours = Math.floor(whole / 3600);
   const minutes = Math.floor((whole % 3600) / 60);
   const seconds = whole % 60;
-  const base = hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+  const base =
+    hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
   return plan.frames ? `${base}:${pad(frame)}` : base;
 }
 

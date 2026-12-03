@@ -16,7 +16,8 @@ function impulseFor(context: DomAudioContext, decay: number): DomAudioBuffer {
   if (cached) return cached;
   const length = impulseLength(context.sampleRate, decay);
   const buffer = context.createBuffer(2, length, context.sampleRate);
-  for (let channel = 0; channel < 2; channel += 1) fillImpulse(buffer.getChannelData(channel), channel);
+  for (let channel = 0; channel < 2; channel += 1)
+    fillImpulse(buffer.getChannelData(channel), channel);
   if (impulseCache.size >= IMPULSE_CACHE_LIMIT) {
     const oldest = impulseCache.keys().next().value;
     if (oldest !== undefined) impulseCache.delete(oldest);

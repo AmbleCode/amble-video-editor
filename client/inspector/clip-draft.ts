@@ -46,15 +46,23 @@ export function useClipDraft(clip: VideoClip | null): ClipDraft {
 }
 
 export function draftValidity(clip: VideoClip, draft: ClipDraftValues) {
-  const numbersValid = [draft.start, draft.length, draft.inPoint, draft.opacity, draft.volume].every(
-    (value) => NUMERIC.test(value),
-  );
-  const titleValid = clip.kind !== "title" || (NUMERIC.test(draft.fontSize) && COLOR.test(draft.titleColor));
+  const numbersValid = [
+    draft.start,
+    draft.length,
+    draft.inPoint,
+    draft.opacity,
+    draft.volume,
+  ].every((value) => NUMERIC.test(value));
+  const titleValid =
+    clip.kind !== "title" || (NUMERIC.test(draft.fontSize) && COLOR.test(draft.titleColor));
   return { numbersValid, titleValid };
 }
 
 /** The edit "Apply clip" sends: one operation, a batch, or null when nothing changed. */
-export function buildClipOperation(clip: VideoClip, draft: ClipDraftValues): EditorOperation | null {
+export function buildClipOperation(
+  clip: VideoClip,
+  draft: ClipDraftValues,
+): EditorOperation | null {
   const nextStart = numberDraft(draft.start, clip.start);
   const nextLength = numberDraft(draft.length, clip.duration);
   const operations: SingleEditorOperation[] = [];

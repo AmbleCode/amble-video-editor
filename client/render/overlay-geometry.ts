@@ -73,7 +73,10 @@ export function starPoints(box: Box, points: number, innerRatio: number): Pt[] {
   for (let i = 0; i < n * 2; i += 1) {
     const angle = -Math.PI / 2 + (i * Math.PI) / n;
     const radius = i % 2 === 0 ? 1 : innerRatio;
-    result.push({ x: cx + (Math.cos(angle) * box.w * radius) / 2, y: cy + (Math.sin(angle) * box.h * radius) / 2 });
+    result.push({
+      x: cx + (Math.cos(angle) * box.w * radius) / 2,
+      y: cy + (Math.sin(angle) * box.h * radius) / 2,
+    });
   }
   return result;
 }

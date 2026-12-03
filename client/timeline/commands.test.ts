@@ -14,7 +14,12 @@ import {
 import { edit, fakeApi, fixtureDocument } from "./test-support";
 
 function locked(document = fixtureDocument(), trackId = "V1") {
-  return { ...document, tracks: document.tracks.map((track) => (track.id === trackId ? { ...track, locked: true } : track)) };
+  return {
+    ...document,
+    tracks: document.tracks.map((track) =>
+      track.id === trackId ? { ...track, locked: true } : track,
+    ),
+  };
 }
 
 describe("timeline commands", () => {

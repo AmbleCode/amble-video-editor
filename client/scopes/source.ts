@@ -9,7 +9,11 @@ export function setScopeCanvas(canvas: DomCanvas | null): void {
 }
 
 /** Pixels of the preview as last drawn, or null when no preview is mounted or readable. */
-export function readPreviewPixels(): { data: Uint8ClampedArray; width: number; height: number } | null {
+export function readPreviewPixels(): {
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+} | null {
   const canvas = current;
   if (!canvas || canvas.width === 0 || canvas.height === 0) return null;
   const context = canvas.getContext("2d");

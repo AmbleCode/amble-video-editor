@@ -50,7 +50,12 @@ export function isReversed(clip: { reverse?: boolean | undefined }): boolean {
  * negative.
  */
 export function clipSourceTime(
-  clip: { inPoint: number; duration: number; speed?: number | undefined; reverse?: boolean | undefined },
+  clip: {
+    inPoint: number;
+    duration: number;
+    speed?: number | undefined;
+    reverse?: boolean | undefined;
+  },
   clipTime: number,
 ): number {
   const rate = clipPlaybackRate(clip);
@@ -62,7 +67,8 @@ export function clipSourceTime(
 
 /** Keeps a source time inside the asset (a frozen end frame instead of a seek past the end). */
 export function clampSourceTime(time: number, assetDuration: number | null | undefined): number {
-  if (assetDuration === null || assetDuration === undefined || !(assetDuration > 0)) return Math.max(0, time);
+  if (assetDuration === null || assetDuration === undefined || !(assetDuration > 0))
+    return Math.max(0, time);
   // Stay one tick inside the end: seeking to exactly `duration` can show a blank frame.
   return Math.max(0, Math.min(Math.max(0, assetDuration - 0.001), time));
 }
@@ -93,7 +99,10 @@ function assetKindOf(document: EditorDocument, clip: MediaClip) {
 }
 
 function replaceClip(document: EditorDocument, clip: VideoClip): EditorDocument {
-  return { ...document, clips: document.clips.map((candidate) => (candidate.id === clip.id ? clip : candidate)) };
+  return {
+    ...document,
+    clips: document.clips.map((candidate) => (candidate.id === clip.id ? clip : candidate)),
+  };
 }
 
 function withoutField<T extends object, K extends keyof T>(value: T, key: K): Omit<T, K> {
@@ -133,7 +142,8 @@ const setClipSpeed = defineFeatureOperation(
     const current = clip.speed ?? 1;
     const speed = Math.round(operation.speed * 10_000) / 10_000;
     if (Math.abs(speed - current) < 1e-9) return null;
-    let next: MediaClip = speed === 1 ? (withoutField(clip, "speed") as MediaClip) : { ...clip, speed };
+    let next: MediaClip =
+      speed === 1 ? (withoutField(clip, "speed") as MediaClip) : { ...clip, speed };
     if ((operation.keep ?? "source") === "source") {
       const duration = roundTime((clip.duration * current) / speed);
       if (duration < 0.02) fail("VIDEO_EDITOR_SPEED_DURATION");
@@ -149,7 +159,9 @@ const setClipSpeed = defineFeatureOperation(
 );
 
 const setClipReverse = defineFeatureOperation(
-  z.strictObject({ type: z.literal("set_clip_reverse"), clipId: identifier, reverse: z.boolean() }).strict(),
+  z
+    .strictObject({ type: z.literal("set_clip_reverse"), clipId: identifier, reverse: z.boolean() })
+    .strict(),
   (document, operation) => {
     const clip = mediaClipFor(document, operation.clipId);
     const kind = assetKindOf(document, clip);
@@ -159,7 +171,10 @@ const setClipReverse = defineFeatureOperation(
     const next: MediaClip = operation.reverse
       ? { ...clip, reverse: true }
       : (withoutField(clip, "reverse") as MediaClip);
-    return { document: replaceClip(document, next), label: operation.reverse ? "Reverse clip" : "Play forward" };
+    return {
+      document: replaceClip(document, next),
+      label: operation.reverse ? "Reverse clip" : "Play forward",
+    };
   },
 );
 

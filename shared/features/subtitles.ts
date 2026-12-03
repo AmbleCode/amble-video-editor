@@ -91,7 +91,12 @@ export const DEFAULT_CAPTION = Object.freeze({
   color: "#ffffff",
   background: "#000000",
   position: "bottom" as TextPosition,
-  text: Object.freeze({ ...DEFAULT_TEXT_STYLE, boxOpacity: 0.6, boxPadding: 0.3, boxRadius: 0.15 }) as ResolvedTextStyle,
+  text: Object.freeze({
+    ...DEFAULT_TEXT_STYLE,
+    boxOpacity: 0.6,
+    boxPadding: 0.3,
+    boxRadius: 0.15,
+  }) as ResolvedTextStyle,
 });
 export interface ResolvedCaptionStyle {
   fontSize: number;
@@ -127,24 +132,58 @@ export const CAPTION_PRESETS: readonly CaptionPreset[] = [
   {
     id: "outline",
     label: "Outline",
-    style: { boxOpacity: 0, weight: 700, outline: { color: "#000000", width: 4 }, shadow: { color: "#000000", blur: 6, x: 0, y: 2, opacity: 0.6 } },
+    style: {
+      boxOpacity: 0,
+      weight: 700,
+      outline: { color: "#000000", width: 4 },
+      shadow: { color: "#000000", blur: 6, x: 0, y: 2, opacity: 0.6 },
+    },
   },
   {
     id: "yellow",
     label: "Yellow",
-    style: { color: "#ffe14d", boxOpacity: 0, weight: 700, outline: { color: "#000000", width: 4 } },
+    style: {
+      color: "#ffe14d",
+      boxOpacity: 0,
+      weight: 700,
+      outline: { color: "#000000", width: 4 },
+    },
   },
-  { id: "solid", label: "Solid box", style: { boxOpacity: 1, background: "#111111", boxRadius: 0.1, boxPadding: 0.35 } },
-  { id: "minimal", label: "Minimal", style: { fontSize: 36, boxOpacity: 0, weight: 500, shadow: { color: "#000000", blur: 8, x: 0, y: 2, opacity: 0.75 } } },
+  {
+    id: "solid",
+    label: "Solid box",
+    style: { boxOpacity: 1, background: "#111111", boxRadius: 0.1, boxPadding: 0.35 },
+  },
+  {
+    id: "minimal",
+    label: "Minimal",
+    style: {
+      fontSize: 36,
+      boxOpacity: 0,
+      weight: 500,
+      shadow: { color: "#000000", blur: 8, x: 0, y: 2, opacity: 0.75 },
+    },
+  },
   {
     id: "bold-pop",
     label: "Bold pop",
     style: {
-      fontSize: 64, font: "display", weight: 900, uppercase: true, boxOpacity: 0, letterSpacing: 0.03,
-      outline: { color: "#000000", width: 6 }, animation: { preset: "pop", duration: 0.25 }, position: "middle",
+      fontSize: 64,
+      font: "display",
+      weight: 900,
+      uppercase: true,
+      boxOpacity: 0,
+      letterSpacing: 0.03,
+      outline: { color: "#000000", width: 6 },
+      animation: { preset: "pop", duration: 0.25 },
+      position: "middle",
     },
   },
-  { id: "top-banner", label: "Top banner", style: { position: "top", background: "#1d4ed8", boxOpacity: 0.9, boxRadius: 0.1 } },
+  {
+    id: "top-banner",
+    label: "Top banner",
+    style: { position: "top", background: "#1d4ed8", boxOpacity: 0.9, boxRadius: 0.1 },
+  },
 ];
 export const CAPTION_PRESET_IDS = CAPTION_PRESETS.map((preset) => preset.id);
 
@@ -168,7 +207,8 @@ export function applyCaptionPatch(
     if (value === null) delete next[key];
     else next[key] = value;
   }
-  if (typeof next.font === "string" && !TEXT_FONT_IDS.includes(next.font)) fail("VIDEO_EDITOR_FONT_UNKNOWN");
+  if (typeof next.font === "string" && !TEXT_FONT_IDS.includes(next.font))
+    fail("VIDEO_EDITOR_FONT_UNKNOWN");
   const pruned = pruneDefaults(next, CAPTION_DEFAULT_STYLE);
   for (const [key, value] of Object.entries({
     fontSize: DEFAULT_CAPTION.fontSize,
@@ -201,14 +241,25 @@ function cuesOf(document: EditorDocument): SubtitleCue[] {
 function checkedTimes(start: number, end: number): { start: number; end: number } {
   const s = roundTime(start);
   const e = roundTime(end);
-  if (!Number.isFinite(s) || !Number.isFinite(e) || s < 0 || e > VIDEO_EDITOR_MAX_DURATION || e - s < 0.02) {
+  if (
+    !Number.isFinite(s) ||
+    !Number.isFinite(e) ||
+    s < 0 ||
+    e > VIDEO_EDITOR_MAX_DURATION ||
+    e - s < 0.02
+  ) {
     fail("VIDEO_EDITOR_SUBTITLE_RANGE");
   }
   return { start: s, end: e };
 }
 
 function checkedText(text: string): string {
-  const cleaned = text.replace(/\r\n?/g, "\n").split("\n").map((line) => line.trim()).filter(Boolean).join("\n");
+  const cleaned = text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n");
   if (cleaned.length === 0) fail("VIDEO_EDITOR_SUBTITLE_TEXT");
   if (cleaned.length > MAX_CUE_TEXT) fail("VIDEO_EDITOR_SUBTITLE_TEXT");
   return cleaned;
@@ -247,7 +298,10 @@ const cueInput = z
   .strictObject({
     start: durationNumber,
     end: durationNumber,
-    text: z.string().min(1).max(MAX_CUE_TEXT * 2),
+    text: z
+      .string()
+      .min(1)
+      .max(MAX_CUE_TEXT * 2),
     style: captionStyleSchema.optional(),
   })
   .strict();
@@ -261,7 +315,8 @@ const addSubtitle = defineFeatureOperation(
     .strict(),
   (document, operation, context) => {
     const existing = cuesOf(document);
-    if (existing.length + operation.cues.length > MAX_SUBTITLE_CUES) fail("VIDEO_EDITOR_SUBTITLE_LIMIT");
+    if (existing.length + operation.cues.length > MAX_SUBTITLE_CUES)
+      fail("VIDEO_EDITOR_SUBTITLE_LIMIT");
     const added: SubtitleCue[] = operation.cues.map((cue) => {
       const times = checkedTimes(cue.start, cue.end);
       const next: SubtitleCue = { id: context.id(), ...times, text: checkedText(cue.text) };
@@ -285,7 +340,11 @@ const updateSubtitle = defineFeatureOperation(
       cueId: identifier,
       start: durationNumber.optional(),
       end: durationNumber.optional(),
-      text: z.string().min(1).max(MAX_CUE_TEXT * 2).optional(),
+      text: z
+        .string()
+        .min(1)
+        .max(MAX_CUE_TEXT * 2)
+        .optional(),
       /** A patch for this cue's own style; `null` removes the cue's style override. */
       style: captionStylePatchSchema.nullable().optional(),
     })
@@ -294,7 +353,11 @@ const updateSubtitle = defineFeatureOperation(
     const cues = cuesOf(document);
     const cue = findCue(cues, operation.cueId);
     const times = checkedTimes(operation.start ?? cue.start, operation.end ?? cue.end);
-    const next: SubtitleCue = { ...cue, ...times, text: operation.text === undefined ? cue.text : checkedText(operation.text) };
+    const next: SubtitleCue = {
+      ...cue,
+      ...times,
+      text: operation.text === undefined ? cue.text : checkedText(operation.text),
+    };
     if (operation.style === null) delete next.style;
     else if (operation.style) {
       const style = applyCaptionPatch(cue.style, operation.style);
@@ -303,7 +366,10 @@ const updateSubtitle = defineFeatureOperation(
     }
     if (sameJson(next, cue)) return null;
     return {
-      document: withCues(document, cues.map((candidate) => (candidate.id === cue.id ? next : candidate))),
+      document: withCues(
+        document,
+        cues.map((candidate) => (candidate.id === cue.id ? next : candidate)),
+      ),
       label: "Edit caption",
     };
   },
@@ -328,7 +394,10 @@ const removeSubtitle = defineFeatureOperation(
     const ids = new Set(operation.cueIds);
     for (const id of ids) findCue(cues, id);
     return {
-      document: withCues(document, cues.filter((cue) => !ids.has(cue.id))),
+      document: withCues(
+        document,
+        cues.filter((cue) => !ids.has(cue.id)),
+      ),
       label: ids.size === 1 ? "Remove caption" : `Remove ${ids.size} captions`,
     };
   },
@@ -349,7 +418,8 @@ const setSubtitleStyle = defineFeatureOperation(
     const cues = cuesOf(document);
     const restyle = (current: CaptionStyle | undefined): CaptionStyle | undefined => {
       let style = current;
-      if (operation.preset) style = applyCaptionPatch(undefined, captionPreset(operation.preset).style);
+      if (operation.preset)
+        style = applyCaptionPatch(undefined, captionPreset(operation.preset).style);
       if (operation.style) style = applyCaptionPatch(style, operation.style);
       return style;
     };
@@ -394,7 +464,8 @@ const importSrt = defineFeatureOperation(
     for (const cue of parsed.cues) {
       const start = roundTime(cue.start + offset);
       const end = roundTime(cue.end + offset);
-      if (end <= 0.02 || start > VIDEO_EDITOR_MAX_DURATION || end > VIDEO_EDITOR_MAX_DURATION) continue;
+      if (end <= 0.02 || start > VIDEO_EDITOR_MAX_DURATION || end > VIDEO_EDITOR_MAX_DURATION)
+        continue;
       cues.push({ id: context.id(), start: Math.max(0, start), end, text: cue.text });
     }
     if (cues.length === 0) fail("VIDEO_EDITOR_SUBTITLE_IMPORT_EMPTY");
@@ -427,12 +498,19 @@ const splitSubtitle = defineFeatureOperation(
     const [first, second] =
       operation.textIndex === undefined
         ? splitTextAt(cue.text, (at - cue.start) / (cue.end - cue.start))
-        : [cue.text.slice(0, operation.textIndex).trim(), cue.text.slice(operation.textIndex).trim()];
+        : [
+            cue.text.slice(0, operation.textIndex).trim(),
+            cue.text.slice(operation.textIndex).trim(),
+          ];
     if (!first || !second) fail("VIDEO_EDITOR_SUBTITLE_TEXT");
     const left: SubtitleCue = { ...cue, end: at, text: first };
     const right: SubtitleCue = { ...cue, id: context.id(), start: at, text: second };
     return {
-      document: withCues(document, [...cues.filter((candidate) => candidate.id !== cue.id), left, right]),
+      document: withCues(document, [
+        ...cues.filter((candidate) => candidate.id !== cue.id),
+        left,
+        right,
+      ]),
       label: "Split caption",
     };
   },
@@ -489,7 +567,10 @@ const shiftSubtitles = defineFeatureOperation(
       if (ids && !ids.has(cue.id)) return cue;
       return { ...cue, ...checkedTimes(cue.start + delta, cue.end + delta) };
     });
-    return { document: withCues(document, next), label: `Shift captions ${delta > 0 ? "+" : ""}${delta}s` };
+    return {
+      document: withCues(document, next),
+      label: `Shift captions ${delta > 0 ? "+" : ""}${delta}s`,
+    };
   },
 );
 
@@ -498,7 +579,10 @@ export function cuesForExport(document: EditorDocument): ParsedCue[] {
   return cuesOf(document).map((cue) => ({ start: cue.start, end: cue.end, text: cue.text }));
 }
 
-export function exportSubtitles(document: EditorDocument, format: (typeof SUBTITLE_FORMATS)[number]): string {
+export function exportSubtitles(
+  document: EditorDocument,
+  format: (typeof SUBTITLE_FORMATS)[number],
+): string {
   const cues = cuesForExport(document);
   return format === "vtt" ? formatVtt(cues) : formatSrt(cues);
 }

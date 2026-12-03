@@ -18,4 +18,4 @@ with a poster):
    with manual changes."
 4. Export. Caption: "Export a WebM from the open panel."
 
-Do not use concept art, OpenReel screenshots or mock-ups as demo media.
+Do not use concept art, third-party screenshots or mock-ups as demo media.

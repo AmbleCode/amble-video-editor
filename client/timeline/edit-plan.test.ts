@@ -14,20 +14,31 @@ import {
 import { collectSnapPoints } from "./snap";
 import { context, fixtureDocument } from "./test-support";
 
-const clip = (document: EditorDocument, id: string): VideoClip => document.clips.find((c) => c.id === id)!;
+const clip = (document: EditorDocument, id: string): VideoClip =>
+  document.clips.find((c) => c.id === id)!;
 
 function withSecondVideoTrack(document: EditorDocument, locked = false): EditorDocument {
   return {
     ...document,
     tracks: [
       ...document.tracks,
-      { id: "V2", kind: "video", name: "Video 2", muted: false, hidden: false, ...(locked ? { locked: true } : {}) },
+      {
+        id: "V2",
+        kind: "video",
+        name: "Video 2",
+        muted: false,
+        hidden: false,
+        ...(locked ? { locked: true } : {}),
+      },
     ],
   };
 }
 
 function lockTrack(document: EditorDocument, trackId: string): EditorDocument {
-  return { ...document, tracks: document.tracks.map((t) => (t.id === trackId ? { ...t, locked: true } : t)) };
+  return {
+    ...document,
+    tracks: document.tracks.map((t) => (t.id === trackId ? { ...t, locked: true } : t)),
+  };
 }
 
 /** Applies a planned operation the way the server would and returns the result. */
@@ -88,14 +99,20 @@ describe("planMove", () => {
     expect(plan.start).toBe(2);
     expect(plan.snap).toEqual({ time: 2, kind: "clip" });
     // The clip's end edge (8 + 1.96 - 0 = 9.96) is what lands on the clip end at 10.
-    const end = planMove(document, "a1", { start: 2.05, snap: { points: [{ time: 10, kind: "marker" }], threshold: 0.2 } })!;
+    const end = planMove(document, "a1", {
+      start: 2.05,
+      snap: { points: [{ time: 10, kind: "marker" }], threshold: 0.2 },
+    })!;
     expect(end.start).toBe(2);
     expect(end.snap).toEqual({ time: 10, kind: "marker" });
   });
 
   test("a snap that would overlap is dropped together with the guide", () => {
     const document = fixtureDocument();
-    const plan = planMove(document, "c1", { start: 3, snap: { points: [{ time: 3.1, kind: "marker" }], threshold: 0.2 } })!;
+    const plan = planMove(document, "c1", {
+      start: 3,
+      snap: { points: [{ time: 3.1, kind: "marker" }], threshold: 0.2 },
+    })!;
     expect(plan.start).toBe(2);
     expect(plan.snap).toBeNull();
   });
@@ -106,7 +123,9 @@ describe("planMove", () => {
     expect(plan.trackId).toBe("V2");
     expect(plan.operation).toEqual({ type: "move_clip", clipId: "c2", start: 12, trackId: "V2" });
     expect(plan.rejection).toBeNull();
-    expect(commit(document, plan.operation!).document.clips.find((c) => c.id === "c2")!.trackId).toBe("V2");
+    expect(
+      commit(document, plan.operation!).document.clips.find((c) => c.id === "c2")!.trackId,
+    ).toBe("V2");
   });
 
   test("refuses incompatible tracks (video onto audio or title) and stays put", () => {
@@ -194,12 +213,15 @@ describe("planTrim", () => {
     const plan = planTrim(document, "c2", "start", 9)!;
     // The previous clip ends at 10, so the start cannot go earlier.
     expect(plan).toMatchObject({ start: 10, inPoint: 2, duration: 8 });
-    expect((plan.operation as { operations: Array<{ type: string }> }).operations.map((o) => o.type)).toEqual([
-      "move_clip",
-      "trim_clip",
-    ]);
+    expect(
+      (plan.operation as { operations: Array<{ type: string }> }).operations.map((o) => o.type),
+    ).toEqual(["move_clip", "trim_clip"]);
     expect(plan.rejection).toBeNull();
-    expect(clip(commit(document, plan.operation!).document, "c2")).toMatchObject({ start: 10, inPoint: 2, duration: 8 });
+    expect(clip(commit(document, plan.operation!).document, "c2")).toMatchObject({
+      start: 10,
+      inPoint: 2,
+      duration: 8,
+    });
   });
 
   test("the start cannot extend past the beginning of the source media", () => {
@@ -226,7 +248,11 @@ describe("planTrim", () => {
     const plan = planTrim(document, "t1", "start", 1)!;
     expect(plan).toMatchObject({ start: 1, inPoint: 0, duration: 4 });
     expect(plan.rejection).toBeNull();
-    expect(clip(commit(document, plan.operation!).document, "t1")).toMatchObject({ start: 1, duration: 4, inPoint: 0 });
+    expect(clip(commit(document, plan.operation!).document, "t1")).toMatchObject({
+      start: 1,
+      duration: 4,
+      inPoint: 0,
+    });
   });
 
   test("snaps the dragged edge to a snap point and reports it", () => {
@@ -269,7 +295,11 @@ describe("trim to playhead (Q and W)", () => {
 
 describe("planSplit (S)", () => {
   test("splits the selected clip when the playhead is inside it", () => {
-    expect(planSplit(fixtureDocument(), 4, "c1")).toEqual({ type: "split_clip", clipId: "c1", at: 4 });
+    expect(planSplit(fixtureDocument(), 4, "c1")).toEqual({
+      type: "split_clip",
+      clipId: "c1",
+      at: 4,
+    });
   });
 
   test("with no usable selection splits every clip under the playhead in one batch", () => {
@@ -286,7 +316,11 @@ describe("planSplit (S)", () => {
   test("skips locked tracks and slivers", () => {
     const locked = lockTrack(fixtureDocument(), "A1");
     const operation = planSplit(locked, 3, null)!;
-    expect((operation as { operations: Array<{ clipId: string }> }).operations.map((o) => o.clipId).sort()).toEqual(["c1", "t1"]);
+    expect(
+      (operation as { operations: Array<{ clipId: string }> }).operations
+        .map((o) => o.clipId)
+        .sort(),
+    ).toEqual(["c1", "t1"]);
     expect(planSplit(fixtureDocument(), 0.02, null)).toBeNull();
     expect(planSplit(fixtureDocument(), 11, null)).toBeNull();
     expect(planSplit(lockTrack(fixtureDocument(), "V1"), 4, "c1")).toBeNull();
@@ -308,8 +342,12 @@ describe("planNudge", () => {
 describe("previewRejection", () => {
   test("reports the core error code an operation would hit", () => {
     const document = fixtureDocument();
-    expect(previewRejection(document, { type: "move_clip", clipId: "c1", start: 5 })).toBe("VIDEO_EDITOR_OVERLAP");
+    expect(previewRejection(document, { type: "move_clip", clipId: "c1", start: 5 })).toBe(
+      "VIDEO_EDITOR_OVERLAP",
+    );
     expect(previewRejection(document, { type: "move_clip", clipId: "c1", start: 1 })).toBeNull();
-    expect(previewRejection(document, { type: "move_clip", clipId: "zz", start: 1 })).toBe("VIDEO_EDITOR_CLIP_NOT_FOUND");
+    expect(previewRejection(document, { type: "move_clip", clipId: "zz", start: 1 })).toBe(
+      "VIDEO_EDITOR_CLIP_NOT_FOUND",
+    );
   });
 });

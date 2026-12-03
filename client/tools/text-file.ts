@@ -24,8 +24,11 @@ export function pickTextFile(accept: string): Promise<{ name: string; text: stri
       file
         .arrayBuffer()
         .then((buffer) => {
-          const Decoder = (globalThis as { TextDecoder?: new (label: string) => { decode(b: ArrayBuffer): string } })
-            .TextDecoder;
+          const Decoder = (
+            globalThis as {
+              TextDecoder?: new (label: string) => { decode(b: ArrayBuffer): string };
+            }
+          ).TextDecoder;
           resolve(Decoder ? { name: file.name, text: new Decoder("utf-8").decode(buffer) } : null);
         })
         .catch(() => resolve(null));
@@ -41,7 +44,8 @@ export function pickTextFile(accept: string): Promise<{ name: string; text: stri
 /** Saves text as a file download. */
 export function saveTextFile(name: string, text: string, mime: string): void {
   const browser = browserWindow();
-  const Encoder = (globalThis as { TextEncoder?: new () => { encode(s: string): Uint8Array } }).TextEncoder;
+  const Encoder = (globalThis as { TextEncoder?: new () => { encode(s: string): Uint8Array } })
+    .TextEncoder;
   if (!browser || !Encoder) return;
   const bytes = new Encoder().encode(text);
   downloadBlob(browser, new browser.Blob([bytes.buffer as ArrayBuffer], { type: mime }), name);

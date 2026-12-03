@@ -136,7 +136,12 @@ export function operationJsonSchema(type: string): Record<string, unknown> | nul
       type: "object",
       properties: {
         type: { const: "batch" },
-        operations: { type: "array", minItems: 1, maxItems: 20, items: { $ref: "single operation" } },
+        operations: {
+          type: "array",
+          minItems: 1,
+          maxItems: 20,
+          items: { $ref: "single operation" },
+        },
       },
       required: ["type", "operations"],
       description: "Apply 1-20 single operations as one undo step. Read each type's own schema.",

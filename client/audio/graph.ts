@@ -37,9 +37,13 @@ export const AUDIO_STAGES: readonly AudioStage[] = [
   duckAudioStage,
 ];
 
-export function firstMediaClipForAsset(document: EditorDocument, assetId: string): MediaClip | undefined {
+export function firstMediaClipForAsset(
+  document: EditorDocument,
+  assetId: string,
+): MediaClip | undefined {
   return document.clips.find(
-    (candidate): candidate is MediaClip => candidate.kind === "media" && candidate.assetId === assetId,
+    (candidate): candidate is MediaClip =>
+      candidate.kind === "media" && candidate.assetId === assetId,
   );
 }
 
@@ -80,7 +84,8 @@ export function buildAudioChain(input: {
 }): DomAudioNode {
   const stages = input.stages ?? AUDIO_STAGES;
   const clip =
-    input.clip ?? (input.assetId ? firstMediaClipForAsset(input.document, input.assetId) : undefined);
+    input.clip ??
+    (input.assetId ? firstMediaClipForAsset(input.document, input.assetId) : undefined);
   const plan = input.plan ?? planClipAudio(input.document, clip, input.options, stages);
   let tail = input.source;
   for (const stage of stages) {

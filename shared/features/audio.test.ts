@@ -98,14 +98,21 @@ describe("audio feature", () => {
     expect(ok({ type: "set_clip_audio", clipId: "cv", eq: { low: -24, highMid: 24 } })).toBe(true);
     expect(ok({ type: "set_clip_audio", clipId: "cv", eq: { low: 25 } })).toBe(false);
     expect(ok({ type: "set_clip_audio", clipId: "cv", eq: { bass: 1 } })).toBe(false);
-    expect(ok({ type: "set_clip_audio", clipId: "cv", reverb: null, delay: { feedback: 0.96 } })).toBe(false);
+    expect(
+      ok({ type: "set_clip_audio", clipId: "cv", reverb: null, delay: { feedback: 0.96 } }),
+    ).toBe(false);
     expect(ok({ type: "set_clip_audio", clipId: "cv", compressor: { ratio: 21 } })).toBe(false);
     expect(ok({ type: "set_clip_audio", clipId: "cv", surprise: true })).toBe(false);
   });
 
   test("set_clip_fade stores seconds, clears with 0, and rejects fades longer than the clip", () => {
     let document = project();
-    document = run(document, { type: "set_clip_fade", clipId: "cv", fadeIn: 2, fadeOut: 3 }).document;
+    document = run(document, {
+      type: "set_clip_fade",
+      clipId: "cv",
+      fadeIn: 2,
+      fadeOut: 3,
+    }).document;
     expect(clipOf(document, "cv")).toMatchObject({ fadeIn: 2, fadeOut: 3 });
     const revision = document.revision;
     const same = run(document, { type: "set_clip_fade", clipId: "cv", fadeIn: 2 });
@@ -164,24 +171,47 @@ describe("audio feature", () => {
     expect(audio.reverb).toEqual({ mix: 0.3, decay: 2 });
 
     // Zeroing every band prunes the section; reverb back to defaults prunes too.
-    document = run(document, { type: "set_clip_audio", clipId: "cm", eq: { low: 0, high: 0 } }).document;
-    document = run(document, { type: "set_clip_audio", clipId: "cm", reverb: { mix: 0, decay: 1.5 } }).document;
+    document = run(document, {
+      type: "set_clip_audio",
+      clipId: "cm",
+      eq: { low: 0, high: 0 },
+    }).document;
+    document = run(document, {
+      type: "set_clip_audio",
+      clipId: "cm",
+      reverb: { mix: 0, decay: 1.5 },
+    }).document;
     audio = clipOf(document, "cm").audio!;
     expect(audio.eq).toBeUndefined();
     expect(audio.reverb).toBeUndefined();
     // null removes a section outright; neutral everything removes `audio` itself.
-    document = run(document, { type: "set_clip_audio", clipId: "cm", compressor: null, pan: 0 }).document;
+    document = run(document, {
+      type: "set_clip_audio",
+      clipId: "cm",
+      compressor: null,
+      pan: 0,
+    }).document;
     expect(clipOf(document, "cm").audio).toBeUndefined();
     expect(JSON.stringify(clipOf(document, "cm"))).not.toContain("audio");
   });
 
   test("reset clears everything then applies the rest; unchanged requests keep the revision", () => {
     let document = project();
-    document = run(document, { type: "set_clip_audio", clipId: "cm", pan: 0.5, delay: { mix: 0.4 } }).document;
+    document = run(document, {
+      type: "set_clip_audio",
+      clipId: "cm",
+      pan: 0.5,
+      delay: { mix: 0.4 },
+    }).document;
     const noop = run(document, { type: "set_clip_audio", clipId: "cm", pan: 0.5 });
     expect(noop.changed).toBe(false);
     expect(run(document, { type: "set_clip_audio", clipId: "cm" }).changed).toBe(false);
-    const reset = run(document, { type: "set_clip_audio", clipId: "cm", reset: true, eq: { mid: 4 } });
+    const reset = run(document, {
+      type: "set_clip_audio",
+      clipId: "cm",
+      reset: true,
+      eq: { mid: 4 },
+    });
     expect(clipOf(reset.document, "cm").audio).toEqual({
       pan: 0,
       eq: { low: 0, lowMid: 0, mid: 4, highMid: 0, high: 0 },
@@ -193,9 +223,17 @@ describe("audio feature", () => {
 
   test("a compressor can be disabled without losing its settings, and is then inert", () => {
     let document = project();
-    document = run(document, { type: "set_clip_audio", clipId: "cm", compressor: { ratio: 8 } }).document;
+    document = run(document, {
+      type: "set_clip_audio",
+      clipId: "cm",
+      compressor: { ratio: 8 },
+    }).document;
     expect(resolveClipAudio(clipOf(document, "cm")).compressor).toMatchObject({ ratio: 8 });
-    document = run(document, { type: "set_clip_audio", clipId: "cm", compressor: { enabled: false } }).document;
+    document = run(document, {
+      type: "set_clip_audio",
+      clipId: "cm",
+      compressor: { enabled: false },
+    }).document;
     expect(clipOf(document, "cm").audio?.compressor).toMatchObject({ enabled: false, ratio: 8 });
     expect(resolveClipAudio(clipOf(document, "cm")).compressor).toBeNull();
   });
@@ -207,14 +245,25 @@ describe("audio feature", () => {
       clipId: "cm",
       duck: { enabled: true, amount: 0.7, sourceTrackId: "V1" },
     }).document;
-    expect(clipOf(document, "cm").audio?.duck).toMatchObject({ enabled: true, amount: 0.7, sourceTrackId: "V1" });
-    expect(resolveClipAudio(clipOf(document, "cm")).duck).toMatchObject({ amount: 0.7, sourceTrackId: "V1" });
+    expect(clipOf(document, "cm").audio?.duck).toMatchObject({
+      enabled: true,
+      amount: 0.7,
+      sourceTrackId: "V1",
+    });
+    expect(resolveClipAudio(clipOf(document, "cm")).duck).toMatchObject({
+      amount: 0.7,
+      sourceTrackId: "V1",
+    });
     for (const sourceTrackId of ["A1", "T1", "missing"]) {
       expect(() =>
         run(document, { type: "set_clip_audio", clipId: "cm", duck: { sourceTrackId } }),
       ).toThrow("VIDEO_EDITOR_AUDIO_DUCK_SOURCE");
     }
-    document = run(document, { type: "set_clip_audio", clipId: "cm", duck: { sourceTrackId: null } }).document;
+    document = run(document, {
+      type: "set_clip_audio",
+      clipId: "cm",
+      duck: { sourceTrackId: null },
+    }).document;
     expect(clipOf(document, "cm").audio?.duck?.sourceTrackId).toBeUndefined();
     expect(resolveClipAudio(clipOf(document, "cm")).duck?.sourceTrackId).toBeUndefined();
   });
@@ -239,14 +288,21 @@ describe("audio feature", () => {
   test("clip volume up to 2 is accepted", () => {
     const result = run(project(), { type: "set_clip", clipId: "cm", volume: 2 });
     expect(clipOf(result.document, "cm").volume).toBe(2);
-    expect(editorOperationSchema.safeParse({ type: "set_clip", clipId: "cm", volume: 2.1 }).success).toBe(false);
+    expect(
+      editorOperationSchema.safeParse({ type: "set_clip", clipId: "cm", volume: 2.1 }).success,
+    ).toBe(false);
   });
 });
 
 describe("fades through split and trim", () => {
   test("a split keeps the fade-in on the left half and the fade-out on the right half", () => {
     let document = project();
-    document = run(document, { type: "set_clip_fade", clipId: "cm", fadeIn: 2, fadeOut: 4 }).document;
+    document = run(document, {
+      type: "set_clip_fade",
+      clipId: "cm",
+      fadeIn: 2,
+      fadeOut: 4,
+    }).document;
     const split = run(document, { type: "split_clip", clipId: "cm", at: 8 }).document;
     const left = clipOf(split, "cm");
     const right = clipOf(split, "split1");
@@ -259,7 +315,12 @@ describe("fades through split and trim", () => {
 
   test("a split inside the fade-in shortens it to the left half; a split inside the fade-out to the right half", () => {
     let document = project();
-    document = run(document, { type: "set_clip_fade", clipId: "cm", fadeIn: 6, fadeOut: 6 }).document;
+    document = run(document, {
+      type: "set_clip_fade",
+      clipId: "cm",
+      fadeIn: 6,
+      fadeOut: 6,
+    }).document;
     const early = run(document, { type: "split_clip", clipId: "cm", at: 4 }).document;
     expect(clipOf(early, "cm").fadeIn).toBe(4);
     const late = run(document, { type: "split_clip", clipId: "cm", at: 17 }).document;
@@ -275,7 +336,12 @@ describe("fades through split and trim", () => {
 
   test("trimming shorter than the fades keeps the document valid and the applied fades fit", () => {
     let document = project();
-    document = run(document, { type: "set_clip_fade", clipId: "cv", fadeIn: 4, fadeOut: 4 }).document;
+    document = run(document, {
+      type: "set_clip_fade",
+      clipId: "cv",
+      fadeIn: 4,
+      fadeOut: 4,
+    }).document;
     document = run(document, { type: "trim_clip", clipId: "cv", inPoint: 0, duration: 2 }).document;
     expect(() => validateEditorDocument(document)).not.toThrow();
     const clip = clipOf(document, "cv");
@@ -286,7 +352,10 @@ describe("fades through split and trim", () => {
   });
 
   test("effectiveFades leaves fades that fit untouched", () => {
-    expect(effectiveFades({ duration: 10, fadeIn: 2, fadeOut: 3 })).toEqual({ fadeIn: 2, fadeOut: 3 });
+    expect(effectiveFades({ duration: 10, fadeIn: 2, fadeOut: 3 })).toEqual({
+      fadeIn: 2,
+      fadeOut: 3,
+    });
     expect(effectiveFades({ duration: 10 })).toEqual({ fadeIn: 0, fadeOut: 0 });
   });
 });
@@ -306,7 +375,11 @@ describe("resolveClipAudio", () => {
 
   test("partial stored objects parse to complete ones", async () => {
     const { clipAudioSchema } = await import("./audio");
-    const parsed = clipAudioSchema.parse({ eq: { low: 2 }, compressor: { ratio: 6 }, duck: { enabled: true } });
+    const parsed = clipAudioSchema.parse({
+      eq: { low: 2 },
+      compressor: { ratio: 6 },
+      duck: { enabled: true },
+    });
     expect(parsed.pan).toBe(0);
     expect(parsed.eq).toEqual({ low: 2, lowMid: 0, mid: 0, highMid: 0, high: 0 });
     expect(parsed.compressor).toMatchObject({ ratio: 6, enabled: true, threshold: -24 });
@@ -340,7 +413,11 @@ describe("v1 projects and undo", () => {
       .digest("hex")
       .slice(0, 32);
     await mkdir(path.join(root, "projects"), { recursive: true });
-    await writeFile(path.join(root, "projects", `${digest}.json`), await readFile(fixture, "utf8"), "utf8");
+    await writeFile(
+      path.join(root, "projects", `${digest}.json`),
+      await readFile(fixture, "utf8"),
+      "utf8",
+    );
     let index = 0;
     return new ProjectStore({ root, now: () => NOW, id: () => `id${++index}` });
   }
@@ -375,6 +452,8 @@ describe("v1 projects and undo", () => {
     expect(restored.audio).toBeUndefined();
     expect(restored.fadeOut).toBeUndefined();
     const redone = await store.redo(scope, undone.document.revision);
-    expect((redone.document.clips.find((clip) => clip.id === "clip_music") as MediaClip).fadeOut).toBe(2);
+    expect(
+      (redone.document.clips.find((clip) => clip.id === "clip_music") as MediaClip).fadeOut,
+    ).toBe(2);
   });
 });

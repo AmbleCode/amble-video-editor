@@ -8,12 +8,27 @@ import { colorStage } from "./color";
 import { overlayFinishStage, runEffects } from "./draw";
 import { filtersStage } from "./filters";
 import {
-  boundsOf, layoutMedia, mapPoint, placeRect, snapAngle, snapBox, transformedCorners,
+  boundsOf,
+  layoutMedia,
+  mapPoint,
+  placeRect,
+  snapAngle,
+  snapBox,
+  transformedCorners,
 } from "./clip-geometry";
 import { CLIP_STAGES, createFrameState, runClipStages } from "./index";
 import {
-  blendColors, blendOnto, chromaKeyAlpha, chromaKeyPixels, grainPixels, maskCoverage, maskPixels,
-  noiseAt, planChromaKey, sharpenPixels, vignetteEffect,
+  blendColors,
+  blendOnto,
+  chromaKeyAlpha,
+  chromaKeyPixels,
+  grainPixels,
+  maskCoverage,
+  maskPixels,
+  noiseAt,
+  planChromaKey,
+  sharpenPixels,
+  vignetteEffect,
 } from "./pixels";
 import { animatedTransform, transformStage } from "./transform";
 import type { RenderStageInput } from "./types";
@@ -42,7 +57,11 @@ function fakeContext(options: { composite?: "all" | "none"; canvas?: DomCanvas }
         if (key === "getImageData") {
           return (_x: number, _y: number, width: number, height: number) => {
             calls.push({ name: key, args: [width, height] });
-            const image = { width, height, data: new Uint8ClampedArray(width * height * 4).fill(100) };
+            const image = {
+              width,
+              height,
+              data: new Uint8ClampedArray(width * height * 4).fill(100),
+            };
             images.push(image);
             return image;
           };
@@ -50,7 +69,10 @@ function fakeContext(options: { composite?: "all" | "none"; canvas?: DomCanvas }
         if (key === "createRadialGradient") {
           return (...args: unknown[]) => {
             calls.push({ name: key, args });
-            return { addColorStop: (offset: number, color: string) => calls.push({ name: "stop", args: [offset, color] }) };
+            return {
+              addColorStop: (offset: number, color: string) =>
+                calls.push({ name: "stop", args: [offset, color] }),
+            };
           };
         }
         return (...args: unknown[]) => {
@@ -58,12 +80,17 @@ function fakeContext(options: { composite?: "all" | "none"; canvas?: DomCanvas }
         };
       },
       set(_target, key: string, value) {
-        if (key === "globalCompositeOperation" && options.composite === "none" && value === "color-dodge") {
+        if (
+          key === "globalCompositeOperation" &&
+          options.composite === "none" &&
+          value === "color-dodge"
+        ) {
           calls.push({ name: "rejected", args: [value] });
           return true; // an engine that ignores the operation
         }
         props[key] = value;
-        if (key === "globalCompositeOperation" || key === "filter") calls.push({ name: `set ${key}`, args: [value] });
+        if (key === "globalCompositeOperation" || key === "filter")
+          calls.push({ name: `set ${key}`, args: [value] });
         return true;
       },
     },
@@ -71,22 +98,71 @@ function fakeContext(options: { composite?: "all" | "none"; canvas?: DomCanvas }
   return { ctx, calls, props, images };
 }
 
-const documentStub = { width: 1280, height: 720, fps: 30, background: "#000", assets: [], tracks: [], clips: [] } as unknown as EditorDocument;
+const documentStub = {
+  width: 1280,
+  height: 720,
+  fps: 30,
+  background: "#000",
+  assets: [],
+  tracks: [],
+  clips: [],
+} as unknown as EditorDocument;
 
 function mediaAsset(): VideoAsset {
-  return { id: "a1", kind: "image", name: "a", mime: "image/png", bytes: 1, duration: null, width: 640, height: 480, missing: false, source: { kind: "store", key: "k" } };
+  return {
+    id: "a1",
+    kind: "image",
+    name: "a",
+    mime: "image/png",
+    bytes: 1,
+    duration: null,
+    width: 640,
+    height: 480,
+    missing: false,
+    source: { kind: "store", key: "k" },
+  };
 }
 function mediaClip(extra: Record<string, unknown> = {}): VideoClip {
-  return { id: "c1", kind: "media", trackId: "V1", assetId: "a1", start: 0, duration: 5, inPoint: 0, opacity: 1, volume: 1, muted: false, ...extra } as VideoClip;
+  return {
+    id: "c1",
+    kind: "media",
+    trackId: "V1",
+    assetId: "a1",
+    start: 0,
+    duration: 5,
+    inPoint: 0,
+    opacity: 1,
+    volume: 1,
+    muted: false,
+    ...extra,
+  } as VideoClip;
 }
 function titleClip(extra: Record<string, unknown> = {}): VideoClip {
   return {
-    id: "t1", kind: "title", trackId: "T1", start: 0, duration: 5, inPoint: 0, opacity: 1, volume: 0, muted: true,
-    title: { text: "Hi", fontSize: 40, color: "#ffffff", background: "#000000", position: "middle" }, ...extra,
+    id: "t1",
+    kind: "title",
+    trackId: "T1",
+    start: 0,
+    duration: 5,
+    inPoint: 0,
+    opacity: 1,
+    volume: 0,
+    muted: true,
+    title: {
+      text: "Hi",
+      fontSize: 40,
+      color: "#ffffff",
+      background: "#000000",
+      position: "middle",
+    },
+    ...extra,
   } as VideoClip;
 }
 
-function build(clip: VideoClip, options: { composite?: "all" | "none"; scratchCanvas?: DomCanvas; mainCanvas?: DomCanvas } = {}) {
+function build(
+  clip: VideoClip,
+  options: { composite?: "all" | "none"; scratchCanvas?: DomCanvas; mainCanvas?: DomCanvas } = {},
+) {
   const fake = fakeContext({ composite: options.composite, canvas: options.mainCanvas });
   const isMedia = clip.kind === "media";
   const element = isMedia ? ({} as DomImage) : null;
@@ -102,7 +178,14 @@ function build(clip: VideoClip, options: { composite?: "all" | "none"; scratchCa
     canvasWidth: 1280,
     canvasHeight: 720,
     playing: false,
-    state: createFrameState({ clip, frameTime: 1, canvasWidth: 1280, canvasHeight: 720, sourceWidth: isMedia ? 640 : 0, sourceHeight: isMedia ? 480 : 0 }),
+    state: createFrameState({
+      clip,
+      frameTime: 1,
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      sourceWidth: isMedia ? 640 : 0,
+      sourceHeight: isMedia ? 480 : 0,
+    }),
     seek: async () => true,
     scratch: () => {
       if (!options.scratchCanvas) throw new Error("scratch not expected");
@@ -139,14 +222,23 @@ describe("layoutMedia", () => {
     expect(layout.base.h).toBe(720);
   });
   it("an unknown source size falls back to the canvas", () => {
-    const layout = layoutMedia({ ...base, sourceWidth: 0, sourceHeight: 0, crop: noCrop, fit: "contain" });
+    const layout = layoutMedia({
+      ...base,
+      sourceWidth: 0,
+      sourceHeight: 0,
+      crop: noCrop,
+      fit: "contain",
+    });
     expect(layout.base).toEqual({ x: 0, y: 0, w: 1280, h: 720 });
   });
 });
 
 describe("placement maths", () => {
   const canvas = { x: 0, y: 0, w: 1280, h: 720 };
-  const move = (patch: Partial<ClipTransform>): ClipTransform => ({ ...DEFAULT_TRANSFORM, ...patch });
+  const move = (patch: Partial<ClipTransform>): ClipTransform => ({
+    ...DEFAULT_TRANSFORM,
+    ...patch,
+  });
 
   it("scale about the centre keeps the centre and an offset moves by canvas fractions", () => {
     const placed = placeRect(canvas, canvas, move({ scale: 0.5, x: 0.25, y: -0.1 }), 1280, 720);
@@ -155,7 +247,13 @@ describe("placement maths", () => {
   });
 
   it("scale about a corner anchor keeps that corner fixed", () => {
-    const placed = placeRect(canvas, canvas, move({ scale: 0.5, anchorX: 0, anchorY: 0 }), 1280, 720);
+    const placed = placeRect(
+      canvas,
+      canvas,
+      move({ scale: 0.5, anchorX: 0, anchorY: 0 }),
+      1280,
+      720,
+    );
     expect(placed.dest).toEqual({ x: 0, y: 0, w: 640, h: 360 });
   });
 
@@ -249,17 +347,37 @@ describe("filters stage", () => {
 
   it("maps fields to CSS fragments, scales blur to the canvas and queues pixel effects", async () => {
     const filters = {
-      brightness: 0.2, contrast: -0.5, saturation: 0.5, hue: 30, blur: 10, grayscale: 0.25, sepia: 0.5,
-      invert: 1, vignette: 0.5, grain: 0.2, sharpen: 0.4, preset: null,
+      brightness: 0.2,
+      contrast: -0.5,
+      saturation: 0.5,
+      hue: 30,
+      blur: 10,
+      grayscale: 0.25,
+      sepia: 0.5,
+      invert: 1,
+      vignette: 0.5,
+      grain: 0.2,
+      sharpen: 0.4,
+      preset: null,
     };
     const { input } = build(mediaClip({ filters }));
     input.canvasHeight = 360; // half the project height
     await filtersStage.run(input);
     expect(input.state.filters).toEqual([
-      "brightness(1.2)", "contrast(0.5)", "saturate(1.5)", "hue-rotate(30deg)", "blur(5px)",
-      "grayscale(0.25)", "sepia(0.5)", "invert(1)",
+      "brightness(1.2)",
+      "contrast(0.5)",
+      "saturate(1.5)",
+      "hue-rotate(30deg)",
+      "blur(5px)",
+      "grayscale(0.25)",
+      "sepia(0.5)",
+      "invert(1)",
     ]);
-    expect(input.state.effects.map((effect) => effect.id)).toEqual(["vignette", "sharpen", "grain"]);
+    expect(input.state.effects.map((effect) => effect.id)).toEqual([
+      "vignette",
+      "sharpen",
+      "grain",
+    ]);
   });
 
   it("uses keyframed values over the stored one", async () => {
@@ -278,8 +396,14 @@ describe("colour stage", () => {
     await colorStage.run(neutral.input);
     expect(neutral.input.state.effects).toEqual([]);
     const real = graded({
-      temperature: 0.4, tint: 0, exposure: 0, highlights: 0, shadows: 0,
-      lift: { r: 0, g: 0, b: 0 }, gamma: { r: 1, g: 1, b: 1 }, gain: { r: 1, g: 1, b: 1 },
+      temperature: 0.4,
+      tint: 0,
+      exposure: 0,
+      highlights: 0,
+      shadows: 0,
+      lift: { r: 0, g: 0, b: 0 },
+      gamma: { r: 1, g: 1, b: 1 },
+      gain: { r: 1, g: 1, b: 1 },
     });
     await colorStage.run(real.input);
     expect(real.input.state.effects.map((effect) => effect.id)).toEqual(["grade"]);
@@ -292,8 +416,14 @@ describe("colour stage", () => {
 
   it("follows a keyframed exposure", async () => {
     const { input } = graded({
-      temperature: 0, tint: 0, exposure: 0, highlights: 0, shadows: 0,
-      lift: { r: 0, g: 0, b: 0 }, gamma: { r: 1, g: 1, b: 1 }, gain: { r: 1, g: 1, b: 1 },
+      temperature: 0,
+      tint: 0,
+      exposure: 0,
+      highlights: 0,
+      shadows: 0,
+      lift: { r: 0, g: 0, b: 0 },
+      gamma: { r: 1, g: 1, b: 1 },
+      gain: { r: 1, g: 1, b: 1 },
     });
     input.state.animated["color.exposure"] = 1;
     await colorStage.run(input);
@@ -335,7 +465,11 @@ describe("composite stage", () => {
     input.state.effects.push({ id: "grade", apply: () => undefined });
     await compositeStage.run(input);
     expect(input.state.effects.map((effect) => effect.id)).toEqual(["chroma-key", "grade", "mask"]);
-    const disabled = build(mediaClip({ chromaKey: { enabled: false, color: "#00ff00", similarity: 0.4, smoothness: 0.1, spill: 0 } }));
+    const disabled = build(
+      mediaClip({
+        chromaKey: { enabled: false, color: "#00ff00", similarity: 0.4, smoothness: 0.1, spill: 0 },
+      }),
+    );
     await compositeStage.run(disabled.input);
     expect(disabled.input.state.effects).toEqual([]);
     // Chroma key applies to media clips only.
@@ -359,7 +493,11 @@ describe("blend maths", () => {
     expect(blendColors("exclusion", backdrop, source)[0]).toBeCloseTo(0.5, 6);
     expect(blendColors("add", [0.7, 0.2, 0], [0.5, 0.5, 0.5])).toEqual([1, 0.7, 0.5]);
     expect(blendColors("overlay", [0.25, 0.5, 0.75], [0.5, 0.5, 0.5])[0]).toBeCloseTo(0.25, 6);
-    expect(blendColors("hard-light", [0.4, 0.4, 0.4], [1, 0, 0.5])).toEqual([0.4 + 1 - 0.4, 0, 0.4]);
+    expect(blendColors("hard-light", [0.4, 0.4, 0.4], [1, 0, 0.5])).toEqual([
+      0.4 + 1 - 0.4,
+      0,
+      0.4,
+    ]);
     expect(blendColors("color-dodge", [0.25, 0, 1], [0.5, 0.5, 0.5])[0]).toBeCloseTo(0.5, 6);
     expect(blendColors("color-dodge", [0, 0.5, 0.5], [1, 1, 1])).toEqual([0, 1, 1]);
     expect(blendColors("color-burn", [0.75, 1, 0.5], [0.5, 0.5, 0])[0]).toBeCloseTo(0.5, 6);
@@ -387,8 +525,16 @@ describe("blend maths", () => {
 
   it("every mode returns finite, clamped channels", () => {
     for (const mode of BLEND_MODES as readonly BlendMode[]) {
-      for (const backdrop of [[0, 0, 0], [1, 1, 1], [0.3, 0.6, 0.9]] as const) {
-        for (const source of [[0, 0, 0], [1, 1, 1], [0.9, 0.1, 0.5]] as const) {
+      for (const backdrop of [
+        [0, 0, 0],
+        [1, 1, 1],
+        [0.3, 0.6, 0.9],
+      ] as const) {
+        for (const source of [
+          [0, 0, 0],
+          [1, 1, 1],
+          [0.9, 0.1, 0.5],
+        ] as const) {
           const out = blendColors(mode, [...backdrop], [...source]);
           for (const channel of out) {
             expect(Number.isFinite(channel)).toBe(true);
@@ -426,7 +572,9 @@ describe("chroma key maths", () => {
   it("similarity widens the keyed range and smoothness widens the ramp", () => {
     const tight = planChromaKey({ ...key, similarity: 0.1 });
     const wide = planChromaKey({ ...key, similarity: 0.8 });
-    expect(chromaKeyAlpha(tight, 0.3, 0.8, 0.3)).toBeGreaterThan(chromaKeyAlpha(wide, 0.3, 0.8, 0.3));
+    expect(chromaKeyAlpha(tight, 0.3, 0.8, 0.3)).toBeGreaterThan(
+      chromaKeyAlpha(wide, 0.3, 0.8, 0.3),
+    );
     const soft = planChromaKey({ ...key, smoothness: 1 });
     const hard = planChromaKey({ ...key, smoothness: 0 });
     const sample: [number, number, number] = [0.35, 0.65, 0.35];
@@ -474,7 +622,8 @@ describe("mask maths", () => {
   it("feather gives partial coverage across the edge and is monotone", () => {
     const mask = { ...DEFAULT_MASK, width: 0.5, height: 0.5, feather: 0.5 };
     const values = [20, 30, 40, 50].map((x) => maskCoverage(mask, frame, frame, x, 50));
-    for (let index = 1; index < values.length; index += 1) expect(values[index]!).toBeGreaterThanOrEqual(values[index - 1]!);
+    for (let index = 1; index < values.length; index += 1)
+      expect(values[index]!).toBeGreaterThanOrEqual(values[index - 1]!);
     expect(values[0]!).toBeGreaterThan(0);
     expect(values[0]!).toBeLessThan(1);
     expect(maskCoverage(mask, frame, frame, 25, 50)).toBeCloseTo(0.5, 1);
@@ -502,7 +651,10 @@ describe("grain, sharpen and vignette", () => {
   });
 
   it("grain moves the mean little but spreads the values, and zero amount is a no-op", () => {
-    const flat = () => new Uint8ClampedArray(32 * 32 * 4).fill(128).map((value, index) => (index % 4 === 3 ? 255 : value));
+    const flat = () =>
+      new Uint8ClampedArray(32 * 32 * 4)
+        .fill(128)
+        .map((value, index) => (index % 4 === 3 ? 255 : value));
     const none = flat();
     grainPixels(none, 32, 32, 0, 1);
     expect(Array.from(none)).toEqual(Array.from(flat()));
@@ -536,7 +688,11 @@ describe("grain, sharpen and vignette", () => {
     expect(calls.find((call) => call.name === "createRadialGradient")).toBeDefined();
     const stops = calls.filter((call) => call.name === "stop").map((call) => call.args[0]);
     expect(stops).toEqual([0, 0.55, 1]);
-    expect(calls.some((call) => call.name === "set globalCompositeOperation" && call.args[0] === "source-atop")).toBe(true);
+    expect(
+      calls.some(
+        (call) => call.name === "set globalCompositeOperation" && call.args[0] === "source-atop",
+      ),
+    ).toBe(true);
     expect(calls.map((call) => call.name)).toContain("fillRect");
   });
 });
@@ -581,13 +737,30 @@ describe("drawing", () => {
   it("applies CSS filters and blend on the final blit and effects on the scratch canvas", async () => {
     const scratch = scratchWith();
     const clip = mediaClip({
-      filters: { brightness: 0.1, contrast: 0, saturation: 0, hue: 0, blur: 0, grayscale: 0, sepia: 0, invert: 0, vignette: 0.3, grain: 0, sharpen: 0, preset: null },
+      filters: {
+        brightness: 0.1,
+        contrast: 0,
+        saturation: 0,
+        hue: 0,
+        blur: 0,
+        grayscale: 0,
+        sepia: 0,
+        invert: 0,
+        vignette: 0.3,
+        grain: 0,
+        sharpen: 0,
+        preset: null,
+      },
       blendMode: "screen",
     });
     const { input, calls, props } = build(clip, { scratchCanvas: scratch.canvas });
     await runClipStages(CLIP_STAGES, input);
     expect(props.filter).toBe("brightness(1.1)");
-    expect(calls.some((call) => call.name === "set globalCompositeOperation" && call.args[0] === "screen")).toBe(true);
+    expect(
+      calls.some(
+        (call) => call.name === "set globalCompositeOperation" && call.args[0] === "screen",
+      ),
+    ).toBe(true);
     expect(scratch.calls.some((call) => call.name === "createRadialGradient")).toBe(true);
     const blit = calls.filter((call) => call.name === "drawImage").at(-1)!;
     expect(blit.args[0]).toBe(scratch.canvas);
@@ -597,7 +770,20 @@ describe("drawing", () => {
     const scratch = scratchWith();
     const clip = mediaClip({
       transform: { ...DEFAULT_TRANSFORM, scale: 10 },
-      filters: { brightness: 0, contrast: 0, saturation: 0, hue: 0, blur: 0, grayscale: 0, sepia: 0, invert: 0, vignette: 0.3, grain: 0, sharpen: 0, preset: null },
+      filters: {
+        brightness: 0,
+        contrast: 0,
+        saturation: 0,
+        hue: 0,
+        blur: 0,
+        grayscale: 0,
+        sepia: 0,
+        invert: 0,
+        vignette: 0.3,
+        grain: 0,
+        sharpen: 0,
+        preset: null,
+      },
     });
     let requested: [number, number] = [0, 0];
     const { input } = build(clip, { scratchCanvas: scratch.canvas });
@@ -618,7 +804,11 @@ describe("drawing", () => {
     expect(names.filter((name) => name === "getImageData")).toHaveLength(2);
     expect(names).toContain("putImageData");
     expect(names).toContain("clearRect");
-    expect(calls.some((call) => call.name === "set globalCompositeOperation" && call.args[0] === "color-dodge")).toBe(false);
+    expect(
+      calls.some(
+        (call) => call.name === "set globalCompositeOperation" && call.args[0] === "color-dodge",
+      ),
+    ).toBe(false);
   });
 
   it("title layers: untouched titles draw straight to the canvas", async () => {
@@ -650,7 +840,11 @@ describe("drawing", () => {
     const { input, calls } = build(clip, { scratchCanvas: scratch.canvas });
     await runClipStages(CLIP_STAGES, input);
     expect(scratch.calls.some((call) => call.name === "getImageData")).toBe(true);
-    expect(calls.some((call) => call.name === "set globalCompositeOperation" && call.args[0] === "multiply")).toBe(true);
+    expect(
+      calls.some(
+        (call) => call.name === "set globalCompositeOperation" && call.args[0] === "multiply",
+      ),
+    ).toBe(true);
     const idle = build(titleClip());
     await overlayFinishStage.run(idle.input);
     expect(idle.calls).toEqual([]);
@@ -659,7 +853,25 @@ describe("drawing", () => {
   it("adjustment layers filter what is already on the canvas and write it back", async () => {
     const scratch = scratchWith();
     const mainCanvas = { width: 1280, height: 720 } as unknown as DomCanvas;
-    const clip = { ...titleClip(), kind: "adjustment", filters: { brightness: 0, contrast: 0.5, saturation: 0, hue: 0, blur: 0, grayscale: 0, sepia: 0, invert: 0, vignette: 0, grain: 0, sharpen: 0, preset: null }, opacity: 0.6 } as unknown as VideoClip;
+    const clip = {
+      ...titleClip(),
+      kind: "adjustment",
+      filters: {
+        brightness: 0,
+        contrast: 0.5,
+        saturation: 0,
+        hue: 0,
+        blur: 0,
+        grayscale: 0,
+        sepia: 0,
+        invert: 0,
+        vignette: 0,
+        grain: 0,
+        sharpen: 0,
+        preset: null,
+      },
+      opacity: 0.6,
+    } as unknown as VideoClip;
     const { input, calls } = build(clip, { scratchCanvas: scratch.canvas, mainCanvas });
     await runClipStages(CLIP_STAGES, input);
     const snapshot = scratch.calls.find((call) => call.name === "drawImage")!;

@@ -16,13 +16,41 @@ const NOW = "2026-11-02T00:00:00.000Z";
 function documentWithClips(): EditorDocument {
   const base = defaultEditorDocument(NOW);
   const clips: VideoClip[] = [
-    { id: "m", kind: "media", trackId: "V1", assetId: "a", start: 0, duration: 10, inPoint: 2, opacity: 1, volume: 1, muted: false },
-    { id: "au", kind: "media", trackId: "A1", assetId: "s", start: 5, duration: 5, inPoint: 0, opacity: 1, volume: 0.5, muted: false },
+    {
+      id: "m",
+      kind: "media",
+      trackId: "V1",
+      assetId: "a",
+      start: 0,
+      duration: 10,
+      inPoint: 2,
+      opacity: 1,
+      volume: 1,
+      muted: false,
+    },
+    {
+      id: "au",
+      kind: "media",
+      trackId: "A1",
+      assetId: "s",
+      start: 5,
+      duration: 5,
+      inPoint: 0,
+      opacity: 1,
+      volume: 0.5,
+      muted: false,
+    },
     {
       id: "t",
       kind: "title",
       trackId: "T1",
-      title: { text: "Hello", fontSize: 64, color: "#ffffff", background: "#000000", position: "bottom" },
+      title: {
+        text: "Hello",
+        fontSize: 64,
+        color: "#ffffff",
+        background: "#000000",
+        position: "bottom",
+      },
       start: 1,
       duration: 3,
       inPoint: 0,
@@ -34,8 +62,30 @@ function documentWithClips(): EditorDocument {
   return {
     ...base,
     assets: [
-      { id: "a", kind: "video", name: "a.mp4", mime: "video/mp4", bytes: 1, duration: 20, width: 1, height: 1, missing: false, source: { kind: "store", key: "k" } },
-      { id: "s", kind: "audio", name: "s.mp3", mime: "audio/mpeg", bytes: 1, duration: 20, width: null, height: null, missing: false, source: { kind: "store", key: "k2" } },
+      {
+        id: "a",
+        kind: "video",
+        name: "a.mp4",
+        mime: "video/mp4",
+        bytes: 1,
+        duration: 20,
+        width: 1,
+        height: 1,
+        missing: false,
+        source: { kind: "store", key: "k" },
+      },
+      {
+        id: "s",
+        kind: "audio",
+        name: "s.mp3",
+        mime: "audio/mpeg",
+        bytes: 1,
+        duration: 20,
+        width: null,
+        height: null,
+        missing: false,
+        source: { kind: "store", key: "k2" },
+      },
     ],
     clips,
   };
@@ -98,7 +148,13 @@ describe("clip draft", () => {
   });
 
   test("changes combine into one batch in the original order", () => {
-    const draft = { ...draftFromClip(media), start: "1", length: "8", opacity: "0.5", volume: "1.5" };
+    const draft = {
+      ...draftFromClip(media),
+      start: "1",
+      length: "8",
+      opacity: "0.5",
+      volume: "1.5",
+    };
     const operation = buildClipOperation(media, draft);
     expect(operation).toEqual({
       type: "batch",
@@ -133,8 +189,13 @@ describe("clip draft", () => {
 
   test("validity flags bad numbers and bad title colours", () => {
     expect(draftValidity(media, { ...draftFromClip(media), start: "x" }).numbersValid).toBe(false);
-    expect(draftValidity(title, { ...draftFromClip(title), titleColor: "white" }).titleValid).toBe(false);
-    expect(draftValidity(title, draftFromClip(title))).toEqual({ numbersValid: true, titleValid: true });
+    expect(draftValidity(title, { ...draftFromClip(title), titleColor: "white" }).titleValid).toBe(
+      false,
+    );
+    expect(draftValidity(title, draftFromClip(title))).toEqual({
+      numbersValid: true,
+      titleValid: true,
+    });
   });
 });
 
@@ -172,16 +233,38 @@ describe("registries", () => {
   test("inspector tabs apply by selection and tools list the five panels", async () => {
     const { INSPECTOR_TABS, activeInspectorTab } = await import("./inspector");
     const { TOOLS } = await import("./layout/tools");
-    expect(TOOLS.map((tool) => tool.id)).toEqual(["media", "text", "graphics", "effects", "transitions", "captions"]);
+    expect(TOOLS.map((tool) => tool.id)).toEqual([
+      "media",
+      "text",
+      "graphics",
+      "effects",
+      "transitions",
+      "captions",
+    ]);
     expect(INSPECTOR_TABS.map((tab) => tab.id)).toEqual([
-      "transform", "color", "effects", "audio", "speed", "animate", "text", "project", "shape",
+      "transform",
+      "color",
+      "effects",
+      "audio",
+      "speed",
+      "animate",
+      "text",
+      "project",
+      "shape",
     ]);
     const document = documentWithClips();
     const media = document.clips[0]!;
     const title = document.clips[2]!;
-    expect(INSPECTOR_TABS.filter((tab) => tab.appliesTo(null)).map((tab) => tab.id)).toEqual(["text", "project"]);
-    expect(INSPECTOR_TABS.filter((tab) => tab.appliesTo(title)).map((tab) => tab.id)).not.toContain("audio");
-    expect(INSPECTOR_TABS.filter((tab) => tab.appliesTo(media)).map((tab) => tab.id)).toContain("speed");
+    expect(INSPECTOR_TABS.filter((tab) => tab.appliesTo(null)).map((tab) => tab.id)).toEqual([
+      "text",
+      "project",
+    ]);
+    expect(INSPECTOR_TABS.filter((tab) => tab.appliesTo(title)).map((tab) => tab.id)).not.toContain(
+      "audio",
+    );
+    expect(INSPECTOR_TABS.filter((tab) => tab.appliesTo(media)).map((tab) => tab.id)).toContain(
+      "speed",
+    );
     expect(activeInspectorTab("transform", null).id).toBe("project");
     expect(activeInspectorTab("audio", title).id).toBe("transform");
     expect(activeInspectorTab("audio", media).id).toBe("audio");

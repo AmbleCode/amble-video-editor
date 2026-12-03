@@ -45,7 +45,9 @@ export const Ruler = memo(function Ruler(props: RulerProps) {
   const theme = useEditorTheme();
   const { pps, fps, visibleFrom, visibleTo, contentSeconds } = props;
   const ticks = useMemo(
-    () => buildRulerTicks({ pps, fps, fromTime: visibleFrom, toTime: visibleTo, limit: contentSeconds }).ticks,
+    () =>
+      buildRulerTicks({ pps, fps, fromTime: visibleFrom, toTime: visibleTo, limit: contentSeconds })
+        .ticks,
     [pps, fps, visibleFrom, visibleTo, contentSeconds],
   );
   const range = props.range;
@@ -123,7 +125,12 @@ export const Ruler = memo(function Ruler(props: RulerProps) {
             {tick.major ? (
               <Text
                 numberOfLines={1}
-                style={{ color: theme.colors.foregroundMuted, fontSize: 9, marginLeft: 3, marginTop: 1 }}
+                style={{
+                  color: theme.colors.foregroundMuted,
+                  fontSize: 9,
+                  marginLeft: 3,
+                  marginTop: 1,
+                }}
               >
                 {tick.label}
               </Text>
@@ -131,7 +138,8 @@ export const Ruler = memo(function Ruler(props: RulerProps) {
           </View>
         ))}
         {props.markers.map((marker) => {
-          const time = props.draggedMarker?.id === marker.id ? props.draggedMarker.time : marker.time;
+          const time =
+            props.draggedMarker?.id === marker.id ? props.draggedMarker.time : marker.time;
           return (
             <View
               key={marker.id}
@@ -182,8 +190,18 @@ export const Ruler = memo(function Ruler(props: RulerProps) {
         })}
         {range ? (
           <>
-            <RangeHandle label="In point" x={range.in * props.pps} side="in" onPress={props.onRange} />
-            <RangeHandle label="Out point" x={range.out * props.pps} side="out" onPress={props.onRange} />
+            <RangeHandle
+              label="In point"
+              x={range.in * props.pps}
+              side="in"
+              onPress={props.onRange}
+            />
+            <RangeHandle
+              label="Out point"
+              x={range.out * props.pps}
+              side="out"
+              onPress={props.onRange}
+            />
           </>
         ) : null}
         <View

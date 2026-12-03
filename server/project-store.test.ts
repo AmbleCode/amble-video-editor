@@ -67,7 +67,7 @@ describe("schema v1 to v2 migration", () => {
         document,
         { type: "set_clip", clipId: "clip_video", opacity: 0.5 },
         { now: "2026-11-02T10:00:00.000Z", actor: "manual", id: () => "unused" },
-      )
+      ),
     );
     expect(snapshot.document.revision).toBe(5);
     const written = JSON.parse(await readFile(projectFile(root), "utf8"));

@@ -52,7 +52,8 @@ function table(): Uint32Array {
   const next = new Uint32Array(256);
   for (let index = 0; index < 256; index += 1) {
     let value = index;
-    for (let bit = 0; bit < 8; bit += 1) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+    for (let bit = 0; bit < 8; bit += 1)
+      value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
     next[index] = value >>> 0;
   }
   crcTable = next;
@@ -88,8 +89,9 @@ export function isSafeZipName(name: string, maxBytes = DEFAULT_ZIP_LIMITS.maxNam
   if (body.length === 0) return false;
   const segments = body.split("/");
   if (segments.length > 6) return false;
-  return segments.every((segment) =>
-    segment.length > 0 && segment !== "." && segment !== ".." && !/[. ]$/.test(segment)
+  return segments.every(
+    (segment) =>
+      segment.length > 0 && segment !== "." && segment !== ".." && !/[. ]$/.test(segment),
   );
 }
 
@@ -269,7 +271,8 @@ export async function readZipDirectory(
   limits: ZipLimits = DEFAULT_ZIP_LIMITS,
 ): Promise<ZipEntry[]> {
   if (source.size < END_FIXED) throw new Error(ZIP_ERROR_INVALID);
-  if (source.size > limits.maxTotalBytes + limits.maxDirectoryBytes + 1024) throw new Error(ZIP_ERROR_LIMIT);
+  if (source.size > limits.maxTotalBytes + limits.maxDirectoryBytes + 1024)
+    throw new Error(ZIP_ERROR_LIMIT);
   const tailLength = Math.min(source.size, END_FIXED + MAX_COMMENT);
   const tailOffset = source.size - tailLength;
   const tail = await readExact(source, tailOffset, tailLength);
@@ -292,11 +295,10 @@ export async function readZipDirectory(
   const count = endView.getUint16(10, true);
   const directorySize = endView.getUint32(12, true);
   const directoryOffset = endView.getUint32(16, true);
-  if (
-    count === U16 || directorySize === U32 || directoryOffset === U32 ||
-    countHere === U16
-  ) throw new Error(ZIP_ERROR_UNSUPPORTED);
-  if (disk !== 0 || directoryDisk !== 0 || countHere !== count) throw new Error(ZIP_ERROR_UNSUPPORTED);
+  if (count === U16 || directorySize === U32 || directoryOffset === U32 || countHere === U16)
+    throw new Error(ZIP_ERROR_UNSUPPORTED);
+  if (disk !== 0 || directoryDisk !== 0 || countHere !== count)
+    throw new Error(ZIP_ERROR_UNSUPPORTED);
   if (count > limits.maxEntries) throw new Error(ZIP_ERROR_LIMIT);
   if (directorySize > limits.maxDirectoryBytes) throw new Error(ZIP_ERROR_LIMIT);
   const endOffset = tailOffset + endAt;
@@ -312,7 +314,8 @@ export async function readZipDirectory(
   let cursor = 0;
   for (let index = 0; index < count; index += 1) {
     if (cursor + 46 > directory.byteLength) throw new Error(ZIP_ERROR_INVALID);
-    if (directoryView.getUint32(cursor, true) !== CENTRAL_SIGNATURE) throw new Error(ZIP_ERROR_INVALID);
+    if (directoryView.getUint32(cursor, true) !== CENTRAL_SIGNATURE)
+      throw new Error(ZIP_ERROR_INVALID);
     const flags = directoryView.getUint16(cursor + 8, true);
     const method = directoryView.getUint16(cursor + 10, true);
     const crc = directoryView.getUint32(cursor + 16, true);
@@ -329,7 +332,8 @@ export async function readZipDirectory(
     if (flags & FLAG_REJECT) throw new Error(ZIP_ERROR_UNSUPPORTED);
     if (method !== 0) throw new Error(ZIP_ERROR_UNSUPPORTED);
     if (startDisk !== 0) throw new Error(ZIP_ERROR_UNSUPPORTED);
-    if (compressed === U32 || size === U32 || headerOffset === U32) throw new Error(ZIP_ERROR_UNSUPPORTED);
+    if (compressed === U32 || size === U32 || headerOffset === U32)
+      throw new Error(ZIP_ERROR_UNSUPPORTED);
     if (compressed !== size) throw new Error(ZIP_ERROR_INVALID);
     if (size > limits.maxEntryBytes) throw new Error(ZIP_ERROR_LIMIT);
     total += size;
@@ -366,7 +370,8 @@ export async function readZipDirectory(
         localView.getUint32(14, true) !== crc ||
         localView.getUint32(18, true) !== size ||
         localView.getUint32(22, true) !== size
-      ) throw new Error(ZIP_ERROR_INVALID);
+      )
+        throw new Error(ZIP_ERROR_INVALID);
     }
     const dataOffset = headerOffset + 30 + localNameLength + localExtraLength;
     const dataEnd = dataOffset + size;

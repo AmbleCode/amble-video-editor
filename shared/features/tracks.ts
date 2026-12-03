@@ -22,7 +22,12 @@ import { defineFeatureOperation, type EditorFeature } from "./types";
 // Track operations (add_track, reorder_track, set_track_state) do not touch clips and stay
 // allowed; remove_track refuses a locked track.
 
-export { assertLockedTracksUntouched, hasSolo, isTrackAudible, isTrackVisible } from "./track-utils";
+export {
+  assertLockedTracksUntouched,
+  hasSolo,
+  isTrackAudible,
+  isTrackVisible,
+} from "./track-utils";
 export type { TrackFlags } from "./track-utils";
 
 export const tracksTrackShape = {
@@ -94,7 +99,11 @@ const reorderTrack = defineFeatureOperation(
       type: z.literal("reorder_track"),
       trackId: identifier,
       /** Final position in the track list (0 = first). */
-      index: z.number().int().min(0).max(VIDEO_EDITOR_MAX_TRACKS - 1),
+      index: z
+        .number()
+        .int()
+        .min(0)
+        .max(VIDEO_EDITOR_MAX_TRACKS - 1),
     })
     .strict(),
   (document, operation) => {
@@ -160,7 +169,8 @@ function validateNoOverlap(document: EditorDocument): void {
 
 export const tracksFeature = {
   id: "tracks",
-  title: "Track and clip operations: tracks, lock, solo, duplicate, ripple, gaps, paste, slip, slide, roll",
+  title:
+    "Track and clip operations: tracks, lock, solo, duplicate, ripple, gaps, paste, slip, slide, roll",
   status: { schema: true, operations: true, render: true, ui: true },
   operations: [
     addTrack,
