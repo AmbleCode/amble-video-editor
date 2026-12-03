@@ -53,18 +53,34 @@ export function TransformTab({ api, clip, draft }: InspectorTabProps) {
                 ? "Adjustment layer"
                 : "Media clip"}
         </Text>
-        <Field label="Start (seconds)" value={draft.start} setValue={(start) => draft.set({ start })} />
-        <Field label="Duration (seconds)" value={draft.length} setValue={(length) => draft.set({ length })} />
+        <Field
+          label="Start (seconds)"
+          value={draft.start}
+          setValue={(start) => draft.set({ start })}
+        />
+        <Field
+          label="Duration (seconds)"
+          value={draft.length}
+          setValue={(length) => draft.set({ length })}
+        />
         {clip.kind === "media" ? (
-          <Field label="Source in-point" value={draft.inPoint} setValue={(inPoint) => draft.set({ inPoint })} />
+          <Field
+            label="Source in-point"
+            value={draft.inPoint}
+            setValue={(inPoint) => draft.set({ inPoint })}
+          />
         ) : null}
-        <Field label="Opacity (0–1)" value={draft.opacity} setValue={(opacity) => draft.set({ opacity })} />
+        <Field
+          label="Opacity (0–1)"
+          value={draft.opacity}
+          setValue={(opacity) => draft.set({ opacity })}
+        />
       </View>
       {clip.kind === "adjustment" ? (
         <Group title="Position">
           <Note>
-            An adjustment layer has no position of its own. It applies the Color and Effects tabs to everything
-            beneath it.
+            An adjustment layer has no position of its own. It applies the Color and Effects tabs to
+            everything beneath it.
           </Note>
         </Group>
       ) : (
@@ -97,7 +113,8 @@ function GeometryControls({
   const id = clip.id;
   const setTransform = (patch: Record<string, number | boolean>) =>
     commit({ type: "set_clip_transform", clipId: id, transform: patch });
-  const setCrop = (patch: Record<string, number>) => commit({ type: "set_clip_crop", clipId: id, crop: patch });
+  const setCrop = (patch: Record<string, number>) =>
+    commit({ type: "set_clip_crop", clipId: id, crop: patch });
   return (
     <>
       <Group
@@ -202,11 +219,16 @@ function GeometryControls({
                 />
               ))}
             </ChipRow>
-            <Note>Contain shows the whole picture, cover fills the canvas, stretch ignores the aspect ratio.</Note>
+            <Note>
+              Contain shows the whole picture, cover fills the canvas, stretch ignores the aspect
+              ratio.
+            </Note>
           </Group>
           <Group
             title="Crop"
-            onReset={() => commit({ type: "set_clip_crop", clipId: id, crop: { l: 0, t: 0, r: 0, b: 0 } })}
+            onReset={() =>
+              commit({ type: "set_clip_crop", clipId: id, crop: { l: 0, t: 0, r: 0, b: 0 } })
+            }
             resetLabel="Reset crop"
           >
             {(["l", "t", "r", "b"] as const).map((edge) => (

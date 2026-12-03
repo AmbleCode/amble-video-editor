@@ -121,7 +121,7 @@ export function useProjectActions(input: {
           templateId,
           expectedRevision: document.revision,
           applyCanvas: true,
-        })
+        }),
       );
     },
     [applyTemplate, document, run, scope],
@@ -153,7 +153,9 @@ export function useProjectActions(input: {
             if (chunk.length > 0) parts.push(base64ToBytes(chunk.data, browser));
             offset += chunk.length;
             done += chunk.length;
-            store.set({ busy: `Preparing package ${Math.min(99, Math.round((done / Math.max(1, known)) * 100))}%` });
+            store.set({
+              busy: `Preparing package ${Math.min(99, Math.round((done / Math.max(1, known)) * 100))}%`,
+            });
             if (chunk.eof) break;
           }
           media.push({ asset: { ...asset, bytes: offset }, parts });
@@ -168,7 +170,9 @@ export function useProjectActions(input: {
         const missing = built.omitted.length;
         store.set({
           notice: `Package saved (${(built.bytes / 1024 / 1024).toFixed(1)} MiB)${
-            missing > 0 ? `; ${missing} missing ${missing === 1 ? "file was" : "files were"} left out.` : "."
+            missing > 0
+              ? `; ${missing} missing ${missing === 1 ? "file was" : "files were"} left out.`
+              : "."
           }`,
         });
       }),
@@ -183,7 +187,7 @@ export function useProjectActions(input: {
         if (!file) return;
         const parsed = await parseProjectPackage(fileZipSource(file));
         await verifyPackageMedia(parsed, (done, total) =>
-          store.set({ busy: `Checking package ${Math.round((done / Math.max(1, total)) * 100)}%` })
+          store.set({ busy: `Checking package ${Math.round((done / Math.max(1, total)) * 100)}%` }),
         );
         const created = await createProject({
           ...base,
@@ -203,7 +207,12 @@ export function useProjectActions(input: {
               mapping.push({ from: item.asset.id, to: null });
               continue;
             }
-            const entryFile = zipEntryFile(parsed.source, item.entry, item.asset.name, item.asset.mime);
+            const entryFile = zipEntryFile(
+              parsed.source,
+              item.entry,
+              item.asset.name,
+              item.asset.mime,
+            );
             const result = await uploadSelectedFile({
               browser,
               file: entryFile,
@@ -236,12 +245,16 @@ export function useProjectActions(input: {
           const missing = mapping.filter((entry) => entry.to === null).length;
           store.set({
             notice: `Imported "${snapshot.document.title}"${
-              missing > 0 ? `; ${missing} missing ${missing === 1 ? "file needs" : "files need"} relinking.` : "."
+              missing > 0
+                ? `; ${missing} missing ${missing === 1 ? "file needs" : "files need"} relinking.`
+                : "."
             }`,
           });
         } catch (failure) {
           // Do not leave a half-imported project behind.
-          await deleteProject({ ...base, videoProjectId: created.videoProjectId }).catch(() => undefined);
+          await deleteProject({ ...base, videoProjectId: created.videoProjectId }).catch(
+            () => undefined,
+          );
           await refetch().catch(() => undefined);
           throw failure;
         }
@@ -278,7 +291,16 @@ export function useProjectActions(input: {
       importPackage,
       activeId: videoProjectId,
     }),
-    [applyTemplateById, create, exportPackage, importPackage, list, open, remove, rename, videoProjectId],
+    [
+      applyTemplateById,
+      create,
+      exportPackage,
+      importPackage,
+      list,
+      open,
+      remove,
+      rename,
+      videoProjectId,
+    ],
   );
 }
-

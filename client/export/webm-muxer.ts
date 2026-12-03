@@ -98,12 +98,22 @@ export class WebmMuxer {
   ) {}
 
   addVideo(data: Uint8Array, timestampMicros: number, key: boolean): void {
-    this.blocks.push({ track: 1, time: Math.max(0, Math.round(timestampMicros / 1000)), key, data });
+    this.blocks.push({
+      track: 1,
+      time: Math.max(0, Math.round(timestampMicros / 1000)),
+      key,
+      data,
+    });
   }
 
   addAudio(data: Uint8Array, timestampMicros: number): void {
     if (!this.audio) throw new Error("VIDEO_EDITOR_EXPORT_RECORDER");
-    this.blocks.push({ track: 2, time: Math.max(0, Math.round(timestampMicros / 1000)), key: true, data });
+    this.blocks.push({
+      track: 2,
+      time: Math.max(0, Math.round(timestampMicros / 1000)),
+      key: true,
+      data,
+    });
   }
 
   /** Writes the file. `durationSeconds` is stored in Info.Duration. */
@@ -153,7 +163,12 @@ export class WebmMuxer {
       .map((block, index) => ({ block, index }))
       .sort((a, b) => a.block.time - b.block.time || a.index - b.index)
       .map((entry) => entry.block);
-    const clusters: Array<{ time: number; parts: Uint8Array[]; size: number; firstKeyTime: number | null }> = [];
+    const clusters: Array<{
+      time: number;
+      parts: Uint8Array[];
+      size: number;
+      firstKeyTime: number | null;
+    }> = [];
     let current: (typeof clusters)[number] | null = null;
     const closeCluster = () => {
       if (current) clusters.push(current);
@@ -164,7 +179,7 @@ export class WebmMuxer {
       const wantsNew =
         !current ||
         since >= MAX_CLUSTER_MS ||
-        (since >= CLUSTER_MS) ||
+        since >= CLUSTER_MS ||
         (block.track === 1 && block.key && since >= 1000);
       if (wantsNew) {
         closeCluster();
@@ -172,11 +187,21 @@ export class WebmMuxer {
       }
       const active = current!;
       const relative = block.time - active.time;
-      const prefix = new Uint8Array([0x80 | block.track, (relative >> 8) & 0xff, relative & 0xff, block.key ? 0x80 : 0]);
-      const blockHeader = concat([idBytes(0xa3), sizeBytes(prefix.length + block.data.length), prefix]);
+      const prefix = new Uint8Array([
+        0x80 | block.track,
+        (relative >> 8) & 0xff,
+        relative & 0xff,
+        block.key ? 0x80 : 0,
+      ]);
+      const blockHeader = concat([
+        idBytes(0xa3),
+        sizeBytes(prefix.length + block.data.length),
+        prefix,
+      ]);
       active.parts.push(blockHeader, block.data);
       active.size += blockHeader.length + block.data.length;
-      if (block.track === 1 && block.key && active.firstKeyTime === null) active.firstKeyTime = block.time;
+      if (block.track === 1 && block.key && active.firstKeyTime === null)
+        active.firstKeyTime = block.time;
     }
     closeCluster();
 
@@ -185,7 +210,11 @@ export class WebmMuxer {
     let position = info.length + tracks.length; // relative to the start of the Segment data
     for (const cluster of clusters) {
       const timecode = uint(0xe7, cluster.time);
-      const head = concat([idBytes(0x1f43b675), sizeBytes(timecode.length + cluster.size), timecode]);
+      const head = concat([
+        idBytes(0x1f43b675),
+        sizeBytes(timecode.length + cluster.size),
+        timecode,
+      ]);
       if (cluster.firstKeyTime !== null) {
         cuePoints.push(
           master(0xbb, [
@@ -198,7 +227,8 @@ export class WebmMuxer {
       position += head.length + cluster.size;
     }
     const cues = cuePoints.length > 0 ? master(0x1c53bb6b, cuePoints) : new Uint8Array();
-    const segmentSize = info.length + tracks.length + (position - info.length - tracks.length) + cues.length;
+    const segmentSize =
+      info.length + tracks.length + (position - info.length - tracks.length) + cues.length;
     return [
       header,
       concat([idBytes(0x18538067), sizeBytes(segmentSize)]),

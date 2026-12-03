@@ -36,7 +36,7 @@ export function migrateDocument(raw: unknown): unknown {
 function migrateHistory(entries: unknown): unknown {
   if (!Array.isArray(entries)) return entries;
   return entries.map((entry) =>
-    isRecord(entry) ? { ...entry, document: migrateDocument(entry.document) } : entry
+    isRecord(entry) ? { ...entry, document: migrateDocument(entry.document) } : entry,
   );
 }
 

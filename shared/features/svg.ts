@@ -44,15 +44,46 @@ export type SvgSanitizeResult =
   | { ok: false; code: SvgErrorCode; reason: string };
 
 const UNSAFE_ELEMENTS = new Set([
-  "script", "foreignobject", "iframe", "object", "embed", "image", "link", "meta", "video",
-  "audio", "animate", "animatetransform", "animatemotion", "animatecolor", "set", "handler",
-  "listener", "canvas", "applet", "frame", "frameset",
+  "script",
+  "foreignobject",
+  "iframe",
+  "object",
+  "embed",
+  "image",
+  "link",
+  "meta",
+  "video",
+  "audio",
+  "animate",
+  "animatetransform",
+  "animatemotion",
+  "animatecolor",
+  "set",
+  "handler",
+  "listener",
+  "canvas",
+  "applet",
+  "frame",
+  "frameset",
 ]);
 
 const PRESENTATION = [
-  "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
-  "stroke-dasharray", "stroke-dashoffset", "opacity", "fill-opacity", "stroke-opacity",
-  "fill-rule", "clip-rule", "transform", "clip-path", "id",
+  "fill",
+  "stroke",
+  "stroke-width",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-miterlimit",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "opacity",
+  "fill-opacity",
+  "stroke-opacity",
+  "fill-rule",
+  "clip-rule",
+  "transform",
+  "clip-path",
+  "id",
 ];
 const ALLOWED: Record<string, readonly string[]> = {
   svg: ["viewBox", "width", "height", "preserveAspectRatio"],
@@ -65,8 +96,27 @@ const ALLOWED: Record<string, readonly string[]> = {
   polyline: [...PRESENTATION, "points"],
   polygon: [...PRESENTATION, "points"],
   defs: [],
-  lineargradient: ["id", "x1", "y1", "x2", "y2", "gradientUnits", "gradientTransform", "spreadMethod"],
-  radialgradient: ["id", "cx", "cy", "r", "fx", "fy", "gradientUnits", "gradientTransform", "spreadMethod"],
+  lineargradient: [
+    "id",
+    "x1",
+    "y1",
+    "x2",
+    "y2",
+    "gradientUnits",
+    "gradientTransform",
+    "spreadMethod",
+  ],
+  radialgradient: [
+    "id",
+    "cx",
+    "cy",
+    "r",
+    "fx",
+    "fy",
+    "gradientUnits",
+    "gradientTransform",
+    "spreadMethod",
+  ],
   stop: ["offset", "stop-color", "stop-opacity"],
   clippath: ["id", "clipPathUnits", "transform"],
 };
@@ -78,9 +128,21 @@ const CANONICAL: Record<string, string> = {
 };
 /** Style-property names an inline `style="..."` may set (mapped to attributes). */
 const STYLE_PROPS = new Set([
-  "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
-  "stroke-dasharray", "stroke-dashoffset", "opacity", "fill-opacity", "stroke-opacity",
-  "fill-rule", "clip-rule", "stop-color", "stop-opacity",
+  "fill",
+  "stroke",
+  "stroke-width",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-miterlimit",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "opacity",
+  "fill-opacity",
+  "stroke-opacity",
+  "fill-rule",
+  "clip-rule",
+  "stop-color",
+  "stop-opacity",
 ]);
 
 const NUMBER = "[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?";
@@ -88,7 +150,8 @@ const LENGTH = new RegExp(`^${NUMBER}(?:px|%|em|pt|mm|cm|in)?$`);
 const PLAIN_NUMBER = new RegExp(`^${NUMBER}$`);
 const NUMBER_LIST = /^[\d\s,.eE+-]+$/;
 const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz\d\s,.eE+-]+$/;
-const TRANSFORM = /^(?:\s*(?:matrix|translate|scale|rotate|skewX|skewY)\s*\(\s*[\d\s,.eE+-]+\)\s*,?)+\s*$/;
+const TRANSFORM =
+  /^(?:\s*(?:matrix|translate|scale|rotate|skewX|skewY)\s*\(\s*[\d\s,.eE+-]+\)\s*,?)+\s*$/;
 const COLOR_FN = /^rgba?\(\s*[\d.%\s,/]+\)$/i;
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const COLOR_NAME = /^[a-zA-Z]{3,20}$/;
@@ -105,8 +168,24 @@ const ENUMS: Record<string, readonly string[]> = {
 };
 const PAINT_ATTRIBUTES = new Set(["fill", "stroke", "stop-color"]);
 const LENGTH_ATTRIBUTES = new Set([
-  "x", "y", "width", "height", "rx", "ry", "cx", "cy", "r", "fx", "fy", "x1", "y1", "x2", "y2",
-  "stroke-width", "stroke-miterlimit", "stroke-dashoffset",
+  "x",
+  "y",
+  "width",
+  "height",
+  "rx",
+  "ry",
+  "cx",
+  "cy",
+  "r",
+  "fx",
+  "fy",
+  "x1",
+  "y1",
+  "x2",
+  "y2",
+  "stroke-width",
+  "stroke-miterlimit",
+  "stroke-dashoffset",
 ]);
 const OPACITY_ATTRIBUTES = new Set(["opacity", "fill-opacity", "stroke-opacity", "stop-opacity"]);
 
@@ -160,25 +239,38 @@ function checkAttribute(element: string, name: string, raw: string): string {
   if (name === "id") return ID.test(value) ? value : bad();
   if (name === "d") return PATH_DATA.test(value) ? value : bad();
   if (name === "points") return NUMBER_LIST.test(value) ? value : bad();
-  if (name === "stroke-dasharray") return value === "none" || NUMBER_LIST.test(value) ? value : bad();
-  if (name === "transform" || name === "gradientTransform") return TRANSFORM.test(value) ? value : bad();
+  if (name === "stroke-dasharray")
+    return value === "none" || NUMBER_LIST.test(value) ? value : bad();
+  if (name === "transform" || name === "gradientTransform")
+    return TRANSFORM.test(value) ? value : bad();
   if (name === "clip-path") return value === "none" || URL_REF.test(value) ? value : bad();
   if (name === "viewBox") {
     if (!NUMBER_LIST.test(value)) return bad();
-    const parts = value.split(/[\s,]+/).filter(Boolean).map(Number);
-    if (parts.length !== 4 || parts.some((part) => !Number.isFinite(part)) || parts[2]! <= 0 || parts[3]! <= 0)
+    const parts = value
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map(Number);
+    if (
+      parts.length !== 4 ||
+      parts.some((part) => !Number.isFinite(part)) ||
+      parts[2]! <= 0 ||
+      parts[3]! <= 0
+    )
       return bad();
     return parts.join(" ");
   }
   if (name === "preserveAspectRatio") {
-    return /^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max))(?: (?:meet|slice))?$/.test(value) ? value : bad();
+    return /^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max))(?: (?:meet|slice))?$/.test(value)
+      ? value
+      : bad();
   }
   if (name === "offset") {
     return PLAIN_NUMBER.test(value) || /^\d+(?:\.\d+)?%$/.test(value) ? value : bad();
   }
   const enumeration = ENUMS[name];
   if (enumeration) return enumeration.includes(value) ? value : bad();
-  if (PAINT_ATTRIBUTES.has(name)) return validColorOrPaint(value, name !== "stop-color") ? value : bad();
+  if (PAINT_ATTRIBUTES.has(name))
+    return validColorOrPaint(value, name !== "stop-color") ? value : bad();
   if (OPACITY_ATTRIBUTES.has(name)) {
     return PLAIN_NUMBER.test(value) || /^\d+(?:\.\d+)?%$/.test(value) ? value : bad();
   }
@@ -187,13 +279,18 @@ function checkAttribute(element: string, name: string, raw: string): string {
 }
 
 function escapeAttribute(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function parseTree(source: string): { root: SvgNode; nodes: number } {
   const s = source.replace(/^﻿/, "");
   const length = s.length;
-  if (/<!doctype|<!entity|<!\[cdata\[/i.test(s)) unsafe("DOCTYPE, ENTITY and CDATA are not allowed.");
+  if (/<!doctype|<!entity|<!\[cdata\[/i.test(s))
+    unsafe("DOCTYPE, ENTITY and CDATA are not allowed.");
   let index = 0;
   let nodes = 0;
   let root: SvgNode | null = null;
@@ -242,7 +339,9 @@ function parseTree(source: string): { root: SvgNode; nodes: number } {
     if (!nameMatch) invalid("Malformed tag.");
     const rawName = nameMatch![0];
     index += rawName.length;
-    const local = (rawName.includes(":") ? rawName.slice(rawName.lastIndexOf(":") + 1) : rawName).toLowerCase();
+    const local = (
+      rawName.includes(":") ? rawName.slice(rawName.lastIndexOf(":") + 1) : rawName
+    ).toLowerCase();
     if (UNSAFE_ELEMENTS.has(local)) unsafe(`<${local}> is not allowed.`);
     const attributes = new Map<string, string>();
     let selfClosing = false;
@@ -280,7 +379,9 @@ function parseTree(source: string): { root: SvgNode; nodes: number } {
     // Hostile content check on every attribute of every element, kept or dropped.
     for (const [attributeName, value] of attributes) {
       const lowerName = attributeName.toLowerCase();
-      const attributeLocal = lowerName.includes(":") ? lowerName.slice(lowerName.lastIndexOf(":") + 1) : lowerName;
+      const attributeLocal = lowerName.includes(":")
+        ? lowerName.slice(lowerName.lastIndexOf(":") + 1)
+        : lowerName;
       if (/^on[a-z]/.test(attributeLocal)) unsafe("Event handler attributes are not allowed.");
       if (attributeLocal === "href" && !/^#[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(value.trim())) {
         unsafe("External or script references are not allowed.");
@@ -309,7 +410,10 @@ function parseTree(source: string): { root: SvgNode; nodes: number } {
             const property = declaration.slice(0, colon).trim().toLowerCase();
             if (!STYLE_PROPS.has(property)) continue;
             const mapped = property;
-            if (allow.includes(mapped) || (mapped === "stop-color" && allow.includes("stop-color"))) {
+            if (
+              allow.includes(mapped) ||
+              (mapped === "stop-color" && allow.includes("stop-color"))
+            ) {
               kept.set(mapped, checkAttribute(local, mapped, declaration.slice(colon + 1)));
             }
           }
@@ -339,7 +443,8 @@ function parseTree(source: string): { root: SvgNode; nodes: number } {
   }
   if (stack.length > 0) invalid("Unclosed element.");
   if (!root) invalid("No <svg> root element.");
-  for (const reference of refs) if (!ids.has(reference)) invalid("A paint or clip reference points at a missing id.");
+  for (const reference of refs)
+    if (!ids.has(reference)) invalid("A paint or clip reference points at a missing id.");
   return { root: root!, nodes };
 }
 
@@ -350,7 +455,9 @@ function numberOf(value: string | undefined): number | null {
 }
 
 function serialize(node: SvgNode): string {
-  const attributes = node.attributes.map(([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
+  const attributes = node.attributes
+    .map(([name, value]) => ` ${name}="${escapeAttribute(value)}"`)
+    .join("");
   if (node.children.length === 0) return `<${node.name}${attributes}/>`;
   return `<${node.name}${attributes}>${node.children.map(serialize).join("")}</${node.name}>`;
 }
@@ -369,7 +476,12 @@ export function sanitizeSvg(input: string): SvgSanitizeResult {
     let viewBox: SvgViewBox;
     const rawViewBox = attribute("viewBox");
     if (rawViewBox) {
-      const [x, y, width, height] = rawViewBox.split(" ").map(Number) as [number, number, number, number];
+      const [x, y, width, height] = rawViewBox.split(" ").map(Number) as [
+        number,
+        number,
+        number,
+        number,
+      ];
       viewBox = { x: round(x), y: round(y), width: round(width), height: round(height) };
     } else {
       const width = numberOf(attribute("width"));
@@ -378,7 +490,8 @@ export function sanitizeSvg(input: string): SvgSanitizeResult {
         return invalid("The SVG needs a viewBox or a pixel width and height.");
       viewBox = { x: 0, y: 0, width: round(width), height: round(height) };
     }
-    if (viewBox.width > 100_000 || viewBox.height > 100_000) tooLarge("The SVG canvas is too large.");
+    if (viewBox.width > 100_000 || viewBox.height > 100_000)
+      tooLarge("The SVG canvas is too large.");
     const aspect = attribute("preserveAspectRatio");
     const rebuilt: SvgNode = {
       name: "svg",
@@ -392,7 +505,8 @@ export function sanitizeSvg(input: string): SvgSanitizeResult {
       children: root.children,
     };
     const svg = serialize(rebuilt);
-    if (svg.length > MAX_SVG_OUTPUT_CHARS) tooLarge("The sanitised SVG is larger than the stored limit.");
+    if (svg.length > MAX_SVG_OUTPUT_CHARS)
+      tooLarge("The sanitised SVG is larger than the stored limit.");
     return { ok: true, svg, viewBox, nodes };
   } catch (error) {
     if (error instanceof Reject) return { ok: false, code: error.code, reason: error.reason };
@@ -411,7 +525,9 @@ const storedCache = new Map<string, boolean>();
  * True when `stored` is exactly what the sanitiser would produce. A document validator
  * uses it so markup written by any route other than the operations is still checked.
  */
-export function validateStoredSvg(stored: string): { ok: true } | { ok: false; code: SvgErrorCode } {
+export function validateStoredSvg(
+  stored: string,
+): { ok: true } | { ok: false; code: SvgErrorCode } {
   const cached = storedCache.get(stored);
   if (cached === true) return { ok: true };
   const result = sanitizeSvg(stored);

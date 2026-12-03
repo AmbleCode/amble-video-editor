@@ -14,7 +14,14 @@ describe("text animation presets", () => {
   test("there are about twenty presets plus none, and the original ids are kept", () => {
     expect(TEXT_ANIMATION_PRESETS.length).toBeGreaterThanOrEqual(21);
     expect(TEXT_ANIMATION_PRESETS.slice(0, 8)).toEqual([
-      "none", "fade", "slide-up", "slide-down", "slide-left", "slide-right", "pop", "typewriter",
+      "none",
+      "fade",
+      "slide-up",
+      "slide-down",
+      "slide-left",
+      "slide-right",
+      "pop",
+      "typewriter",
     ]);
     expect(new Set(TEXT_ANIMATION_PRESETS).size).toBe(TEXT_ANIMATION_PRESETS.length);
   });
@@ -39,8 +46,15 @@ describe("text animation presets", () => {
       for (let step = -2; step <= 102; step += 1) {
         const frame = textAnimationFrame(preset, step / 100, info);
         for (const value of [
-          frame.alpha, frame.dx, frame.dy, frame.scaleX, frame.scaleY,
-          frame.rotate, frame.skew, frame.blur, frame.spacing,
+          frame.alpha,
+          frame.dx,
+          frame.dy,
+          frame.scaleX,
+          frame.scaleY,
+          frame.rotate,
+          frame.skew,
+          frame.blur,
+          frame.spacing,
         ]) {
           expect(Number.isFinite(value)).toBe(true);
         }
@@ -66,7 +80,9 @@ describe("text animation presets", () => {
     const text = "Hello brave new world";
     const full = textAnimationInfo(text);
     expect(textAnimationFrame("typewriter", 0, full).visibleChars).toBe(0);
-    expect(textAnimationFrame("typewriter", 0.5, full).visibleChars).toBe(Math.floor(text.length / 2));
+    expect(textAnimationFrame("typewriter", 0.5, full).visibleChars).toBe(
+      Math.floor(text.length / 2),
+    );
     expect(textAnimationFrame("typewriter", 0.999, full).visibleChars).toBe(text.length - 1);
     expect(wordEnds(text)).toEqual([5, 11, 15, 21]);
     expect(textAnimationFrame("word-by-word", 0, full).visibleChars).toBe(0);
@@ -77,7 +93,12 @@ describe("text animation presets", () => {
 
   test("pop and elastic overshoot past one, wipe goes from 0 to 1", () => {
     const peak = (preset: "pop" | "elastic") =>
-      Math.max(...Array.from({ length: 99 }, (_, i) => textAnimationFrame(preset, (i + 1) / 100, info).scaleX));
+      Math.max(
+        ...Array.from(
+          { length: 99 },
+          (_, i) => textAnimationFrame(preset, (i + 1) / 100, info).scaleX,
+        ),
+      );
     expect(peak("pop")).toBeGreaterThan(1);
     expect(peak("elastic")).toBeGreaterThan(1);
     expect(textAnimationFrame("wipe", 0, info).wipe).toBe(0);

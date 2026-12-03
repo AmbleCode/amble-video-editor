@@ -69,8 +69,18 @@ const clamp = (value: number, range: NumberRange): number =>
   Math.min(range[1], Math.max(range[0], value));
 const round3 = (value: number): number => Math.round(value * 1000) / 1000;
 
-function wheelOf(value: number | readonly [number, number, number] | undefined, neutral: number, amount: number, range: NumberRange) {
-  const triple = value === undefined ? [neutral, neutral, neutral] : typeof value === "number" ? [value, value, value] : value;
+function wheelOf(
+  value: number | readonly [number, number, number] | undefined,
+  neutral: number,
+  amount: number,
+  range: NumberRange,
+) {
+  const triple =
+    value === undefined
+      ? [neutral, neutral, neutral]
+      : typeof value === "number"
+        ? [value, value, value]
+        : value;
   return {
     r: round3(clamp(mixToward(neutral, triple[0]!, amount), range)),
     g: round3(clamp(mixToward(neutral, triple[1]!, amount), range)),
@@ -83,15 +93,20 @@ export function lookState(look: Look, amount: number): { filters: ClipFilters; c
   const filters: ClipFilters = { ...DEFAULT_FILTERS, preset: look.id };
   for (const key of LOOK_FILTER_KEYS) {
     const target = look.filters?.[key];
-    if (target !== undefined) filters[key] = round3(clamp(mixToward(0, target, amount), FILTER_RANGES[key]));
+    if (target !== undefined)
+      filters[key] = round3(clamp(mixToward(0, target, amount), FILTER_RANGES[key]));
   }
   const recipe = look.color ?? {};
   const color: ClipColor = {
     ...DEFAULT_COLOR,
-    temperature: round3(clamp(mixToward(0, recipe.temperature ?? 0, amount), COLOR_RANGES.temperature)),
+    temperature: round3(
+      clamp(mixToward(0, recipe.temperature ?? 0, amount), COLOR_RANGES.temperature),
+    ),
     tint: round3(clamp(mixToward(0, recipe.tint ?? 0, amount), COLOR_RANGES.tint)),
     exposure: round3(clamp(mixToward(0, recipe.exposure ?? 0, amount), COLOR_RANGES.exposure)),
-    highlights: round3(clamp(mixToward(0, recipe.highlights ?? 0, amount), COLOR_RANGES.highlights)),
+    highlights: round3(
+      clamp(mixToward(0, recipe.highlights ?? 0, amount), COLOR_RANGES.highlights),
+    ),
     shadows: round3(clamp(mixToward(0, recipe.shadows ?? 0, amount), COLOR_RANGES.shadows)),
     lift: wheelOf(recipe.lift, 0, amount, COLOR_RANGES.lift),
     gamma: wheelOf(recipe.gamma, 1, amount, COLOR_RANGES.gamma),

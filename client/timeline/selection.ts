@@ -70,7 +70,8 @@ export function selectClip(
   if (mode === "toggle") {
     if (existing.includes(clipId)) {
       const rest = existing.filter((id) => id !== clipId);
-      const primary = state.selectedClipId === clipId ? (rest.at(-1) ?? null) : state.selectedClipId;
+      const primary =
+        state.selectedClipId === clipId ? (rest.at(-1) ?? null) : state.selectedClipId;
       return result(rest, primary && rest.includes(primary) ? primary : (rest.at(-1) ?? null));
     }
     return result([...existing, clipId], clipId);
@@ -82,7 +83,12 @@ export function selectClip(
   const low = Math.min(anchor.start, clip.start);
   const high = Math.max(anchor.start, clip.start);
   const between = document.clips
-    .filter((candidate) => candidate.trackId === clip.trackId && candidate.start >= low - 1e-6 && candidate.start <= high + 1e-6)
+    .filter(
+      (candidate) =>
+        candidate.trackId === clip.trackId &&
+        candidate.start >= low - 1e-6 &&
+        candidate.start <= high + 1e-6,
+    )
     .map((candidate) => candidate.id);
   const merged = [...new Set([...existing, ...between])];
   return result(merged, clipId);
@@ -97,6 +103,9 @@ export function selectMany(ids: readonly string[]): SelectionState {
 /** Drops ids that no longer exist, so a deleted clip never lingers in the selection. */
 export function pruneSelection(document: EditorDocument, state: SelectionState): SelectionState {
   const live = liveSelection(document, state).map((clip) => clip.id);
-  const primary = state.selectedClipId && live.includes(state.selectedClipId) ? state.selectedClipId : (live.at(-1) ?? null);
+  const primary =
+    state.selectedClipId && live.includes(state.selectedClipId)
+      ? state.selectedClipId
+      : (live.at(-1) ?? null);
   return result(live, primary);
 }

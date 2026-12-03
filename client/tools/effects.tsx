@@ -23,7 +23,10 @@ export function EffectsTool({ api }: ToolPanelProps) {
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const clip = api.clip;
   const results = useMemo(() => searchLibrary(query, filter, clip), [query, filter, clip]);
-  const swatches = useMemo(() => new Map(results.looks.map((look) => [look.id, lookSwatch(look)])), [results.looks]);
+  const swatches = useMemo(
+    () => new Map(results.looks.map((look) => [look.id, lookSwatch(look)])),
+    [results.looks],
+  );
   const activeLook = clip ? resolveFilters(clip).preset : null;
   const disabled = !clip || busy;
 
@@ -49,7 +52,9 @@ export function EffectsTool({ api }: ToolPanelProps) {
         ))}
       </ChipRow>
       <Text style={styles.muted}>
-        {clip ? "Press a card to apply it to the selected clip." : "Select a clip on the timeline to apply a look."}
+        {clip
+          ? "Press a card to apply it to the selected clip."
+          : "Select a clip on the timeline to apply a look."}
       </Text>
       {activeLook && clip ? (
         <Chip
@@ -78,7 +83,9 @@ export function EffectsTool({ api }: ToolPanelProps) {
               accessibilityLabel={`Apply look ${look.name}`}
               accessibilityState={{ disabled, selected }}
               disabled={disabled}
-              onPress={() => clip && commit({ type: "apply_clip_look", clipId: clip.id, look: look.id })}
+              onPress={() =>
+                clip && commit({ type: "apply_clip_look", clipId: clip.id, look: look.id })
+              }
               style={{
                 width: "47%",
                 borderRadius: 9,
@@ -94,7 +101,10 @@ export function EffectsTool({ api }: ToolPanelProps) {
                   <View key={index} style={{ flex: 1, backgroundColor: color }} />
                 ))}
               </View>
-              <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 11, padding: 6 }}>
+              <Text
+                numberOfLines={1}
+                style={{ color: theme.colors.foreground, fontSize: 11, padding: 6 }}
+              >
                 {look.name}
               </Text>
             </Pressable>

@@ -35,13 +35,17 @@ export function parseDragPayload(text: string | null): AssetDragPayload | null {
       !/^[A-Za-z0-9_-]{1,64}$/.test(value.assetId) ||
       (value.kind !== "video" && value.kind !== "audio" && value.kind !== "image") ||
       typeof value.name !== "string"
-    ) return null;
+    )
+      return null;
     return {
       v: 1,
       assetId: value.assetId,
       kind: value.kind,
       name: value.name.slice(0, 200),
-      duration: typeof value.duration === "number" && Number.isFinite(value.duration) ? value.duration : null,
+      duration:
+        typeof value.duration === "number" && Number.isFinite(value.duration)
+          ? value.duration
+          : null,
     };
   } catch {
     return null;

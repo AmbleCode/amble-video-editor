@@ -54,8 +54,19 @@ export class CaptionModelStore {
   constructor(private readonly options: CaptionStoreOptions) {
     this.manifest = options.manifest ?? CAPTION_MODEL;
     this.fetchImpl = options.fetch ?? fetch;
-    this.directory = path.join(options.dataDirectory, "captions", this.manifest.id, this.manifest.revision);
-    this.state = { status: "missing", bytesDone: 0, bytesTotal: this.total(), file: null, error: null };
+    this.directory = path.join(
+      options.dataDirectory,
+      "captions",
+      this.manifest.id,
+      this.manifest.revision,
+    );
+    this.state = {
+      status: "missing",
+      bytesDone: 0,
+      bytesTotal: this.total(),
+      file: null,
+      error: null,
+    };
   }
 
   private total(): number {
@@ -94,7 +105,11 @@ export class CaptionModelStore {
         for (const name of CAPTION_RUNTIME_FILES) {
           const expected = provenance.files?.[name];
           const file = path.join(directory, "vendor", name);
-          if (!expected || (await stat(file)).size !== expected.bytes || (await sha256(file)) !== expected.sha256) {
+          if (
+            !expected ||
+            (await stat(file)).size !== expected.bytes ||
+            (await sha256(file)) !== expected.sha256
+          ) {
             ok = false;
             break;
           }
@@ -112,10 +127,24 @@ export class CaptionModelStore {
     if (this.state.status !== "downloading") {
       const bytes = await this.present();
       const ready = bytes === this.total() && (await this.marker());
-      if (ready) this.state = { status: "ready", bytesDone: bytes, bytesTotal: bytes, file: null, error: null };
+      if (ready)
+        this.state = {
+          status: "ready",
+          bytesDone: bytes,
+          bytesTotal: bytes,
+          file: null,
+          error: null,
+        };
       else if (this.state.status === "ready")
-        this.state = { status: "missing", bytesDone: bytes, bytesTotal: this.total(), file: null, error: null };
-      else if (this.state.status !== "failed") this.state = { ...this.state, bytesDone: bytes, bytesTotal: this.total() };
+        this.state = {
+          status: "missing",
+          bytesDone: bytes,
+          bytesTotal: this.total(),
+          file: null,
+          error: null,
+        };
+      else if (this.state.status !== "failed")
+        this.state = { ...this.state, bytesDone: bytes, bytesTotal: this.total() };
     }
     const runtime = await this.runtime();
     return {
@@ -150,7 +179,13 @@ export class CaptionModelStore {
     if ((await this.status()).state.status === "ready") return this.status();
     this.controller = new AbortController();
     const done = await this.present();
-    this.state = { status: "downloading", bytesDone: done, bytesTotal: this.total(), file: null, error: null };
+    this.state = {
+      status: "downloading",
+      bytesDone: done,
+      bytesTotal: this.total(),
+      file: null,
+      error: null,
+    };
     this.running = this.download(this.controller.signal).finally(() => {
       this.controller = null;
       this.running = null;
@@ -185,7 +220,13 @@ export class CaptionModelStore {
         path.join(this.directory, "ready.json"),
         JSON.stringify({ revision: this.manifest.revision, at: new Date().toISOString() }),
       );
-      this.state = { status: "ready", bytesDone: finished, bytesTotal: finished, file: null, error: null };
+      this.state = {
+        status: "ready",
+        bytesDone: finished,
+        bytesTotal: finished,
+        file: null,
+        error: null,
+      };
     } catch (error) {
       const cancelled = signal.aborted;
       const code = cancelled
@@ -237,7 +278,8 @@ export class CaptionModelStore {
         }
       })();
       await pipeline(chunks, sink, { signal });
-      if (loaded !== file.bytes || hash.digest("hex") !== file.sha256) failCode("VIDEO_EDITOR_CAPTION_CHECKSUM");
+      if (loaded !== file.bytes || hash.digest("hex") !== file.sha256)
+        failCode("VIDEO_EDITOR_CAPTION_CHECKSUM");
       await rename(part, target);
     } catch (error) {
       await rm(part, { force: true });
@@ -254,8 +296,17 @@ export class CaptionModelStore {
   /** Removes the downloaded model. A running download is cancelled first. */
   async delete(): Promise<CaptionStatus> {
     await this.cancel();
-    await rm(path.join(this.options.dataDirectory, "captions", this.manifest.id), { recursive: true, force: true });
-    this.state = { status: "missing", bytesDone: 0, bytesTotal: this.total(), file: null, error: null };
+    await rm(path.join(this.options.dataDirectory, "captions", this.manifest.id), {
+      recursive: true,
+      force: true,
+    });
+    this.state = {
+      status: "missing",
+      bytesDone: 0,
+      bytesTotal: this.total(),
+      file: null,
+      error: null,
+    };
     return this.status();
   }
 
@@ -268,11 +319,14 @@ export class CaptionModelStore {
   ): Promise<{ data: string; offset: number; length: number; eof: boolean }> {
     let file: string;
     if (kind === "model") {
-      if (!this.manifest.files.some((candidate) => candidate.name === name)) failCode("VIDEO_EDITOR_CAPTION_ASSET");
-      if ((await this.status()).state.status !== "ready") failCode("VIDEO_EDITOR_CAPTION_MODEL_MISSING");
+      if (!this.manifest.files.some((candidate) => candidate.name === name))
+        failCode("VIDEO_EDITOR_CAPTION_ASSET");
+      if ((await this.status()).state.status !== "ready")
+        failCode("VIDEO_EDITOR_CAPTION_MODEL_MISSING");
       file = this.filePath(name);
     } else {
-      if (!(CAPTION_RUNTIME_FILES as readonly string[]).includes(name)) failCode("VIDEO_EDITOR_CAPTION_ASSET");
+      if (!(CAPTION_RUNTIME_FILES as readonly string[]).includes(name))
+        failCode("VIDEO_EDITOR_CAPTION_ASSET");
       const runtime = await this.runtime();
       if (!runtime.ok) failCode(runtime.reason ?? "VIDEO_EDITOR_CAPTION_RUNTIME_MISSING");
       file = path.join(this.options.pluginDirectory!, "vendor", name);
@@ -295,4 +349,3 @@ async function sha256(file: string): Promise<string> {
   await pipeline(createReadStream(file), hash);
   return hash.digest("hex");
 }
-

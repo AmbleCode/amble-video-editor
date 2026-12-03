@@ -17,8 +17,18 @@ interface ShapeTileDefinition {
 
 const SHAPE_TILES: readonly ShapeTileDefinition[] = [
   { id: "rectangle", label: "Rectangle", glyph: "▭", shape: { type: "rectangle" } },
-  { id: "rounded", label: "Rounded rectangle", glyph: "▢", shape: { type: "rectangle", cornerRadius: 0.3 } },
-  { id: "ellipse", label: "Ellipse", glyph: "⬭", shape: { type: "ellipse", width: 0.35, height: 0.3 } },
+  {
+    id: "rounded",
+    label: "Rounded rectangle",
+    glyph: "▢",
+    shape: { type: "rectangle", cornerRadius: 0.3 },
+  },
+  {
+    id: "ellipse",
+    label: "Ellipse",
+    glyph: "⬭",
+    shape: { type: "ellipse", width: 0.35, height: 0.3 },
+  },
   { id: "circle", label: "Circle", glyph: "●", shape: { type: "ellipse" } },
   { id: "triangle", label: "Triangle", glyph: "▲", shape: { type: "triangle" } },
   { id: "line", label: "Line", glyph: "╱", shape: { type: "line" } },
@@ -91,7 +101,14 @@ export function GraphicsTool({ api }: ToolPanelProps) {
       <View style={styles.section}>
         <ColorControl label="New shape fill" value={fill} onCommit={setFill} />
         <ColorControl label="New shape stroke" value={stroke} onCommit={setStroke} />
-        <NumberControl label="Stroke width" value={strokeWidth} min={0} max={100} step={1} onCommit={setStrokeWidth} />
+        <NumberControl
+          label="Stroke width"
+          value={strokeWidth}
+          min={0}
+          max={100}
+          step={1}
+          onCommit={setStrokeWidth}
+        />
       </View>
 
       <SectionTitle>Stickers</SectionTitle>
@@ -146,7 +163,12 @@ export function GraphicsTool({ api }: ToolPanelProps) {
         style={[styles.input, { minHeight: 70, textAlignVertical: "top", fontSize: 11 }]}
       />
       <View style={styles.row}>
-        <Action label="Add SVG" primary disabled={busy || !svg.trim()} onPress={() => addSvg(svg)} />
+        <Action
+          label="Add SVG"
+          primary
+          disabled={busy || !svg.trim()}
+          onPress={() => addSvg(svg)}
+        />
         {canUseFiles() ? (
           <Action
             label="Choose SVG file"
@@ -164,7 +186,9 @@ export function GraphicsTool({ api }: ToolPanelProps) {
           />
         ) : null}
       </View>
-      {svgNote ? <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>{svgNote}</Text> : null}
+      {svgNote ? (
+        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>{svgNote}</Text>
+      ) : null}
     </ScrollView>
   );
 }

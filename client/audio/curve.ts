@@ -92,7 +92,10 @@ export function fadeCurve(input: {
   return points.filter(
     (point, index) =>
       index === 0 ||
-      !(Math.abs(point.time - points[index - 1]!.time) <= 1e-9 && point.value === points[index - 1]!.value),
+      !(
+        Math.abs(point.time - points[index - 1]!.time) <= 1e-9 &&
+        point.value === points[index - 1]!.value
+      ),
   );
 }
 
@@ -110,7 +113,8 @@ export function mergeIntervals(intervals: readonly Interval[], gap = 0): Interva
   const merged: Interval[] = [];
   for (const interval of sorted) {
     const last = merged[merged.length - 1];
-    if (last && interval.start - last.end <= gap + 1e-9) last.end = Math.max(last.end, interval.end);
+    if (last && interval.start - last.end <= gap + 1e-9)
+      last.end = Math.max(last.end, interval.end);
     else merged.push(interval);
   }
   return merged;

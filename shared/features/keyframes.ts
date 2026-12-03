@@ -105,7 +105,14 @@ function titleCase(name: string): string {
 }
 
 export const ANIMATABLE_PROPERTIES: AnimatableProperty[] = [
-  { path: "opacity", label: "Opacity", group: "Appearance", range: [0, 1], neutral: 1, precision: 2 },
+  {
+    path: "opacity",
+    label: "Opacity",
+    group: "Appearance",
+    range: [0, 1],
+    neutral: 1,
+    precision: 2,
+  },
   ...Object.entries(TRANSFORM_RANGES).map(([name, range]) => ({
     path: `transform.${name}`,
     label: TRANSFORM_LABELS[name] ?? titleCase(name),
@@ -213,7 +220,10 @@ export function evaluateKeyframes(frames: readonly Keyframe[], time: number): nu
  */
 export function animatedPropertyValue(clip: VideoClip, path: string, clipTime: number): number {
   const frames = clip.keyframes?.[path];
-  const raw = frames && frames.length > 0 ? evaluateKeyframes(frames, clipTime) : staticPropertyValue(clip, path);
+  const raw =
+    frames && frames.length > 0
+      ? evaluateKeyframes(frames, clipTime)
+      : staticPropertyValue(clip, path);
   return clampToProperty(path, raw);
 }
 
@@ -252,7 +262,10 @@ export function splitKeyframeTrack(
   if (rightKeep.length > 0 && !hasAtCut) {
     left.push({ t: roundTime(offset), value: boundaryValue, easing: "linear" });
   }
-  const right = rightKeep.map((frame) => ({ ...frame, t: roundTime(Math.max(0, frame.t - offset)) }));
+  const right = rightKeep.map((frame) => ({
+    ...frame,
+    t: roundTime(Math.max(0, frame.t - offset)),
+  }));
   if (leftKeep.length > 0 && !hasAtCut) {
     const cut = leftKeep[leftKeep.length - 1]!;
     const boundary: Keyframe = { t: 0, value: boundaryValue, easing: cut.easing };
@@ -260,7 +273,10 @@ export function splitKeyframeTrack(
     if (cut.steps !== undefined) boundary.steps = cut.steps;
     right.unshift(boundary);
   }
-  return { left: left.slice(0, MAX_KEYFRAMES_PER_PROPERTY), right: right.slice(0, MAX_KEYFRAMES_PER_PROPERTY) };
+  return {
+    left: left.slice(0, MAX_KEYFRAMES_PER_PROPERTY),
+    right: right.slice(0, MAX_KEYFRAMES_PER_PROPERTY),
+  };
 }
 
 export function splitClipKeyframes(
@@ -287,11 +303,16 @@ export function splitClipKeyframes(
 function withKeyframes(clip: VideoClip, keyframes: ClipKeyframes | undefined): VideoClip {
   const { keyframes: _old, ...rest } = clip;
   void _old;
-  return (keyframes && Object.keys(keyframes).length > 0 ? { ...rest, keyframes } : rest) as VideoClip;
+  return (
+    keyframes && Object.keys(keyframes).length > 0 ? { ...rest, keyframes } : rest
+  ) as VideoClip;
 }
 
 function replaceClip(document: EditorDocument, clip: VideoClip): EditorDocument {
-  return { ...document, clips: document.clips.map((candidate) => (candidate.id === clip.id ? clip : candidate)) };
+  return {
+    ...document,
+    clips: document.clips.map((candidate) => (candidate.id === clip.id ? clip : candidate)),
+  };
 }
 
 function clipFor(document: EditorDocument, clipId: string): VideoClip {
@@ -325,7 +346,8 @@ function easingFields(input: {
   bezier?: BezierPoints | undefined;
   steps?: number | undefined;
 }): Pick<Keyframe, "easing" | "bezier" | "steps"> | null {
-  if (input.easing === undefined && input.bezier === undefined && input.steps === undefined) return null;
+  if (input.easing === undefined && input.bezier === undefined && input.steps === undefined)
+    return null;
   const easing = input.easing ?? (input.bezier ? "bezier" : input.steps ? "steps" : "linear");
   const fields: Pick<Keyframe, "easing" | "bezier" | "steps"> = { easing };
   if (easing === "bezier" && input.bezier) fields.bezier = [...input.bezier] as Keyframe["bezier"];
@@ -371,8 +393,12 @@ const setKeyframe = defineFeatureOperation(
         if (fields.easing !== "bezier") delete next.bezier;
         if (fields.easing !== "steps") delete next.steps;
       }
-      if (next.value === current.value && next.easing === current.easing &&
-        JSON.stringify(next.bezier) === JSON.stringify(current.bezier) && next.steps === current.steps)
+      if (
+        next.value === current.value &&
+        next.easing === current.easing &&
+        JSON.stringify(next.bezier) === JSON.stringify(current.bezier) &&
+        next.steps === current.steps
+      )
         return null;
       frames[existing] = next;
     } else {
@@ -436,13 +462,17 @@ const moveKeyframe = defineFeatureOperation(
     const index = keyframeIndexAt(frames, operation.from);
     if (index < 0) fail("VIDEO_EDITOR_KEYFRAME_NOT_FOUND");
     const to = checkTime(clip, operation.to);
-    const value = operation.value === undefined ? frames[index]!.value : checkValue(property, operation.value);
+    const value =
+      operation.value === undefined ? frames[index]!.value : checkValue(property, operation.value);
     const clash = keyframeIndexAt(frames, to);
     if (clash >= 0 && clash !== index) fail("VIDEO_EDITOR_KEYFRAME_ORDER");
     const current = frames[index]!;
     if (Math.abs(current.t - to) <= 1e-9 && value === current.value) return null;
     frames[index] = { ...current, t: to, value };
-    const tracks: ClipKeyframes = { ...clip.keyframes, [operation.property]: sortedKeyframes(frames) };
+    const tracks: ClipKeyframes = {
+      ...clip.keyframes,
+      [operation.property]: sortedKeyframes(frames),
+    };
     return {
       document: replaceClip(document, withKeyframes(clip, tracks)),
       label: `Move keyframe`,

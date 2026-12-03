@@ -91,7 +91,9 @@ const slideClip = defineFeatureOperation(
     const lane = clipsOnTrack(document, clip.trackId);
     const end = clip.start + clip.duration;
     const previous = lane.find(
-      (candidate) => candidate.id !== clip.id && Math.abs(candidate.start + candidate.duration - clip.start) <= EPSILON,
+      (candidate) =>
+        candidate.id !== clip.id &&
+        Math.abs(candidate.start + candidate.duration - clip.start) <= EPSILON,
     );
     const next = lane.find(
       (candidate) => candidate.id !== clip.id && Math.abs(candidate.start - end) <= EPSILON,
@@ -118,7 +120,8 @@ const rollEdit = defineFeatureOperation(
     const left = clipOrFail(document, operation.leftClipId);
     const right = clipOrFail(document, operation.rightClipId);
     if (left.id === right.id || left.trackId !== right.trackId) fail("VIDEO_EDITOR_NOT_ADJACENT");
-    if (Math.abs(left.start + left.duration - right.start) > EPSILON) fail("VIDEO_EDITOR_NOT_ADJACENT");
+    if (Math.abs(left.start + left.duration - right.start) > EPSILON)
+      fail("VIDEO_EDITOR_NOT_ADJACENT");
     const at = checkedStart(operation.at);
     const delta = roundTime(at - right.start);
     if (delta === 0) return null;

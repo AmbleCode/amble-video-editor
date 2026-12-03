@@ -19,11 +19,13 @@ export function SpeedTab({ api, clip, busy }: InspectorTabProps) {
   const styles = useStyles(theme);
   const [keep, setKeep] = useState<Keep>("source");
   if (!clip) return <Text style={styles.muted}>Select a clip on the timeline.</Text>;
-  if (clip.kind !== "media") return <Text style={styles.muted}>Speed applies to video and audio clips.</Text>;
+  if (clip.kind !== "media")
+    return <Text style={styles.muted}>Speed applies to video and audio clips.</Text>;
   const asset = api.document.assets.find((candidate) => candidate.id === clip.assetId);
   const isImage = asset?.kind === "image";
   const isAudio = asset?.kind === "audio";
-  if (isImage) return <Text style={styles.muted}>Images have no speed. Change the clip length instead.</Text>;
+  if (isImage)
+    return <Text style={styles.muted}>Images have no speed. Change the clip length instead.</Text>;
   const speed = clipPlaybackRate(clip);
   const outsideAudioBand = speed < SPEED_AUDIO_BAND[0] || speed > SPEED_AUDIO_BAND[1];
   const setSpeed = (next: number) =>
@@ -60,13 +62,28 @@ export function SpeedTab({ api, clip, busy }: InspectorTabProps) {
               onPress={() => setSpeed(preset)}
             />
           ))}
-          <Chip label="Reset" disabled={busy || (clip.speed === undefined && !clip.reverse)} onPress={() => {
-            const operations = [];
-            if (clip.speed !== undefined) operations.push({ type: "set_clip_speed" as const, clipId: clip.id, speed: 1, keep });
-            if (clip.reverse) operations.push({ type: "set_clip_reverse" as const, clipId: clip.id, reverse: false });
-            if (operations.length === 1) api.apply(operations[0]!);
-            else if (operations.length > 1) api.apply({ type: "batch", operations });
-          }} />
+          <Chip
+            label="Reset"
+            disabled={busy || (clip.speed === undefined && !clip.reverse)}
+            onPress={() => {
+              const operations = [];
+              if (clip.speed !== undefined)
+                operations.push({
+                  type: "set_clip_speed" as const,
+                  clipId: clip.id,
+                  speed: 1,
+                  keep,
+                });
+              if (clip.reverse)
+                operations.push({
+                  type: "set_clip_reverse" as const,
+                  clipId: clip.id,
+                  reverse: false,
+                });
+              if (operations.length === 1) api.apply(operations[0]!);
+              else if (operations.length > 1) api.apply({ type: "batch", operations });
+            }}
+          />
         </View>
         <Text style={styles.label}>When the speed changes</Text>
         <View style={styles.wrap}>
@@ -93,7 +110,8 @@ export function SpeedTab({ api, clip, busy }: InspectorTabProps) {
         </Text>
         {outsideAudioBand ? (
           <Text style={[styles.subtitle, { color: theme.colors.statusWarning }]}>
-            Browsers may mute sound outside {SPEED_AUDIO_BAND[0]}x to {SPEED_AUDIO_BAND[1]}x, in the preview and in the export.
+            Browsers may mute sound outside {SPEED_AUDIO_BAND[0]}x to {SPEED_AUDIO_BAND[1]}x, in the
+            preview and in the export.
           </Text>
         ) : null}
       </View>
@@ -104,7 +122,9 @@ export function SpeedTab({ api, clip, busy }: InspectorTabProps) {
           accessibilityLabel="Reverse clip"
           active={!!clip.reverse}
           disabled={busy || isAudio}
-          onPress={() => api.apply({ type: "set_clip_reverse", clipId: clip.id, reverse: !clip.reverse })}
+          onPress={() =>
+            api.apply({ type: "set_clip_reverse", clipId: clip.id, reverse: !clip.reverse })
+          }
         />
         <Text style={styles.subtitle}>
           {isAudio

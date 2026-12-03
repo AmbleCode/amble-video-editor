@@ -2,7 +2,11 @@
 // thumbnails. It uses the same pose maths and pixel effects as the real stage, so a
 // thumbnail always matches what the canvas will do. Owner: stream C2.
 
-import { transitionPose, type TransitionPose, type TransitionType } from "../../shared/features/transition";
+import {
+  transitionPose,
+  type TransitionPose,
+  type TransitionType,
+} from "../../shared/features/transition";
 import type { DomCanvas, DomCanvasContext } from "../dom";
 import { poseIsInvisible, revealEffect, tintEffect } from "./transition";
 
@@ -73,6 +77,26 @@ export function drawTransitionPreview(
   ctx.fillStyle = palette.background;
   ctx.fillRect(0, 0, width, height);
   ctx.restore();
-  drawLayer(ctx, scratch, width, height, palette.outgoing, "A", 0.3, palette.ink, transitionPose(type, "out", progress, "cross"));
-  drawLayer(ctx, scratch, width, height, palette.incoming, "B", 0.7, palette.ink, transitionPose(type, "in", progress, "cross"));
+  drawLayer(
+    ctx,
+    scratch,
+    width,
+    height,
+    palette.outgoing,
+    "A",
+    0.3,
+    palette.ink,
+    transitionPose(type, "out", progress, "cross"),
+  );
+  drawLayer(
+    ctx,
+    scratch,
+    width,
+    height,
+    palette.incoming,
+    "B",
+    0.7,
+    palette.ink,
+    transitionPose(type, "in", progress, "cross"),
+  );
 }

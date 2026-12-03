@@ -52,7 +52,9 @@ export const filtersStage: RenderStage = {
     const sharpen = get("sharpen");
     if (sharpen > 0) {
       state.effects.push(
-        pixelEffect("sharpen", (data, width, height) => sharpenPixels(data, width, height, sharpen)),
+        pixelEffect("sharpen", (data, width, height) =>
+          sharpenPixels(data, width, height, sharpen),
+        ),
       );
     }
     const grain = get("grain");
@@ -60,7 +62,9 @@ export const filtersStage: RenderStage = {
       // Seeded by the frame number so a given frame renders the same in preview and export.
       const seed = Math.floor(state.clipTime * Math.max(1, input.document.fps)) + 1;
       state.effects.push(
-        pixelEffect("grain", (data, width, height) => grainPixels(data, width, height, grain, seed)),
+        pixelEffect("grain", (data, width, height) =>
+          grainPixels(data, width, height, grain, seed),
+        ),
       );
     }
   },

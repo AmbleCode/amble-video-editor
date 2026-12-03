@@ -5,8 +5,20 @@ describe("easing functions", () => {
   test("there are about thirty named curves plus the specials", () => {
     expect(EASING_NAMES.length).toBeGreaterThanOrEqual(30);
     expect(new Set(EASING_NAMES).size).toBe(EASING_NAMES.length);
-    for (const family of ["quad", "cubic", "quart", "quint", "sine", "expo", "circ", "back", "elastic", "bounce"]) {
-      for (const suffix of ["in", "out", "in-out"]) expect(EASING_NAMES).toContain(`${family}-${suffix}`);
+    for (const family of [
+      "quad",
+      "cubic",
+      "quart",
+      "quint",
+      "sine",
+      "expo",
+      "circ",
+      "back",
+      "elastic",
+      "bounce",
+    ]) {
+      for (const suffix of ["in", "out", "in-out"])
+        expect(EASING_NAMES).toContain(`${family}-${suffix}`);
     }
   });
 
@@ -49,7 +61,18 @@ describe("easing functions", () => {
     expect(ease("sine-in", 0.5)).toBeCloseTo(1 - Math.cos(Math.PI / 4), 12);
     expect(ease("expo-in", 0.5)).toBeCloseTo(2 ** -5, 12);
     expect(ease("circ-in", 0.5)).toBeCloseTo(1 - Math.sqrt(0.75), 12);
-    for (const family of ["quad", "cubic", "quart", "quint", "sine", "expo", "circ", "back", "elastic", "bounce"]) {
+    for (const family of [
+      "quad",
+      "cubic",
+      "quart",
+      "quint",
+      "sine",
+      "expo",
+      "circ",
+      "back",
+      "elastic",
+      "bounce",
+    ]) {
       expect(ease(`${family}-in-out`, 0.5), family).toBeCloseTo(0.5, 9);
     }
   });

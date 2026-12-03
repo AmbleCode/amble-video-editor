@@ -13,7 +13,8 @@ afterEach(async () => {
 });
 
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-const payload = (seed: number, size: number) => Uint8Array.from({ length: size }, (_, index) => (index * 7 + seed) % 251);
+const payload = (seed: number, size: number) =>
+  Uint8Array.from({ length: size }, (_, index) => (index * 7 + seed) % 251);
 const FILES = [
   { name: "config.json", bytes: payload(1, 300) },
   { name: "onnx/encoder.onnx", bytes: payload(2, 5000) },
@@ -27,7 +28,11 @@ const manifest: CaptionStoreManifest = {
   host: "https://models.example",
   licence: "Apache-2.0",
   language: "English",
-  files: FILES.map((file) => ({ name: file.name, bytes: file.bytes.length, sha256: sha(file.bytes) })),
+  files: FILES.map((file) => ({
+    name: file.name,
+    bytes: file.bytes.length,
+    sha256: sha(file.bytes),
+  })),
 };
 
 interface Fake {
@@ -53,7 +58,8 @@ function fake(): Fake {
       if (state.fail.has(name)) return new Response("nope", { status: 503 });
       const file = FILES.find((candidate) => candidate.name === name)!;
       let bytes = file.bytes;
-      if (state.corrupt.has(name)) bytes = Uint8Array.from(file.bytes, (value, index) => (index === 10 ? value ^ 1 : value));
+      if (state.corrupt.has(name))
+        bytes = Uint8Array.from(file.bytes, (value, index) => (index === 10 ? value ^ 1 : value));
       if (state.hang.has(name)) {
         const body = new ReadableStream<Uint8Array>({
           start(controller) {
@@ -91,9 +97,17 @@ async function make(options: { plugin?: boolean } = {}) {
       await writeFile(path.join(pluginDirectory, "vendor", name), bytes);
       files[name] = { bytes: bytes.length, sha256: sha(bytes) };
     }
-    await writeFile(path.join(pluginDirectory, "vendor", "PROVENANCE.json"), JSON.stringify({ files }));
+    await writeFile(
+      path.join(pluginDirectory, "vendor", "PROVENANCE.json"),
+      JSON.stringify({ files }),
+    );
   }
-  const store = new CaptionModelStore({ dataDirectory: path.join(root, "data"), pluginDirectory, fetch: net.fetch, manifest });
+  const store = new CaptionModelStore({
+    dataDirectory: path.join(root, "data"),
+    pluginDirectory,
+    fetch: net.fetch,
+    manifest,
+  });
   return { store, net, root, pluginDirectory };
 }
 
@@ -101,14 +115,26 @@ describe("caption model download", () => {
   test("nothing is fetched until a download is started, and the status says what is missing", async () => {
     const { store, net } = await make();
     const status = await store.status();
-    expect(status.state).toMatchObject({ status: "missing", bytesDone: 0, bytesTotal: 14_300, error: null });
-    expect(status.model).toMatchObject({ licence: "Apache-2.0", host: "https://models.example", revision: "rev123", bytes: 14_300 });
+    expect(status.state).toMatchObject({
+      status: "missing",
+      bytesDone: 0,
+      bytesTotal: 14_300,
+      error: null,
+    });
+    expect(status.model).toMatchObject({
+      licence: "Apache-2.0",
+      host: "https://models.example",
+      revision: "rev123",
+      bytes: 14_300,
+    });
     expect(net.calls).toEqual([]);
   });
 
   test("the RPC refuses anything but explicit consent", () => {
     const scope = { projectId: "p", workspaceId: "w" };
-    expect(startCaptionModelDownload.input.safeParse({ ...scope, consent: true }).success).toBe(true);
+    expect(startCaptionModelDownload.input.safeParse({ ...scope, consent: true }).success).toBe(
+      true,
+    );
     for (const consent of [false, undefined, "yes", 1, null])
       expect(startCaptionModelDownload.input.safeParse({ ...scope, consent }).success).toBe(false);
   });
@@ -122,7 +148,12 @@ describe("caption model download", () => {
       FILES.map((file) => `https://models.example/owner/test-model/resolve/rev123/${file.name}`),
     );
     const status = await store.status();
-    expect(status.state).toMatchObject({ status: "ready", bytesDone: 14_300, bytesTotal: 14_300, error: null });
+    expect(status.state).toMatchObject({
+      status: "ready",
+      bytesDone: 14_300,
+      bytesTotal: 14_300,
+      error: null,
+    });
     // Ready means the verified bytes are what can be read back.
     const chunk = await store.readChunk("model", "onnx/encoder.onnx", 0, 1000);
     expect(chunk.length).toBe(1000);
@@ -155,11 +186,16 @@ describe("caption model download", () => {
     await store.start();
     await store.settled();
     let status = await store.status();
-    expect(status.state).toMatchObject({ status: "failed", error: "VIDEO_EDITOR_CAPTION_CHECKSUM" });
+    expect(status.state).toMatchObject({
+      status: "failed",
+      error: "VIDEO_EDITOR_CAPTION_CHECKSUM",
+    });
     expect(status.state.bytesDone).toBe(5300); // the two verified files are kept
     const onnx = await readdir(path.join(root, "data", "captions", "test-model", "rev123", "onnx"));
     expect(onnx).toEqual(["encoder.onnx"]);
-    await expect(store.readChunk("model", "config.json", 0, 10)).rejects.toThrow("VIDEO_EDITOR_CAPTION_MODEL_MISSING");
+    await expect(store.readChunk("model", "config.json", 0, 10)).rejects.toThrow(
+      "VIDEO_EDITOR_CAPTION_MODEL_MISSING",
+    );
 
     net.corrupt.clear();
     net.calls.length = 0;
@@ -167,7 +203,9 @@ describe("caption model download", () => {
     await store.settled();
     status = await store.status();
     expect(status.state.status).toBe("ready");
-    expect(net.calls).toEqual(["https://models.example/owner/test-model/resolve/rev123/onnx/decoder.onnx"]);
+    expect(net.calls).toEqual([
+      "https://models.example/owner/test-model/resolve/rev123/onnx/decoder.onnx",
+    ]);
   });
 
   test("an HTTP error is a download failure with a code, not a hang", async () => {
@@ -175,7 +213,10 @@ describe("caption model download", () => {
     net.fail.add("config.json");
     await store.start();
     await store.settled();
-    expect((await store.status()).state).toMatchObject({ status: "failed", error: "VIDEO_EDITOR_CAPTION_DOWNLOAD" });
+    expect((await store.status()).state).toMatchObject({
+      status: "failed",
+      error: "VIDEO_EDITOR_CAPTION_DOWNLOAD",
+    });
   });
 
   test("cancel stops the download, leaves nothing half-written and the model missing (not failed)", async () => {
@@ -200,7 +241,9 @@ describe("caption model download", () => {
     await store.settled();
     const status = await store.delete();
     expect(status.state).toMatchObject({ status: "missing", bytesDone: 0 });
-    await expect(store.readChunk("model", "config.json", 0, 10)).rejects.toThrow("VIDEO_EDITOR_CAPTION_MODEL_MISSING");
+    await expect(store.readChunk("model", "config.json", 0, 10)).rejects.toThrow(
+      "VIDEO_EDITOR_CAPTION_MODEL_MISSING",
+    );
   });
 
   test("a model another run left half-finished is not reported ready", async () => {
@@ -219,8 +262,17 @@ describe("what can be read", () => {
     const { store } = await make();
     await store.start();
     await store.settled();
-    for (const name of ["../ready.json", "../../x", "config.json/../../ready.json", "unlisted.bin", "/etc/passwd", "ready.json"])
-      await expect(store.readChunk("model", name, 0, 10)).rejects.toThrow("VIDEO_EDITOR_CAPTION_ASSET");
+    for (const name of [
+      "../ready.json",
+      "../../x",
+      "config.json/../../ready.json",
+      "unlisted.bin",
+      "/etc/passwd",
+      "ready.json",
+    ])
+      await expect(store.readChunk("model", name, 0, 10)).rejects.toThrow(
+        "VIDEO_EDITOR_CAPTION_ASSET",
+      );
   });
 
   test("runtime files come from the package vendor folder and are checked against its provenance", async () => {
@@ -229,21 +281,38 @@ describe("what can be read", () => {
     expect(status).toMatchObject({ runtime: "ready", runtimeReason: null });
     const chunk = await store.readChunk("runtime", "ort-wasm-simd-threaded.wasm", 0, 100);
     expect(chunk.length).toBe(100);
-    await expect(store.readChunk("runtime", "PROVENANCE.json", 0, 10)).rejects.toThrow("VIDEO_EDITOR_CAPTION_ASSET");
-    await expect(store.readChunk("runtime", "../index.server.ts", 0, 10)).rejects.toThrow("VIDEO_EDITOR_CAPTION_ASSET");
+    await expect(store.readChunk("runtime", "PROVENANCE.json", 0, 10)).rejects.toThrow(
+      "VIDEO_EDITOR_CAPTION_ASSET",
+    );
+    await expect(store.readChunk("runtime", "../index.server.ts", 0, 10)).rejects.toThrow(
+      "VIDEO_EDITOR_CAPTION_ASSET",
+    );
 
     // A damaged runtime file is reported, not served.
     const damaged = await make({ plugin: true });
-    await writeFile(path.join(damaged.pluginDirectory!, "vendor", "transformers-lyre.js"), payload(99, 401));
+    await writeFile(
+      path.join(damaged.pluginDirectory!, "vendor", "transformers-lyre.js"),
+      payload(99, 401),
+    );
     const report = await damaged.store.status();
-    expect(report).toMatchObject({ runtime: "unavailable", runtimeReason: "VIDEO_EDITOR_CAPTION_RUNTIME_DAMAGED" });
-    await expect(damaged.store.readChunk("runtime", "transformers-lyre.js", 0, 10)).rejects.toThrow("VIDEO_EDITOR_CAPTION_RUNTIME_DAMAGED");
+    expect(report).toMatchObject({
+      runtime: "unavailable",
+      runtimeReason: "VIDEO_EDITOR_CAPTION_RUNTIME_DAMAGED",
+    });
+    await expect(damaged.store.readChunk("runtime", "transformers-lyre.js", 0, 10)).rejects.toThrow(
+      "VIDEO_EDITOR_CAPTION_RUNTIME_DAMAGED",
+    );
     expect(pluginDirectory).toBeDefined();
   });
 
   test("an older host that does not say where the package is cannot run captions, and says why", async () => {
     const { store } = await make();
-    expect(await store.status()).toMatchObject({ runtime: "unavailable", runtimeReason: "VIDEO_EDITOR_CAPTION_HOST_OLD" });
-    await expect(store.readChunk("runtime", "transformers-lyre.js", 0, 10)).rejects.toThrow("VIDEO_EDITOR_CAPTION_HOST_OLD");
+    expect(await store.status()).toMatchObject({
+      runtime: "unavailable",
+      runtimeReason: "VIDEO_EDITOR_CAPTION_HOST_OLD",
+    });
+    await expect(store.readChunk("runtime", "transformers-lyre.js", 0, 10)).rejects.toThrow(
+      "VIDEO_EDITOR_CAPTION_HOST_OLD",
+    );
   });
 });

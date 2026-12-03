@@ -126,7 +126,12 @@ export type ExportRange = z.infer<typeof exportRangeSchema>;
 
 /** Optional export fields shared by the start RPC and the stored job. */
 export const exportOptionFields = {
-  preset: z.string().min(1).max(40).regex(/^[a-z0-9-]+$/).optional(),
+  preset: z
+    .string()
+    .min(1)
+    .max(40)
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
   width: z.number().int().min(EXPORT_LIMITS.width[0]).max(EXPORT_LIMITS.width[1]).optional(),
   height: z.number().int().min(EXPORT_LIMITS.height[0]).max(EXPORT_LIMITS.height[1]).optional(),
   videoBitrate: z
@@ -200,18 +205,24 @@ export function resolveExportOptions(
     height = fitted.height;
   }
   if (
-    width < EXPORT_LIMITS.width[0] || width > EXPORT_LIMITS.width[1] ||
-    height < EXPORT_LIMITS.height[0] || height > EXPORT_LIMITS.height[1] ||
-    !Number.isInteger(width) || !Number.isInteger(height) ||
+    width < EXPORT_LIMITS.width[0] ||
+    width > EXPORT_LIMITS.width[1] ||
+    height < EXPORT_LIMITS.height[0] ||
+    height > EXPORT_LIMITS.height[1] ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
     width * height > EXPORT_LIMITS.maxPixels
-  ) throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
+  )
+    throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
   width = even(width);
   height = even(height);
   const fps = input.fps ?? preset?.fps ?? 30;
   if (!Number.isInteger(fps) || fps < EXPORT_LIMITS.fps[0] || fps > EXPORT_LIMITS.fps[1])
     throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
-  const videoBitrate = input.videoBitrate ?? (preset && preset.id !== "project" ? preset.videoBitrate : undefined);
-  const audioBitrate = input.audioBitrate ?? (preset && preset.id !== "project" ? preset.audioBitrate : undefined);
+  const videoBitrate =
+    input.videoBitrate ?? (preset && preset.id !== "project" ? preset.videoBitrate : undefined);
+  const audioBitrate =
+    input.audioBitrate ?? (preset && preset.id !== "project" ? preset.audioBitrate : undefined);
   for (const [value, range] of [
     [videoBitrate, EXPORT_LIMITS.videoBitrate],
     [audioBitrate, EXPORT_LIMITS.audioBitrate],
@@ -225,9 +236,13 @@ export function resolveExportOptions(
     const start = Math.round(input.range.in * 1000) / 1000;
     const end = Math.round(input.range.out * 1000) / 1000;
     if (
-      !Number.isFinite(start) || !Number.isFinite(end) || start < 0 ||
-      end - start < EXPORT_LIMITS.minRangeSeconds || end > project.duration + 0.001
-    ) throw new Error("VIDEO_EDITOR_EXPORT_RANGE");
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      start < 0 ||
+      end - start < EXPORT_LIMITS.minRangeSeconds ||
+      end > project.duration + 0.001
+    )
+      throw new Error("VIDEO_EDITOR_EXPORT_RANGE");
     range = { in: start, out: Math.min(end, project.duration) };
     duration = Math.round((range.out - range.in) * 1000) / 1000;
   }
@@ -236,7 +251,8 @@ export function resolveExportOptions(
     videoBitrate: videoBitrate ?? DEFAULT_VIDEO_BITRATE,
     audioBitrate: audioBitrate ?? DEFAULT_AUDIO_BITRATE,
   }).bytes;
-  if (estimated > VIDEO_EDITOR_MAX_EXPORT_BYTES * 0.9) throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
+  if (estimated > VIDEO_EDITOR_MAX_EXPORT_BYTES * 0.9)
+    throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
   return {
     ...(preset ? { preset: preset.id } : {}),
     width,

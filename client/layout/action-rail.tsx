@@ -7,7 +7,7 @@ import { editorTokens, useEditorTheme } from "../theme";
 import { IconButton } from "../ui";
 
 /**
- * The narrow global action rail (upstream's "Editor tools" rail): project and history
+ * The narrow global action rail (the "Editor tools" rail): project and history
  * panels, undo/redo and refresh as ghost icon buttons. The panels open beside the rail.
  */
 export function ActionRail({ api }: { api: EditorApi }) {

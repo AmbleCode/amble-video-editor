@@ -73,9 +73,7 @@ export interface EditorFeature {
 }
 
 /** Typed helper so `apply` receives the parsed operation shape. */
-export function defineFeatureOperation<
-  Schema extends z.ZodObject<{ type: z.ZodLiteral<string> }>,
->(
+export function defineFeatureOperation<Schema extends z.ZodObject<{ type: z.ZodLiteral<string> }>>(
   schema: Schema,
   apply: (
     document: EditorDocument,

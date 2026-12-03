@@ -6,15 +6,8 @@
 // height, letter spacing, outline, shadow, background box and the animation frame.
 
 import type { DomCanvasContext } from "../dom";
-import {
-  fontStack,
-  type ResolvedTextStyle,
-  type TextPosition,
-} from "../../shared/features/text";
-import {
-  NEUTRAL_TEXT_FRAME,
-  type TextAnimationFrame,
-} from "../../shared/features/text-animation";
+import { fontStack, type ResolvedTextStyle, type TextPosition } from "../../shared/features/text";
+import { NEUTRAL_TEXT_FRAME, type TextAnimationFrame } from "../../shared/features/text-animation";
 import { hexToRgba, roundedRectPath, type Box } from "./overlay-geometry";
 
 export interface TextLine {
@@ -57,7 +50,10 @@ export function wrapLines(
     const words: Array<{ start: number; end: number }> = [];
     const pattern = /\S+/g;
     for (let match = pattern.exec(paragraph); match; match = pattern.exec(paragraph)) {
-      words.push({ start: paragraphStart + match.index, end: paragraphStart + match.index + match[0].length });
+      words.push({
+        start: paragraphStart + match.index,
+        end: paragraphStart + match.index + match[0].length,
+      });
     }
     let current: { start: number; end: number } | null = null;
     const push = (range: { start: number; end: number }) => {
@@ -86,11 +82,21 @@ export function wrapLines(
       for (let at = line.start + 1; at <= line.end; at += 1) {
         if (measure(text.slice(from, at)) > maxWidth && at - 1 > from) {
           const cut = at - 1;
-          pieces.push({ start: from, end: cut, text: text.slice(from, cut), width: measure(text.slice(from, cut)) });
+          pieces.push({
+            start: from,
+            end: cut,
+            text: text.slice(from, cut),
+            width: measure(text.slice(from, cut)),
+          });
           from = cut;
         }
       }
-      pieces.push({ start: from, end: line.end, text: text.slice(from, line.end), width: measure(text.slice(from, line.end)) });
+      pieces.push({
+        start: from,
+        end: line.end,
+        text: text.slice(from, line.end),
+        width: measure(text.slice(from, line.end)),
+      });
       lines.splice(index, 1, ...pieces);
       index += pieces.length - 1;
     }
@@ -159,18 +165,23 @@ export interface TextBlockResult {
 const SAFE_HEIGHT = 0.76;
 
 /** Lays out and paints one block. Returns its box, or null when nothing was drawn. */
-export function renderTextBlock(ctx: DomCanvasContext, spec: TextBlockSpec): TextBlockResult | null {
+export function renderTextBlock(
+  ctx: DomCanvasContext,
+  spec: TextBlockSpec,
+): TextBlockResult | null {
   const { style, canvasWidth: width, canvasHeight: height } = spec;
   const display = style.uppercase ? spec.text.toUpperCase() : spec.text;
   if (display.trim().length === 0) return null;
   const frame = spec.frame ?? NEUTRAL_TEXT_FRAME;
   let fontPx = Math.max(8, spec.fontSize * spec.scale);
   const maxLine = width * style.maxWidth;
-  const paddingFor = (px: number) => (style.boxPadding > 0 ? Math.max(8, px * style.boxPadding) : 0);
+  const paddingFor = (px: number) =>
+    style.boxPadding > 0 ? Math.max(8, px * style.boxPadding) : 0;
   let layout = layoutText(ctx, display, style, fontPx, maxLine, frame.spacing);
   if (style.autoFit) {
     for (let attempt = 0; attempt < 14; attempt += 1) {
-      if (layout.contentHeight + paddingFor(fontPx) * 2 <= height * SAFE_HEIGHT || fontPx <= 8) break;
+      if (layout.contentHeight + paddingFor(fontPx) * 2 <= height * SAFE_HEIGHT || fontPx <= 8)
+        break;
       fontPx = Math.max(8, fontPx * 0.9);
       layout = layoutText(ctx, display, style, fontPx, maxLine, frame.spacing);
     }
@@ -206,7 +217,12 @@ export function renderTextBlock(ctx: DomCanvasContext, spec: TextBlockSpec): Tex
   const cx = x + boxWidth / 2;
   const cy = y + boxHeight / 2;
   const animated =
-    frame.dx !== 0 || frame.dy !== 0 || frame.scaleX !== 1 || frame.scaleY !== 1 || frame.rotate !== 0 || frame.skew !== 0;
+    frame.dx !== 0 ||
+    frame.dy !== 0 ||
+    frame.scaleX !== 1 ||
+    frame.scaleY !== 1 ||
+    frame.rotate !== 0 ||
+    frame.skew !== 0;
   if (animated) {
     ctx.translate(cx + frame.dx * fontPx, cy + frame.dy * fontPx);
     if (frame.rotate !== 0) ctx.rotate((frame.rotate * Math.PI) / 180);
@@ -239,7 +255,8 @@ export function renderTextBlock(ctx: DomCanvasContext, spec: TextBlockSpec): Tex
   const lineOffset = (layout.lineHeightPx - fontPx * 1.2) / 2;
   const contentX = x + padding;
   layout.lines.forEach((line, index) => {
-    const visibleEnd = frame.visibleChars === null ? line.end : Math.min(line.end, frame.visibleChars);
+    const visibleEnd =
+      frame.visibleChars === null ? line.end : Math.min(line.end, frame.visibleChars);
     if (visibleEnd <= line.start) return;
     const text = display.slice(line.start, visibleEnd);
     const lineX =

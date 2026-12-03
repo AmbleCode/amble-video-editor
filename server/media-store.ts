@@ -22,7 +22,7 @@ interface PendingUpload {
 
 const SAFE_NAME = /^[A-Za-z0-9._ -]{1,140}$/;
 const RESERVED_DEVICE = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
-const KEY =/^(assets|exports)\/[A-Za-z0-9_-]{1,80}\/[A-Za-z0-9._ -]{1,140}$/;
+const KEY = /^(assets|exports)\/[A-Za-z0-9_-]{1,80}\/[A-Za-z0-9._ -]{1,140}$/;
 
 export class MediaStore {
   readonly root: string;
@@ -151,11 +151,7 @@ export class MediaStore {
     return { ...result, key };
   }
 
-  async append(input: {
-    scopeKey: string;
-    uploadId: string;
-    data: string;
-  }): Promise<number> {
+  async append(input: { scopeKey: string; uploadId: string; data: string }): Promise<number> {
     this.sweep();
     const upload = this.pending.get(input.uploadId);
     if (!upload || upload.scopeKey !== input.scopeKey)
@@ -230,9 +226,7 @@ export class MediaStore {
       if (offset > details.size) throw new Error("VIDEO_EDITOR_MEDIA_RANGE");
       const clamped = Math.min(length, details.size - offset);
       const buffer = Buffer.alloc(clamped);
-      const result = clamped === 0
-        ? { bytesRead: 0 }
-        : await file.read(buffer, 0, clamped, offset);
+      const result = clamped === 0 ? { bytesRead: 0 } : await file.read(buffer, 0, clamped, offset);
       return {
         data: buffer.subarray(0, result.bytesRead).toString("base64"),
         offset,

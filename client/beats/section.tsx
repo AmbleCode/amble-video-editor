@@ -10,7 +10,13 @@ import { silenceBlocker } from "../silence/analyze";
 import type { EditorApi } from "../state";
 import { useEditorTheme, useStyles } from "../theme";
 import { Action } from "../ui";
-import { BEAT_DEFAULTS, BEAT_RANGES, beatOperations, detectClipBeats, type BeatSettings } from "./detect";
+import {
+  BEAT_DEFAULTS,
+  BEAT_RANGES,
+  beatOperations,
+  detectClipBeats,
+  type BeatSettings,
+} from "./detect";
 
 const BEAT_ANALYSIS_RATE = 16_000;
 
@@ -18,7 +24,15 @@ const clipKeyOf = (clip: MediaClip) =>
   `${clip.id}|${clip.start}|${clip.duration}|${clip.inPoint}|${clip.speed ?? 1}|${clip.assetId}`;
 
 /** Beat finder for the selected media clip: scan, then drop a marker on each beat found. */
-export function BeatsSection({ api, clip, busy: editBusy }: { api: EditorApi; clip: MediaClip; busy: boolean }) {
+export function BeatsSection({
+  api,
+  clip,
+  busy: editBusy,
+}: {
+  api: EditorApi;
+  clip: MediaClip;
+  busy: boolean;
+}) {
   const theme = useEditorTheme();
   const styles = useStyles(theme);
   const [settings, setSettings] = useState<BeatSettings>({ ...BEAT_DEFAULTS });
@@ -50,9 +64,15 @@ export function BeatsSection({ api, clip, busy: editBusy }: { api: EditorApi; cl
       const url = await source.resolve(asset);
       const buffer = await decodeUrl(source.browser, url, BEAT_ANALYSIS_RATE);
       if (run.current !== mine) return;
-      const channels = Array.from({ length: buffer.numberOfChannels }, (_, channel) => buffer.getChannelData(channel));
-      if (channels.length === 0 || buffer.length === 0) throw new Error("VIDEO_EDITOR_SILENCE_NO_AUDIO");
-      setFound({ clipKey: clipKeyOf(clip), times: detectClipBeats(channels, buffer.sampleRate, clip, settings, room) });
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, channel) =>
+        buffer.getChannelData(channel),
+      );
+      if (channels.length === 0 || buffer.length === 0)
+        throw new Error("VIDEO_EDITOR_SILENCE_NO_AUDIO");
+      setFound({
+        clipKey: clipKeyOf(clip),
+        times: detectClipBeats(channels, buffer.sampleRate, clip, settings, room),
+      });
     } catch (failure) {
       if (run.current !== mine) return;
       setFound(null);
@@ -97,14 +117,22 @@ export function BeatsSection({ api, clip, busy: editBusy }: { api: EditorApi; cl
           />
           <View style={styles.row}>
             <Text style={[styles.muted, { flex: 1 }]}>Finds loud hits, not a musical tempo.</Text>
-            <Action label={scanning ? "Scanning..." : "Find beats"} disabled={busy || room <= 0} onPress={() => void scan()} />
+            <Action
+              label={scanning ? "Scanning..." : "Find beats"}
+              disabled={busy || room <= 0}
+              onPress={() => void scan()}
+            />
           </View>
-          {room <= 0 ? <Text style={styles.danger}>{friendlyError("VIDEO_EDITOR_MARKER_LIMIT")}</Text> : null}
+          {room <= 0 ? (
+            <Text style={styles.danger}>{friendlyError("VIDEO_EDITOR_MARKER_LIMIT")}</Text>
+          ) : null}
           {error ? <Text style={styles.danger}>{friendlyError(error)}</Text> : null}
           {stale ? <Text style={styles.muted}>The clip changed. Find beats again.</Text> : null}
           {found && !stale ? (
             found.times.length === 0 ? (
-              <Text style={styles.muted}>No beats found at these settings. Raise the sensitivity.</Text>
+              <Text style={styles.muted}>
+                No beats found at these settings. Raise the sensitivity.
+              </Text>
             ) : (
               <Action
                 primary

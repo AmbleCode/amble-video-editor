@@ -9,8 +9,9 @@ import { requestFromJob } from "./types";
 
 /** One line describing what a job renders: preset or size, format, range. */
 export function describeJob(job: ExportJobView): string {
-  const preset = job.preset ? exportPresetById(job.preset)?.label ?? job.preset : null;
-  const size = job.width !== undefined && job.height !== undefined ? `${job.width}x${job.height}` : null;
+  const preset = job.preset ? (exportPresetById(job.preset)?.label ?? job.preset) : null;
+  const size =
+    job.width !== undefined && job.height !== undefined ? `${job.width}x${job.height}` : null;
   const parts = [
     preset ?? "Project size",
     size,

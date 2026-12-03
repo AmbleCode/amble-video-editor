@@ -128,7 +128,16 @@ export function usePreview(input: {
       browser.cancelAnimationFrame(frame);
       engineRef.current?.pause();
     };
-  }, [browser, document?.revision, duration, engineReady, playing, renderAt, setPlayhead, setPlaying]);
+  }, [
+    browser,
+    document?.revision,
+    duration,
+    engineReady,
+    playing,
+    renderAt,
+    setPlayhead,
+    setPlaying,
+  ]);
 
   return { hostRef, engineReady, duration };
 }

@@ -54,9 +54,21 @@ export function fixtureDocument(): EditorDocument {
       },
     ],
   };
-  document = edit(document, { type: "add_clip", trackId: "V1", assetId: "v", start: 0, duration: 10 }, ["c1"]);
-  document = edit(document, { type: "add_clip", trackId: "V1", assetId: "v", start: 12, inPoint: 4, duration: 6 }, ["c2"]);
-  document = edit(document, { type: "add_clip", trackId: "A1", assetId: "a", start: 0, duration: 8 }, ["a1"]);
+  document = edit(
+    document,
+    { type: "add_clip", trackId: "V1", assetId: "v", start: 0, duration: 10 },
+    ["c1"],
+  );
+  document = edit(
+    document,
+    { type: "add_clip", trackId: "V1", assetId: "v", start: 12, inPoint: 4, duration: 6 },
+    ["c2"],
+  );
+  document = edit(
+    document,
+    { type: "add_clip", trackId: "A1", assetId: "a", start: 0, duration: 8 },
+    ["a1"],
+  );
   document = edit(document, { type: "add_title", text: "Hello", start: 2, duration: 3 }, ["t1"]);
   return document;
 }
@@ -70,7 +82,12 @@ export interface FakeApi {
 /** An `EditorApi` that records what the commands ask for. */
 export function fakeApi(
   document: EditorDocument,
-  options: { selected?: string | null; duration?: number; busy?: string | null; playhead?: number } = {},
+  options: {
+    selected?: string | null;
+    duration?: number;
+    busy?: string | null;
+    playhead?: number;
+  } = {},
 ): FakeApi {
   const store = createEditorStore({
     selectedClipId: options.selected ?? null,
@@ -92,7 +109,8 @@ export function fakeApi(
     undo: () => calls.push("undo"),
     redo: () => calls.push("redo"),
     select: (clipId: string | null) => store.set({ selectedClipId: clipId }),
-    seek: (time: number) => store.set({ playing: false, playhead: Math.max(0, Math.min(duration, time)) }),
+    seek: (time: number) =>
+      store.set({ playing: false, playhead: Math.max(0, Math.min(duration, time)) }),
     togglePlay: () => {
       calls.push("togglePlay");
       store.set({ playing: !store.get().playing });

@@ -17,7 +17,10 @@ interface Call {
 
 function fakeContext(): { ctx: DomCanvasContext; calls: Call[] } {
   const calls: Call[] = [];
-  const props: Record<string, unknown> = { globalAlpha: 1, globalCompositeOperation: "source-over" };
+  const props: Record<string, unknown> = {
+    globalAlpha: 1,
+    globalCompositeOperation: "source-over",
+  };
   const ctx = new Proxy(
     {},
     {
@@ -169,7 +172,14 @@ describe("keyframes stage", () => {
   });
 
   it("holds the last value past the clip end (transition tails)", async () => {
-    const clip = mediaClip({ keyframes: { opacity: [{ t: 0, value: 0.2, easing: "linear" }, { t: 1, value: 0.8, easing: "linear" }] } });
+    const clip = mediaClip({
+      keyframes: {
+        opacity: [
+          { t: 0, value: 0.2, easing: "linear" },
+          { t: 1, value: 0.8, easing: "linear" },
+        ],
+      },
+    });
     const { input } = build({ clip, frameTime: 9 });
     await keyframesStage.run(input);
     expect(input.state.alpha).toBe(0.8);
@@ -192,7 +202,11 @@ describe("speed stage", () => {
   });
 
   it("does not seek during forward playback", async () => {
-    const { input, seeks } = build({ clip: mediaClip({ speed: 0.5 }), frameTime: 4, playing: true });
+    const { input, seeks } = build({
+      clip: mediaClip({ speed: 0.5 }),
+      frameTime: 4,
+      playing: true,
+    });
     await speedStage.run(input);
     expect(input.state.sourceTime).toBe(2); // 1 + 2 * 0.5
     expect(seeks).toEqual([]);
@@ -207,7 +221,10 @@ describe("speed stage", () => {
     const later = build({ clip, frameTime: 3.5, playing: true });
     await speedStage.run(later.input);
     expect(later.input.state.sourceTime).toBe(4.5);
-    const sped = build({ clip: mediaClip({ reverse: true, speed: 2, duration: 3, inPoint: 1 }), frameTime: 3 });
+    const sped = build({
+      clip: mediaClip({ reverse: true, speed: 2, duration: 3, inPoint: 1 }),
+      frameTime: 3,
+    });
     await speedStage.run(sped.input);
     expect(sped.input.state.sourceTime).toBe(5); // 1 + 6 - 1 * 2
   });
@@ -224,7 +241,11 @@ describe("speed stage", () => {
     failing.input.seek = async () => false;
     await speedStage.run(failing.input);
     expect(failing.input.state.skip).toBe(true);
-    const image = build({ clip: mediaClip({ speed: 2 }), frameTime: 3, asset: asset("image", null) });
+    const image = build({
+      clip: mediaClip({ speed: 2 }),
+      frameTime: 3,
+      asset: asset("image", null),
+    });
     await speedStage.run(image.input);
     expect(image.seeks).toEqual([]);
     expect(image.input.state.sourceTime).toBe(3);
@@ -232,7 +253,8 @@ describe("speed stage", () => {
 });
 
 describe("transition stage", () => {
-  const spec = (type: string, duration = 1, easing = "linear") => ({ type, duration, easing }) as TransitionSpec;
+  const spec = (type: string, duration = 1, easing = "linear") =>
+    ({ type, duration, easing }) as TransitionSpec;
 
   it("crossfade multiplies alpha by progress inside the window and is idle outside", async () => {
     const clip = mediaClip({ transition: { in: spec("fade") } });
@@ -262,7 +284,16 @@ describe("transition stage", () => {
   it("slides move the placed rectangle and its anchor", async () => {
     const clip = mediaClip({ transition: { in: spec("slide-left") } });
     const { input } = build({ clip, frameTime: 2.5 });
-    const before = { ...createFrameState({ clip, frameTime: 2.5, canvasWidth: 1280, canvasHeight: 720, sourceWidth: 640, sourceHeight: 480 }).dest };
+    const before = {
+      ...createFrameState({
+        clip,
+        frameTime: 2.5,
+        canvasWidth: 1280,
+        canvasHeight: 720,
+        sourceWidth: 640,
+        sourceHeight: 480,
+      }).dest,
+    };
     await CLIP_STAGES[2]!.run(input); // transform stage places the clip
     const placed = { ...input.state.dest };
     await transitionStage.run(input);
@@ -293,7 +324,9 @@ describe("transition stage", () => {
       input.state.effects[0]!.apply(scratch.ctx, 200, 100);
       const ops = scratch.calls.map((call) => call.name);
       expect(ops).toContain(type === "iris" ? "arc" : "fillRect");
-      const masked = scratch.calls.find((call) => call.name === (type === "iris" ? "fill" : "fillRect"));
+      const masked = scratch.calls.find(
+        (call) => call.name === (type === "iris" ? "fill" : "fillRect"),
+      );
       expect(masked!.composite).toBe("destination-in");
       if (type === "wipe-right") expect(masked!.args).toEqual([0, 0, 100, 100]); // visible 0..0.5
     }
@@ -305,7 +338,9 @@ describe("transition stage", () => {
       const { input, scratch } = build({ clip, frameTime });
       await transitionStage.run(input);
       input.state.effects[0]!.apply(scratch.ctx, 320, 180);
-      return scratch.calls.filter((call) => call.name === "fillRect" && call.composite === "destination-out").length;
+      return scratch.calls.filter(
+        (call) => call.name === "fillRect" && call.composite === "destination-out",
+      ).length;
     };
     const early = await holes(2.2);
     const late = await holes(2.8);
@@ -344,7 +379,13 @@ describe("transition stage", () => {
 
   it("an incoming dip hides the clip for the first half when a clip precedes it", async () => {
     const outgoing = mediaClip({ id: "c0", start: 0, duration: 2, inPoint: 0 });
-    const incoming = mediaClip({ id: "c1", start: 2, duration: 4, inPoint: 5, transition: { in: spec("dip-black", 1) } });
+    const incoming = mediaClip({
+      id: "c1",
+      start: 2,
+      duration: 4,
+      inPoint: 5,
+      transition: { in: spec("dip-black", 1) },
+    });
     const document = documentWith([outgoing, incoming]);
     const early = build({ clip: incoming, frameTime: 2.25, document });
     await transitionStage.run(early.input);
@@ -357,8 +398,22 @@ describe("transition stage", () => {
 
   it("titles only take the opacity part of a transition", async () => {
     const title = {
-      id: "t1", kind: "title", trackId: "T1", start: 0, duration: 4, inPoint: 0, opacity: 1, volume: 0, muted: true,
-      title: { text: "Hi", fontSize: 40, color: "#ffffff", background: "#000000", position: "bottom" },
+      id: "t1",
+      kind: "title",
+      trackId: "T1",
+      start: 0,
+      duration: 4,
+      inPoint: 0,
+      opacity: 1,
+      volume: 0,
+      muted: true,
+      title: {
+        text: "Hi",
+        fontSize: 40,
+        color: "#ffffff",
+        background: "#000000",
+        position: "bottom",
+      },
       transition: { in: spec("wipe-left", 1) },
     } as unknown as VideoClip;
     const { input } = build({ clip: title, frameTime: 0.5, asset: null });
@@ -374,7 +429,12 @@ describe("the whole stage list with animation", () => {
       speed: 2,
       duration: 2.5,
       opacity: 1,
-      keyframes: { opacity: [{ t: 0, value: 0, easing: "linear" }, { t: 2, value: 1, easing: "linear" }] },
+      keyframes: {
+        opacity: [
+          { t: 0, value: 0, easing: "linear" },
+          { t: 2, value: 1, easing: "linear" },
+        ],
+      },
     });
     const { input, calls, seeks } = build({ clip, frameTime: 3 }); // clipTime 1
     await runClipStages(CLIP_STAGES, input);
@@ -384,11 +444,15 @@ describe("the whole stage list with animation", () => {
   });
 
   it("runs the mask effect through the draw stage's scratch path", async () => {
-    const clip = mediaClip({ transition: { in: { type: "wipe-left", duration: 1, easing: "linear" } } });
+    const clip = mediaClip({
+      transition: { in: { type: "wipe-left", duration: 1, easing: "linear" } },
+    });
     const { input, calls, scratch } = build({ clip, frameTime: 2.5 });
     await runClipStages(CLIP_STAGES, input);
     expect(scratch.calls.some((call) => call.name === "drawImage")).toBe(true);
-    expect(scratch.calls.some((call) => call.name === "fillRect" && call.composite === "destination-in")).toBe(true);
+    expect(
+      scratch.calls.some((call) => call.name === "fillRect" && call.composite === "destination-in"),
+    ).toBe(true);
     expect(calls.filter((call) => call.name === "drawImage")).toHaveLength(1);
   });
 });

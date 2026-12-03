@@ -169,12 +169,18 @@ export function DomCanvasView({
   const [canvas, setCanvas] = useState<DomCanvas | null>(null);
   const pointerRef = useRef(onPointerDown);
   pointerRef.current = onPointerDown;
-  const hostRef = useCallback((node: unknown) => setHost(node as { appendChild(child: unknown): void } | null), []);
+  const hostRef = useCallback(
+    (node: unknown) => setHost(node as { appendChild(child: unknown): void } | null),
+    [],
+  );
   useEffect(() => {
     const browser = browserWindow();
     if (!browser || !host) return;
     const created = browser.document.createElement("canvas");
-    const ratio = Math.max(1, Math.min(2, (browser as unknown as { devicePixelRatio?: number }).devicePixelRatio ?? 1));
+    const ratio = Math.max(
+      1,
+      Math.min(2, (browser as unknown as { devicePixelRatio?: number }).devicePixelRatio ?? 1),
+    );
     created.width = Math.round(width * ratio);
     created.height = Math.round(height * ratio);
     created.style.width = `${width}px`;
@@ -186,7 +192,10 @@ export function DomCanvasView({
       const pointer = readPointer(event);
       const rect = elementRect(created);
       if (!pointer || !rect || !pointerRef.current) return;
-      pointerRef.current({ x: pointer.clientX - rect.left, y: pointer.clientY - rect.top }, pointer);
+      pointerRef.current(
+        { x: pointer.clientX - rect.left, y: pointer.clientY - rect.top },
+        pointer,
+      );
     });
     setCanvas(created);
     return () => {
@@ -205,5 +214,11 @@ export function DomCanvasView({
     draw(ctx, width, height);
     ctx.restore();
   }, [canvas, draw, width, height]);
-  return <View ref={hostRef as never} accessibilityLabel={label} style={{ width, height, overflow: "hidden", borderRadius: 6 }} />;
+  return (
+    <View
+      ref={hostRef as never}
+      accessibilityLabel={label}
+      style={{ width, height, overflow: "hidden", borderRadius: 6 }}
+    />
+  );
 }

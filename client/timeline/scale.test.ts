@@ -108,7 +108,13 @@ describe("ruler ticks", () => {
   });
 
   test("only ticks in the visible window are built, majors carry labels", () => {
-    const { plan, ticks } = buildRulerTicks({ pps: 20, fps: 30, fromTime: 20, toTime: 40, limit: 600 });
+    const { plan, ticks } = buildRulerTicks({
+      pps: 20,
+      fps: 30,
+      fromTime: 20,
+      toTime: 40,
+      limit: 600,
+    });
     expect(plan.step).toBe(5);
     expect(ticks[0]!.time).toBeGreaterThanOrEqual(19);
     expect(ticks.at(-1)!.time).toBeLessThanOrEqual(40);
@@ -120,7 +126,13 @@ describe("ruler ticks", () => {
   });
 
   test("a whole hour zoomed all the way out stays small", () => {
-    const { ticks } = buildRulerTicks({ pps: 0.2, fps: 30, fromTime: 0, toTime: 3600, limit: 3600 });
+    const { ticks } = buildRulerTicks({
+      pps: 0.2,
+      fps: 30,
+      fromTime: 0,
+      toTime: 3600,
+      limit: 3600,
+    });
     expect(ticks.length).toBeLessThan(200);
   });
 

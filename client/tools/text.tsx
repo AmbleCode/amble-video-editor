@@ -38,7 +38,15 @@ export function AddTitleBox({ api }: { api: EditorApi }) {
 /** Tile background is fixed dark so every preset (mostly light text) previews legibly in both themes. */
 const TILE_BACKGROUND = "#171a21";
 
-function PresetTile({ preset, onAdd, disabled }: { preset: TitlePreset; onAdd(): void; disabled: boolean }) {
+function PresetTile({
+  preset,
+  onAdd,
+  disabled,
+}: {
+  preset: TitlePreset;
+  onAdd(): void;
+  disabled: boolean;
+}) {
   const theme = useEditorTheme();
   const s = preset.style;
   const boxed = (s.boxOpacity ?? 0.72) > 0;
@@ -86,7 +94,9 @@ function PresetTile({ preset, onAdd, disabled }: { preset: TitlePreset; onAdd():
           {text}
         </Text>
       </View>
-      <Text style={{ position: "absolute", bottom: 2, fontSize: 9, color: "#9aa3b2" }}>{preset.label}</Text>
+      <Text style={{ position: "absolute", bottom: 2, fontSize: 9, color: "#9aa3b2" }}>
+        {preset.label}
+      </Text>
     </Pressable>
   );
 }
@@ -100,11 +110,16 @@ export function TextTool({ api }: ToolPanelProps) {
   return (
     <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
       <AddTitleBox api={api} />
-      <Text style={{ color: theme.colors.foreground, fontSize: 12, fontWeight: "600" }}>Title templates</Text>
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>
-        {typed ? "Uses the text above." : "Type text above to use your own words."} Adds 3 seconds at the playhead.
+      <Text style={{ color: theme.colors.foreground, fontSize: 12, fontWeight: "600" }}>
+        Title templates
       </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "space-between" }}>
+      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>
+        {typed ? "Uses the text above." : "Type text above to use your own words."} Adds 3 seconds
+        at the playhead.
+      </Text>
+      <View
+        style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "space-between" }}
+      >
         {TITLE_PRESETS.map((preset) => (
           <PresetTile
             key={preset.id}

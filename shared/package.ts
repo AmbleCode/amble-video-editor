@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { editorDocumentSchema, validateEditorDocument, type EditorDocument, type VideoAsset } from "./editor";
+import {
+  editorDocumentSchema,
+  validateEditorDocument,
+  type EditorDocument,
+  type VideoAsset,
+} from "./editor";
 import { identifier } from "./features/common";
 import { migrateDocument } from "./migrations";
 import {
@@ -31,7 +36,11 @@ const packageMediaSchema = z
   .strictObject({
     assetId: identifier,
     entry: z.string().min(1).max(240).nullable(),
-    bytes: z.number().int().min(0).max(512 * 1024 * 1024),
+    bytes: z
+      .number()
+      .int()
+      .min(0)
+      .max(512 * 1024 * 1024),
     crc32: z.number().int().min(0).max(0xffffffff),
   })
   .strict();
@@ -96,7 +105,12 @@ export function buildProjectPackage(input: {
       `media/${item.asset.id}/${packageFileName(item.asset.name)}`,
       item.parts,
     );
-    index.push({ assetId: item.asset.id, entry: entry.name, bytes: entry.size, crc32: entry.crc32 });
+    index.push({
+      assetId: item.asset.id,
+      entry: entry.name,
+      bytes: entry.size,
+      crc32: entry.crc32,
+    });
   }
   const json = new TextEncoder().encode(
     `${JSON.stringify(
@@ -171,8 +185,10 @@ export async function parseProjectPackage(source: ZipSource): Promise<ParsedPack
     }
     const match = MEDIA_ENTRY.exec(record.entry);
     const entry = byName.get(record.entry);
-    if (!match || match[1] !== asset.id || !entry || used.has(record.entry)) throw new Error(ZIP_ERROR_INVALID);
-    if (entry.size !== record.bytes || entry.crc32 !== record.crc32) throw new Error(ZIP_ERROR_INVALID);
+    if (!match || match[1] !== asset.id || !entry || used.has(record.entry))
+      throw new Error(ZIP_ERROR_INVALID);
+    if (entry.size !== record.bytes || entry.crc32 !== record.crc32)
+      throw new Error(ZIP_ERROR_INVALID);
     used.add(record.entry);
     totalMediaBytes += entry.size;
     media.push({ asset, entry, record });

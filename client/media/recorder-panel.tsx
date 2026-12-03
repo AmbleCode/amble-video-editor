@@ -5,7 +5,13 @@ import { errorCode, friendlyError, seconds } from "../format";
 import type { EditorApi } from "../state";
 import { useEditorTheme, useStyles } from "../theme";
 import { Action } from "../ui";
-import { RECORD_LABEL, probeRecording, startRecording, type ActiveRecording, type RecordSource } from "./recorder";
+import {
+  RECORD_LABEL,
+  probeRecording,
+  startRecording,
+  type ActiveRecording,
+  type RecordSource,
+} from "./recorder";
 
 type Phase =
   | { kind: "idle" }
@@ -91,22 +97,35 @@ export function RecorderPanel({ api }: { api: EditorApi }) {
   if (available.length === 0) return null;
   const recording = phase.kind === "recording";
   return (
-    <View
-      style={recording ? styles.section : { gap: 4 }}
-      accessibilityLabel="Recorder"
-    >
-      {recording ? <Text style={styles.text}>Record</Text> : <Text style={styles.label}>Record</Text>}
+    <View style={recording ? styles.section : { gap: 4 }} accessibilityLabel="Recorder">
+      {recording ? (
+        <Text style={styles.text}>Record</Text>
+      ) : (
+        <Text style={styles.label}>Record</Text>
+      )}
       {phase.kind === "recording" ? (
         <View style={{ gap: 6 }}>
           <View style={styles.row}>
-            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: theme.colors.statusDanger }} />
+            <View
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: 5,
+                backgroundColor: theme.colors.statusDanger,
+              }}
+            />
             <Text style={styles.text} accessibilityLabel="Recording time">
               {RECORD_LABEL[phase.source]} {seconds(tick.elapsed)}
             </Text>
           </View>
           <View
             accessibilityLabel="Input level"
-            style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.surface2, overflow: "hidden" }}
+            style={{
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: theme.colors.surface2,
+              overflow: "hidden",
+            }}
           >
             <View
               style={{
@@ -145,4 +164,3 @@ export function RecorderPanel({ api }: { api: EditorApi }) {
     </View>
   );
 }
-

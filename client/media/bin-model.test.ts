@@ -36,8 +36,12 @@ const ASSETS = [
 
 describe("media bin model", () => {
   test("filters by kind and name, case-insensitively", () => {
-    expect(visibleAssets(ASSETS, { query: "BEACH", kind: "all", sort: "oldest" }).map((a) => a.id)).toEqual(["a", "b"]);
-    expect(visibleAssets(ASSETS, { query: "", kind: "audio", sort: "oldest" }).map((a) => a.id)).toEqual(["c"]);
+    expect(
+      visibleAssets(ASSETS, { query: "BEACH", kind: "all", sort: "oldest" }).map((a) => a.id),
+    ).toEqual(["a", "b"]);
+    expect(
+      visibleAssets(ASSETS, { query: "", kind: "audio", sort: "oldest" }).map((a) => a.id),
+    ).toEqual(["c"]);
     expect(visibleAssets(ASSETS, { query: "zzz", kind: "all", sort: "oldest" })).toEqual([]);
   });
 
@@ -65,7 +69,9 @@ describe("drag payload", () => {
     expect(parseDragPayload(text)).toMatchObject({ assetId: "a", kind: "video", duration: 30 });
     expect(parseDragPayload("nope")).toBeNull();
     expect(
-      parseDragPayload(JSON.stringify({ v: 1, assetId: "../x", kind: "video", name: "n", duration: 1 })),
+      parseDragPayload(
+        JSON.stringify({ v: 1, assetId: "../x", kind: "video", name: "n", duration: 1 }),
+      ),
     ).toBeNull();
     expect(parseDragPayload(null)).toBeNull();
   });
@@ -143,7 +149,9 @@ describe("probeAssetDuration", () => {
   test("returns null, never a fabricated length, when the file cannot be probed", async () => {
     expect(await probeAssetDuration(fakeBrowser(2, true), urls, unknown)).toBeNull();
     expect(await probeAssetDuration(fakeBrowser(Number.NaN), urls, unknown)).toBeNull();
-    expect(await probeAssetDuration(fakeBrowser(2), urls, asset("i", "a.png", "image", 5, null))).toBeNull();
+    expect(
+      await probeAssetDuration(fakeBrowser(2), urls, asset("i", "a.png", "image", 5, null)),
+    ).toBeNull();
   });
 
   test("keeps a recorded length without probing", async () => {
@@ -164,7 +172,9 @@ describe("recording probes", () => {
     expect(probeRecording(phone)).toEqual({ screen: false, camera: true, voice: true });
     const full = {
       MediaRecorder: class {},
-      navigator: { mediaDevices: { getUserMedia: async () => ({}), getDisplayMedia: async () => ({}) } },
+      navigator: {
+        mediaDevices: { getUserMedia: async () => ({}), getDisplayMedia: async () => ({}) },
+      },
     } as never;
     expect(probeRecording(full).screen).toBe(true);
     const noRecorder = { navigator: { mediaDevices: { getUserMedia: async () => ({}) } } } as never;
@@ -175,12 +185,16 @@ describe("recording probes", () => {
     expect(recordErrorCode({ name: "NotAllowedError" })).toBe("VIDEO_EDITOR_RECORD_DENIED");
     expect(recordErrorCode({ name: "NotFoundError" })).toBe("VIDEO_EDITOR_RECORD_UNAVAILABLE");
     expect(recordErrorCode(new Error("boom"))).toBe("VIDEO_EDITOR_RECORD_FAILED");
-    expect(recordErrorCode(new Error("VIDEO_EDITOR_RECORD_EMPTY"))).toBe("VIDEO_EDITOR_RECORD_EMPTY");
+    expect(recordErrorCode(new Error("VIDEO_EDITOR_RECORD_EMPTY"))).toBe(
+      "VIDEO_EDITOR_RECORD_EMPTY",
+    );
   });
 
   test("names recordings portably", () => {
     const at = new Date(2026, 10, 2, 9, 5, 7);
-    expect(recordingName("screen", "video/webm;codecs=vp9", at)).toBe("Screen recording 2026-11-02 09-05-07.webm");
+    expect(recordingName("screen", "video/webm;codecs=vp9", at)).toBe(
+      "Screen recording 2026-11-02 09-05-07.webm",
+    );
     expect(recordingName("voice", "audio/mp4", at)).toBe("Voice-over 2026-11-02 09-05-07.m4a");
   });
 });

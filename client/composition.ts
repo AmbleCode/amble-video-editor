@@ -5,7 +5,12 @@ import {
   type VideoClip,
 } from "../shared/editor";
 import { isTrackAudible, isTrackVisible } from "../shared/features/track-utils";
-import { clampSourceTime, clipPlaybackRate, clipSourceTime, isReversed } from "../shared/features/speed";
+import {
+  clampSourceTime,
+  clipPlaybackRate,
+  clipSourceTime,
+  isReversed,
+} from "../shared/features/speed";
 import { transitionTailFor, type TransitionTail } from "../shared/features/transition";
 import { buildAudioChain } from "./audio/graph";
 import { PreviewAudio, type PreviewAudioMode } from "./audio/preview";
@@ -82,7 +87,13 @@ function sourceKeyFor(entry: ActiveClip, all: readonly ActiveClip[], time: numbe
   const mine = clipSourceTime(clip, time - clip.start);
   for (const other of all) {
     const candidate = other.clip;
-    if (other === entry || other.tail || candidate.kind !== "media" || candidate.assetId !== clip.assetId) continue;
+    if (
+      other === entry ||
+      other.tail ||
+      candidate.kind !== "media" ||
+      candidate.assetId !== clip.assetId
+    )
+      continue;
     if (
       clipPlaybackRate(candidate) === clipPlaybackRate(clip) &&
       isReversed(candidate) === isReversed(clip) &&
@@ -322,7 +333,8 @@ export class CompositionEngine {
         Number.isFinite(video.duration) ? video.duration : null,
       );
       const rate = clipPlaybackRate(activeEntry.clip);
-      if (video.playbackRate !== undefined && video.playbackRate !== rate) video.playbackRate = rate;
+      if (video.playbackRate !== undefined && video.playbackRate !== rate)
+        video.playbackRate = rate;
       if (video.preservesPitch === false) video.preservesPitch = true;
       if (!playing || isReversed(activeEntry.clip)) {
         // Paused scrubbing, and reverse playback, which seeks to every frame because a media

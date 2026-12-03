@@ -1,11 +1,5 @@
 import { z } from "zod";
-import {
-  durationNumber,
-  fail,
-  hexColor,
-  identifier,
-  roundTime,
-} from "./common";
+import { durationNumber, fail, hexColor, identifier, roundTime } from "./common";
 import { defineFeatureOperation, type EditorFeature } from "./types";
 
 // Stream A owns this file: timeline markers and the in/out work range.
@@ -32,9 +26,7 @@ export const markerSchema = z
 export type TimelineMarker = z.infer<typeof markerSchema>;
 
 /** The span that preview loops and export renders. `null` means the whole project. */
-export const workRangeSchema = z
-  .strictObject({ in: durationNumber, out: durationNumber })
-  .strict();
+export const workRangeSchema = z.strictObject({ in: durationNumber, out: durationNumber }).strict();
 export type WorkRange = z.infer<typeof workRangeSchema>;
 
 export const markersDocumentShape = {
@@ -130,7 +122,11 @@ const addMarker = defineFeatureOperation(
     if (markers.length >= MAX_MARKERS) fail("VIDEO_EDITOR_MARKER_LIMIT");
     const label = operation.label ?? "";
     // A second marker on the same point with the same label changes nothing.
-    if (markers.some((marker) => Math.abs(marker.time - time) <= MARKER_EPSILON && marker.label === label))
+    if (
+      markers.some(
+        (marker) => Math.abs(marker.time - time) <= MARKER_EPSILON && marker.label === label,
+      )
+    )
       return null;
     const marker: TimelineMarker = {
       id: context.id(),
@@ -193,7 +189,9 @@ const updateMarker = defineFeatureOperation(
 );
 
 const setRange = defineFeatureOperation(
-  z.strictObject({ type: z.literal("set_range"), in: durationNumber, out: durationNumber }).strict(),
+  z
+    .strictObject({ type: z.literal("set_range"), in: durationNumber, out: durationNumber })
+    .strict(),
   (document, operation) => {
     const start = roundTime(operation.in);
     const end = roundTime(operation.out);

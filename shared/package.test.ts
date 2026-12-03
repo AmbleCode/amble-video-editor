@@ -143,7 +143,9 @@ describe("hostile archives", () => {
   test("a bad CRC is found when the entry is read", async () => {
     const zip = good();
     const bytes = new Uint8Array(zip);
-    const at = bytes.findIndex((_, index) => String.fromCharCode(...bytes.subarray(index, index + 11)) === "hello world");
+    const at = bytes.findIndex(
+      (_, index) => String.fromCharCode(...bytes.subarray(index, index + 11)) === "hello world",
+    );
     bytes[at] = 0x48; // "Hello world"
     const source = bytesSource(bytes);
     const [entry] = await readZipDirectory(source);
@@ -156,7 +158,15 @@ describe("hostile archives", () => {
     expect(() => archive([["a.txt", text("hello world")]], small)).toThrow(/PACKAGE_LIMIT/);
     const tight: ZipLimits = { ...DEFAULT_ZIP_LIMITS, maxEntries: 1 };
     await expect(
-      readZipDirectory(bytesSource(archive([["a", text("1")], ["b", text("2")]])), tight),
+      readZipDirectory(
+        bytesSource(
+          archive([
+            ["a", text("1")],
+            ["b", text("2")],
+          ]),
+        ),
+        tight,
+      ),
     ).rejects.toThrow(/PACKAGE_LIMIT/);
   });
 
@@ -164,41 +174,62 @@ describe("hostile archives", () => {
     const zip = new Uint8Array(good());
     const view = new DataView(zip.buffer);
     // Central directory starts after the local entry: bump its uncompressed size field.
-    const central = zip.findIndex((_, index) => view.getUint32(index, true) === 0x02014b50 && index + 46 <= zip.length);
+    const central = zip.findIndex(
+      (_, index) => view.getUint32(index, true) === 0x02014b50 && index + 46 <= zip.length,
+    );
     view.setUint32(central + 20, 0x7fffffff, true);
     view.setUint32(central + 24, 0x7fffffff, true);
     await expect(readZipDirectory(bytesSource(zip))).rejects.toThrow(/PACKAGE_(LIMIT|INVALID)/);
   });
 
   test("compression, encryption, symlinks, zip64 markers and truncation are refused", async () => {
-    const mutate = (change: (zip: Uint8Array, view: DataView, central: number, end: number) => void) => {
+    const mutate = (
+      change: (zip: Uint8Array, view: DataView, central: number, end: number) => void,
+    ) => {
       const zip = new Uint8Array(good());
       const view = new DataView(zip.buffer);
-      const central = zip.findIndex((_, index) => index + 4 <= zip.length && view.getUint32(index, true) === 0x02014b50);
+      const central = zip.findIndex(
+        (_, index) => index + 4 <= zip.length && view.getUint32(index, true) === 0x02014b50,
+      );
       const end = zip.length - 22;
       change(zip, view, central, end);
       return zip;
     };
     await expect(
-      readZipDirectory(bytesSource(mutate((_z, view, central) => view.setUint16(central + 10, 8, true)))),
-    ).rejects.toThrow(/UNSUPPORTED/);
-    await expect(
-      readZipDirectory(bytesSource(mutate((_z, view, central) => view.setUint16(central + 8, 1, true)))),
+      readZipDirectory(
+        bytesSource(mutate((_z, view, central) => view.setUint16(central + 10, 8, true))),
+      ),
     ).rejects.toThrow(/UNSUPPORTED/);
     await expect(
       readZipDirectory(
-        bytesSource(mutate((_z, view, central) => view.setUint32(central + 38, (0o120777 << 16) >>> 0, true))),
+        bytesSource(mutate((_z, view, central) => view.setUint16(central + 8, 1, true))),
+      ),
+    ).rejects.toThrow(/UNSUPPORTED/);
+    await expect(
+      readZipDirectory(
+        bytesSource(
+          mutate((_z, view, central) => view.setUint32(central + 38, (0o120777 << 16) >>> 0, true)),
+        ),
       ),
     ).rejects.toThrow(/UNSAFE_PATH/);
     await expect(
-      readZipDirectory(bytesSource(mutate((_z, view, _c, end) => view.setUint16(end + 10, 0xffff, true)))),
+      readZipDirectory(
+        bytesSource(mutate((_z, view, _c, end) => view.setUint16(end + 10, 0xffff, true))),
+      ),
     ).rejects.toThrow(/UNSUPPORTED/);
-    await expect(readZipDirectory(bytesSource(good().subarray(0, 30)))).rejects.toThrow(/PACKAGE_INVALID/);
-    await expect(readZipDirectory(bytesSource(new Uint8Array(100)))).rejects.toThrow(/PACKAGE_INVALID/);
+    await expect(readZipDirectory(bytesSource(good().subarray(0, 30)))).rejects.toThrow(
+      /PACKAGE_INVALID/,
+    );
+    await expect(readZipDirectory(bytesSource(new Uint8Array(100)))).rejects.toThrow(
+      /PACKAGE_INVALID/,
+    );
   });
 
   test("two entries that share bytes are rejected", async () => {
-    const zip = archive([["a.txt", text("hello")], ["b.txt", text("hello")]]);
+    const zip = archive([
+      ["a.txt", text("hello")],
+      ["b.txt", text("hello")],
+    ]);
     const bytes = new Uint8Array(zip);
     const view = new DataView(bytes.buffer);
     const centrals: number[] = [];
@@ -215,7 +246,10 @@ describe("project package", () => {
   const clipBytes = new Uint8Array(5000).map((_, index) => (index * 7) % 256);
 
   function build() {
-    const media = [asset("assetA", "My Clip.mp4", clipBytes.length), asset("assetB", "gone.mp4", 10)];
+    const media = [
+      asset("assetA", "My Clip.mp4", clipBytes.length),
+      asset("assetB", "gone.mp4", 10),
+    ];
     return buildProjectPackage({
       document: documentWith(media),
       exportedAt: NOW,
@@ -239,12 +273,20 @@ describe("project package", () => {
     ]);
     await verifyPackageMedia(parsed);
     const first = parsed.media[0]!.entry!;
-    expect(Array.from(await readZipEntryBytes(parsed.source, first, 100_000))).toEqual(Array.from(clipBytes));
+    expect(Array.from(await readZipEntryBytes(parsed.source, first, 100_000))).toEqual(
+      Array.from(clipBytes),
+    );
   });
 
   test("a corrupted media byte fails verification before anything is uploaded", async () => {
     const bytes = concatBytes(build().parts);
-    const at = bytes.findIndex((_, index) => index > 100 && bytes[index] === clipBytes[3000] && bytes[index + 1] === clipBytes[3001] && bytes[index + 2] === clipBytes[3002]);
+    const at = bytes.findIndex(
+      (_, index) =>
+        index > 100 &&
+        bytes[index] === clipBytes[3000] &&
+        bytes[index + 1] === clipBytes[3001] &&
+        bytes[index + 2] === clipBytes[3002],
+    );
     bytes[at] ^= 0xff;
     const parsed = await parseProjectPackage(bytesSource(bytes));
     await expect(verifyPackageMedia(parsed)).rejects.toThrow(/PACKAGE_CRC/);
@@ -252,28 +294,43 @@ describe("project package", () => {
 
   test("migrates a version 1 document inside a package", async () => {
     const legacy = { ...documentWith([]), schemaVersion: 1 };
-    const json = text(JSON.stringify({
-      format: "amble-video-project",
-      formatVersion: 1,
-      exportedAt: NOW,
-      document: legacy,
-      media: [],
-    }));
+    const json = text(
+      JSON.stringify({
+        format: "amble-video-project",
+        formatVersion: 1,
+        exportedAt: NOW,
+        document: legacy,
+        media: [],
+      }),
+    );
     const parsed = await parseProjectPackage(bytesSource(archive([[PACKAGE_PROJECT_ENTRY, json]])));
     expect(parsed.document.schemaVersion).toBe(2);
   });
 
   test("rejects unexpected entries, missing project.json, extra media and bad documents", async () => {
-    await expect(parseProjectPackage(bytesSource(archive([["readme.txt", text("x")]])))).rejects.toThrow(
-      /PACKAGE_INVALID/,
-    );
+    await expect(
+      parseProjectPackage(bytesSource(archive([["readme.txt", text("x")]]))),
+    ).rejects.toThrow(/PACKAGE_INVALID/);
     const built = build();
     const withExtra = concatBytes(built.parts);
     const zip = new ZipWriter();
     zip.add("project.json", [text("{}")]);
-    await expect(parseProjectPackage(bytesSource(concatBytes(zip.finish())))).rejects.toThrow(/PACKAGE_INVALID/);
+    await expect(parseProjectPackage(bytesSource(concatBytes(zip.finish())))).rejects.toThrow(
+      /PACKAGE_INVALID/,
+    );
     const stray = archive([
-      [PACKAGE_PROJECT_ENTRY, text(JSON.stringify({ format: "amble-video-project", formatVersion: 1, exportedAt: NOW, document: documentWith([]), media: [] }))],
+      [
+        PACKAGE_PROJECT_ENTRY,
+        text(
+          JSON.stringify({
+            format: "amble-video-project",
+            formatVersion: 1,
+            exportedAt: NOW,
+            document: documentWith([]),
+            media: [],
+          }),
+        ),
+      ],
       ["media/zzz/extra.bin", text("surprise")],
     ]);
     await expect(parseProjectPackage(bytesSource(stray))).rejects.toThrow(/PACKAGE_INVALID/);
@@ -287,16 +344,17 @@ describe("project package", () => {
     const media = [asset("assetA", "c.mp4", 4)];
     const writer = new ZipWriter();
     writer.add("media/assetA/c.mp4", [text("data")]);
-    writer.add(
-      PACKAGE_PROJECT_ENTRY,
-      [text(JSON.stringify({
-        format: "amble-video-project",
-        formatVersion: 1,
-        exportedAt: NOW,
-        document: documentWith(media),
-        media: [{ assetId: "assetA", entry: "media/assetA/c.mp4", bytes: 4, crc32: 123 }],
-      }))],
-    );
+    writer.add(PACKAGE_PROJECT_ENTRY, [
+      text(
+        JSON.stringify({
+          format: "amble-video-project",
+          formatVersion: 1,
+          exportedAt: NOW,
+          document: documentWith(media),
+          media: [{ assetId: "assetA", entry: "media/assetA/c.mp4", bytes: 4, crc32: 123 }],
+        }),
+      ),
+    ]);
     await expect(parseProjectPackage(bytesSource(concatBytes(writer.finish())))).rejects.toThrow(
       /PACKAGE_INVALID/,
     );

@@ -123,14 +123,25 @@ describe("v2 optional fields", () => {
       { keyframes: { "bad key!": [{ t: 0, value: 0 }] } },
       { unknownField: 1 },
     ]) {
-      expect(videoClipSchema.safeParse({ ...base, ...bad }).success, JSON.stringify(bad)).toBe(false);
+      expect(videoClipSchema.safeParse({ ...base, ...bad }).success, JSON.stringify(bad)).toBe(
+        false,
+      );
     }
   });
 
   test("accepts every planned optional field together", () => {
     const parsed = videoClipSchema.parse({
       ...base,
-      transform: { x: 0.1, y: -0.1, scale: 1.5, rotation: 15, anchorX: 0, anchorY: 1, flipH: true, flipV: false },
+      transform: {
+        x: 0.1,
+        y: -0.1,
+        scale: 1.5,
+        rotation: 15,
+        anchorX: 0,
+        anchorY: 1,
+        flipH: true,
+        flipV: false,
+      },
       crop: { l: 0.1, t: 0.1, r: 0.1, b: 0.1 },
       fit: "cover",
       filters: {
@@ -156,7 +167,12 @@ describe("v2 optional fields", () => {
         lift: { r: 0.1 },
         gamma: { g: 1.2 },
         gain: { b: 1.1 },
-        curves: { master: [{ x: 0, y: 0 }, { x: 1, y: 1 }] },
+        curves: {
+          master: [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+          ],
+        },
         hsl: [{ band: "red", hue: 0.1 }],
         lut: { id: "film-1" },
       },
@@ -167,7 +183,12 @@ describe("v2 optional fields", () => {
       reverse: true,
       fadeIn: 1,
       fadeOut: 2,
-      keyframes: { opacity: [{ t: 0, value: 0 }, { t: 1, value: 1, easing: "ease-out" }] },
+      keyframes: {
+        opacity: [
+          { t: 0, value: 0 },
+          { t: 1, value: 1, easing: "ease-out" },
+        ],
+      },
       transition: { in: { type: "fade" }, out: { type: "wipe-left", duration: 1 } },
       audio: {
         pan: -0.5,
@@ -178,7 +199,11 @@ describe("v2 optional fields", () => {
         duck: { enabled: true },
       },
     });
-    expect(parsed.kind === "media" && parsed.mask).toMatchObject({ shape: "ellipse", x: 0.5, invert: false });
+    expect(parsed.kind === "media" && parsed.mask).toMatchObject({
+      shape: "ellipse",
+      x: 0.5,
+      invert: false,
+    });
     expect(parsed.kind === "media" && parsed.transition?.in).toMatchObject({
       duration: 0.5,
       easing: "ease-in-out",
@@ -186,12 +211,26 @@ describe("v2 optional fields", () => {
   });
 
   test("shape and adjustment clips and styled titles are valid", () => {
-    const overlay = { trackId: "T1", start: 0, duration: 2, inPoint: 0, opacity: 1, volume: 0, muted: true };
+    const overlay = {
+      trackId: "T1",
+      start: 0,
+      duration: 2,
+      inPoint: 0,
+      opacity: 1,
+      volume: 0,
+      muted: true,
+    };
     expect(
-      videoClipSchema.safeParse({ ...overlay, id: "s", kind: "shape", shape: { type: "star", sides: 5 } }).success,
+      videoClipSchema.safeParse({
+        ...overlay,
+        id: "s",
+        kind: "shape",
+        shape: { type: "star", sides: 5 },
+      }).success,
     ).toBe(true);
     expect(
-      videoClipSchema.safeParse({ ...overlay, id: "s", kind: "shape", shape: { type: "blob" } }).success,
+      videoClipSchema.safeParse({ ...overlay, id: "s", kind: "shape", shape: { type: "blob" } })
+        .success,
     ).toBe(false);
     expect(
       videoClipSchema.safeParse({
@@ -237,7 +276,8 @@ describe("v2 optional fields", () => {
     expect(editorDocumentSchema.safeParse({ ...next, range: null }).success).toBe(true);
     expect(editorDocumentSchema.safeParse({ ...next, range: { in: 1 } }).success).toBe(false);
     expect(
-      editorDocumentSchema.safeParse({ ...next, subtitles: [{ id: "c1", start: 0, end: 2 }] }).success,
+      editorDocumentSchema.safeParse({ ...next, subtitles: [{ id: "c1", start: 0, end: 2 }] })
+        .success,
     ).toBe(false);
   });
 });

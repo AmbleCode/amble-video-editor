@@ -115,7 +115,11 @@ const closeGap = defineFeatureOperation(
       let from = 0;
       let found: { from: number; to: number } | null = null;
       for (const clip of clips) {
-        if (clip.start - from > EPSILON && operation.at >= from - EPSILON && operation.at < clip.start) {
+        if (
+          clip.start - from > EPSILON &&
+          operation.at >= from - EPSILON &&
+          operation.at < clip.start
+        ) {
           found = { from, to: clip.start };
           break;
         }
@@ -208,7 +212,8 @@ const pasteClips = defineFeatureOperation(
         };
       }
     } else {
-      if (sourceTracks.some((trackId) => indexOf(trackId) < 0)) fail("VIDEO_EDITOR_TRACK_NOT_FOUND");
+      if (sourceTracks.some((trackId) => indexOf(trackId) < 0))
+        fail("VIDEO_EDITOR_TRACK_NOT_FOUND");
       targetFor = (clip) => clip.trackId;
     }
     const copies = pasted.map((clip) => {

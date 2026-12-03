@@ -93,18 +93,15 @@ export function useTimelineDrag(input: TimelineDragInput) {
     return () => clearTimeout(timer);
   }, [state]);
 
-  const snapFor = useCallback(
-    (excludeClipIds: readonly string[]): SnapOptions | null => {
-      const { document, snapEnabled, playhead, pps } = latest.current;
-      if (!snapEnabled) return null;
-      return {
-        points: collectSnapPoints(document, { playhead, excludeClipIds }),
-        threshold: snapThreshold(pps),
-        grid: chooseTickPlan(pps, document.fps).step,
-      };
-    },
-    [],
-  );
+  const snapFor = useCallback((excludeClipIds: readonly string[]): SnapOptions | null => {
+    const { document, snapEnabled, playhead, pps } = latest.current;
+    if (!snapEnabled) return null;
+    return {
+      points: collectSnapPoints(document, { playhead, excludeClipIds }),
+      threshold: snapThreshold(pps),
+      grid: chooseTickPlan(pps, document.fps).step,
+    };
+  }, []);
 
   const begin = useCallback(
     (
@@ -125,7 +122,11 @@ export function useTimelineDrag(input: TimelineDragInput) {
       stop.current = trackPointerDrag(browser, pointer, {
         onMove(next) {
           if (!travelled) {
-            if (Math.hypot(next.clientX - pointer.clientX, next.clientY - pointer.clientY) < DRAG_THRESHOLD_PX) return;
+            if (
+              Math.hypot(next.clientX - pointer.clientX, next.clientY - pointer.clientY) <
+              DRAG_THRESHOLD_PX
+            )
+              return;
             travelled = true;
           }
           handlers.move(next, true);
@@ -170,7 +171,8 @@ export function useTimelineDrag(input: TimelineDragInput) {
           // A row is whatever starts at or above the pointer; inline menus under a row (which
           // make it taller) therefore stay part of that row.
           const rows = childRects(latest.current.getLanes());
-          let row = rows.length === 0 ? doc.tracks.findIndex((track) => track.id === clip!.trackId) : 0;
+          let row =
+            rows.length === 0 ? doc.tracks.findIndex((track) => track.id === clip!.trackId) : 0;
           rows.forEach((rect, index) => {
             if (rect.top <= pointer.clientY) row = index;
           });
@@ -226,7 +228,8 @@ export function useTimelineDrag(input: TimelineDragInput) {
             return;
           }
           if (!last.operation || last.rejection) {
-            if (last.rejection) latest.current.onNotice(`Could not place the clip (${last.rejection}).`);
+            if (last.rejection)
+              latest.current.onNotice(`Could not place the clip (${last.rejection}).`);
             setState(IDLE);
             return;
           }
@@ -271,7 +274,9 @@ export function useTimelineDrag(input: TimelineDragInput) {
   /** Drag a marker flag along the ruler. A press without travel jumps the playhead to it. */
   const beginMarker = useCallback(
     (markerId: string, event: unknown) => {
-      const marker = latest.current.document.markers?.find((candidate) => candidate.id === markerId);
+      const marker = latest.current.document.markers?.find(
+        (candidate) => candidate.id === markerId,
+      );
       const origin = readPointer(event);
       if (!marker || !origin) return;
       let target = marker.time;
@@ -283,7 +288,9 @@ export function useTimelineDrag(input: TimelineDragInput) {
             (point) => !(point.kind === "marker" && Math.abs(point.time - marker.time) < 1e-6),
           );
           const proposed = Math.max(0, marker.time + (pointer.clientX - origin.clientX) / pps);
-          const snapped = snap ? snapTime(proposed, points, snapThreshold(pps), snap.grid) : { time: proposed, point: null };
+          const snapped = snap
+            ? snapTime(proposed, points, snapThreshold(pps), snap.grid)
+            : { time: proposed, point: null };
           target = Math.round(snapped.time * 1000) / 1000;
           setState({
             ...IDLE,
@@ -320,10 +327,13 @@ export function useTimelineDrag(input: TimelineDragInput) {
           const snap = snapFor([]);
           const points = (snap?.points ?? []).filter((point) => point.kind !== "range");
           const proposed = base + (pointer.clientX - origin.clientX) / pps;
-          const snapped = snap ? snapTime(proposed, points, snapThreshold(pps), snap.grid) : { time: proposed, point: null };
-          const clamped = edge === "in"
-            ? Math.min(Math.max(0, snapped.time), range.out - MIN_RANGE)
-            : Math.max(snapped.time, range.in + MIN_RANGE);
+          const snapped = snap
+            ? snapTime(proposed, points, snapThreshold(pps), snap.grid)
+            : { time: proposed, point: null };
+          const clamped =
+            edge === "in"
+              ? Math.min(Math.max(0, snapped.time), range.out - MIN_RANGE)
+              : Math.max(snapped.time, range.in + MIN_RANGE);
           target = Math.round(clamped * 1000) / 1000;
           setState({
             ...IDLE,

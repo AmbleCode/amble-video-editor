@@ -59,7 +59,11 @@ export function pickBeats(strength: Float32Array, settings: BeatSettings): numbe
     if (value < 3) continue; // under 3 dB of rise is not a hit, whatever the average says
     let sum = 0;
     let count = 0;
-    for (let near = Math.max(0, index - LOCAL); near <= Math.min(strength.length - 1, index + LOCAL); near += 1) {
+    for (
+      let near = Math.max(0, index - LOCAL);
+      near <= Math.min(strength.length - 1, index + LOCAL);
+      near += 1
+    ) {
       sum += strength[near]!;
       count += 1;
     }
@@ -104,13 +108,20 @@ export function beatOperations(times: readonly number[]): Array<{
   type: "batch";
   operations: Array<{ type: "add_marker"; time: number; label: string }>;
 }> {
-  const chunks: Array<{ type: "batch"; operations: Array<{ type: "add_marker"; time: number; label: string }> }> = [];
+  const chunks: Array<{
+    type: "batch";
+    operations: Array<{ type: "add_marker"; time: number; label: string }>;
+  }> = [];
   for (let index = 0; index < times.length; index += 20) {
     chunks.push({
       type: "batch",
       operations: times
         .slice(index, index + 20)
-        .map((time, offset) => ({ type: "add_marker" as const, time, label: `Beat ${index + offset + 1}` })),
+        .map((time, offset) => ({
+          type: "add_marker" as const,
+          time,
+          label: `Beat ${index + offset + 1}`,
+        })),
     });
   }
   return chunks;

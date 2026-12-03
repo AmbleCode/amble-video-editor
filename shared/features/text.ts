@@ -48,16 +48,48 @@ export const TEXT_RANGES = {
  * same computer match and no font file is ever loaded. The stored `font` is the id.
  */
 export const TEXT_FONTS = [
-  { id: "sans", label: "Sans", stack: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' },
+  {
+    id: "sans",
+    label: "Sans",
+    stack: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  },
   { id: "serif", label: "Serif", stack: 'Georgia, "Times New Roman", "Noto Serif", serif' },
-  { id: "mono", label: "Mono", stack: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' },
-  { id: "rounded", label: "Rounded", stack: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, system-ui, sans-serif' },
-  { id: "display", label: "Display", stack: 'Impact, Haettenschweiler, "Franklin Gothic Heavy", "Arial Black", sans-serif' },
-  { id: "condensed", label: "Condensed", stack: '"Arial Narrow", "Roboto Condensed", "Helvetica Neue Condensed", "Segoe UI", sans-serif' },
-  { id: "humanist", label: "Humanist", stack: '"Gill Sans", "Trebuchet MS", Calibri, "Segoe UI", sans-serif' },
-  { id: "geometric", label: "Geometric", stack: '"Avenir Next", Futura, "Century Gothic", "Trebuchet MS", sans-serif' },
+  {
+    id: "mono",
+    label: "Mono",
+    stack: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
+  },
+  {
+    id: "rounded",
+    label: "Rounded",
+    stack: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, system-ui, sans-serif',
+  },
+  {
+    id: "display",
+    label: "Display",
+    stack: 'Impact, Haettenschweiler, "Franklin Gothic Heavy", "Arial Black", sans-serif',
+  },
+  {
+    id: "condensed",
+    label: "Condensed",
+    stack: '"Arial Narrow", "Roboto Condensed", "Helvetica Neue Condensed", "Segoe UI", sans-serif',
+  },
+  {
+    id: "humanist",
+    label: "Humanist",
+    stack: '"Gill Sans", "Trebuchet MS", Calibri, "Segoe UI", sans-serif',
+  },
+  {
+    id: "geometric",
+    label: "Geometric",
+    stack: '"Avenir Next", Futura, "Century Gothic", "Trebuchet MS", sans-serif',
+  },
   { id: "slab", label: "Slab", stack: 'Rockwell, "Roboto Slab", "Courier New", serif' },
-  { id: "script", label: "Script", stack: '"Segoe Script", "Bradley Hand", "Snell Roundhand", "Comic Sans MS", cursive' },
+  {
+    id: "script",
+    label: "Script",
+    stack: '"Segoe Script", "Bradley Hand", "Snell Roundhand", "Comic Sans MS", cursive',
+  },
 ] as const;
 export const TEXT_FONT_IDS = TEXT_FONTS.map((font) => font.id) as unknown as readonly string[];
 export const DEFAULT_FONT_ID = "sans";
@@ -128,7 +160,11 @@ export interface ResolvedTextStyle {
   letterSpacing: number;
   outline: { color: string; width: number } | null;
   shadow: { color: string; blur: number; x: number; y: number; opacity: number } | null;
-  animation: { preset: TextAnimationPreset; duration: number; out: TextAnimationPreset | undefined };
+  animation: {
+    preset: TextAnimationPreset;
+    duration: number;
+    out: TextAnimationPreset | undefined;
+  };
   boxOpacity: number;
   boxPadding: number;
   boxRadius: number;
@@ -147,7 +183,11 @@ export const DEFAULT_TEXT_STYLE: ResolvedTextStyle = Object.freeze({
   letterSpacing: 0,
   outline: null,
   shadow: null,
-  animation: Object.freeze({ preset: "none" as TextAnimationPreset, duration: 0.5, out: undefined }),
+  animation: Object.freeze({
+    preset: "none" as TextAnimationPreset,
+    duration: 0.5,
+    out: undefined,
+  }),
   boxOpacity: 0.72,
   boxPadding: 0.25,
   boxRadius: 0,
@@ -163,7 +203,8 @@ export function resolveTextStyle(
 ): ResolvedTextStyle {
   const d = base;
   const f = fields ?? {};
-  const outline = f.outline && f.outline.width > 0 ? { color: f.outline.color, width: f.outline.width } : null;
+  const outline =
+    f.outline && f.outline.width > 0 ? { color: f.outline.color, width: f.outline.width } : null;
   const shadow = f.shadow && f.shadow.opacity > 0 ? { ...f.shadow } : null;
   return {
     font: f.font ?? d.font,
@@ -208,7 +249,10 @@ export const titleStylePatchSchema = z
 export type TitleStylePatch = z.infer<typeof titleStylePatchSchema>;
 
 /** Merges a patch into a title and drops stored fields that equal their default. */
-export function applyTitleStylePatch(title: TitleClip["title"], patch: TitleStylePatch): TitleClip["title"] {
+export function applyTitleStylePatch(
+  title: TitleClip["title"],
+  patch: TitleStylePatch,
+): TitleClip["title"] {
   const next: Record<string, unknown> = { ...title };
   for (const key of ["fontSize", "color", "background", "position"] as const) {
     if (patch[key] !== undefined) next[key] = patch[key];
@@ -250,7 +294,11 @@ export function pruneDefaults<T extends Record<string, unknown>>(
     if (next[key] === value) delete next[key];
   }
   const animation = next.animation as { preset?: string; out?: string } | undefined;
-  if (animation && (animation.preset ?? "none") === "none" && (!animation.out || animation.out === "none")) {
+  if (
+    animation &&
+    (animation.preset ?? "none") === "none" &&
+    (!animation.out || animation.out === "none")
+  ) {
     delete next.animation;
   }
   return next as T;
@@ -272,7 +320,11 @@ export const TITLE_PRESETS: readonly TitlePreset[] = [
     label: "Heading",
     sample: "Heading",
     style: {
-      fontSize: 110, color: "#ffffff", position: "middle", weight: 800, boxOpacity: 0,
+      fontSize: 110,
+      color: "#ffffff",
+      position: "middle",
+      weight: 800,
+      boxOpacity: 0,
       shadow: { color: "#000000", blur: 12, x: 0, y: 4, opacity: 0.55 },
       animation: { preset: "fade", duration: 0.6 },
     },
@@ -281,16 +333,30 @@ export const TITLE_PRESETS: readonly TitlePreset[] = [
     id: "subtitle",
     label: "Subtitle",
     sample: "Subtitle",
-    style: { fontSize: 52, color: "#e6e6e6", position: "bottom", weight: 500, boxOpacity: 0,
-      shadow: { color: "#000000", blur: 8, x: 0, y: 2, opacity: 0.7 } },
+    style: {
+      fontSize: 52,
+      color: "#e6e6e6",
+      position: "bottom",
+      weight: 500,
+      boxOpacity: 0,
+      shadow: { color: "#000000", blur: 8, x: 0, y: 2, opacity: 0.7 },
+    },
   },
   {
     id: "lower-third",
     label: "Lower third",
     sample: "Name Surname",
     style: {
-      fontSize: 46, color: "#ffffff", background: "#1d4ed8", position: "bottom", align: "left",
-      weight: 700, boxOpacity: 0.92, boxPadding: 0.45, boxRadius: 0.12, maxWidth: 0.5,
+      fontSize: 46,
+      color: "#ffffff",
+      background: "#1d4ed8",
+      position: "bottom",
+      align: "left",
+      weight: 700,
+      boxOpacity: 0.92,
+      boxPadding: 0.45,
+      boxRadius: 0.12,
+      maxWidth: 0.5,
       animation: { preset: "slide-right", duration: 0.5, out: "fade" },
     },
   },
@@ -298,16 +364,31 @@ export const TITLE_PRESETS: readonly TitlePreset[] = [
     id: "caption",
     label: "Caption",
     sample: "A caption",
-    style: { fontSize: 42, color: "#ffffff", background: "#000000", position: "bottom", weight: 600,
-      boxOpacity: 0.62, boxPadding: 0.3, boxRadius: 0.2 },
+    style: {
+      fontSize: 42,
+      color: "#ffffff",
+      background: "#000000",
+      position: "bottom",
+      weight: 600,
+      boxOpacity: 0.62,
+      boxPadding: 0.3,
+      boxRadius: 0.2,
+    },
   },
   {
     id: "hero",
     label: "Hero",
     sample: "BIG IDEA",
     style: {
-      fontSize: 150, color: "#ffffff", position: "middle", font: "display", weight: 900, uppercase: true,
-      letterSpacing: 0.04, boxOpacity: 0, outline: { color: "#000000", width: 4 },
+      fontSize: 150,
+      color: "#ffffff",
+      position: "middle",
+      font: "display",
+      weight: 900,
+      uppercase: true,
+      letterSpacing: 0.04,
+      boxOpacity: 0,
+      outline: { color: "#000000", width: 4 },
       animation: { preset: "zoom-in", duration: 0.55 },
     },
   },
@@ -315,29 +396,68 @@ export const TITLE_PRESETS: readonly TitlePreset[] = [
     id: "quote",
     label: "Quote",
     sample: "A quiet line worth reading",
-    style: { fontSize: 66, color: "#f8f4e8", position: "middle", font: "serif", italic: true, weight: 400,
-      boxOpacity: 0, lineHeight: 1.35, maxWidth: 0.7, animation: { preset: "fade", duration: 0.9 } },
+    style: {
+      fontSize: 66,
+      color: "#f8f4e8",
+      position: "middle",
+      font: "serif",
+      italic: true,
+      weight: 400,
+      boxOpacity: 0,
+      lineHeight: 1.35,
+      maxWidth: 0.7,
+      animation: { preset: "fade", duration: 0.9 },
+    },
   },
   {
     id: "outline",
     label: "Outline",
     sample: "Outline",
-    style: { fontSize: 120, color: "#ffffff", position: "middle", weight: 900, boxOpacity: 0,
-      outline: { color: "#111111", width: 7 }, animation: { preset: "pop", duration: 0.5 } },
+    style: {
+      fontSize: 120,
+      color: "#ffffff",
+      position: "middle",
+      weight: 900,
+      boxOpacity: 0,
+      outline: { color: "#111111", width: 7 },
+      animation: { preset: "pop", duration: 0.5 },
+    },
   },
   {
     id: "badge",
     label: "Badge",
     sample: "NEW",
-    style: { fontSize: 40, color: "#ffffff", background: "#e11d48", position: "top", weight: 800, uppercase: true,
-      letterSpacing: 0.08, boxOpacity: 1, boxPadding: 0.55, boxRadius: 0.5, animation: { preset: "bounce", duration: 0.7 } },
+    style: {
+      fontSize: 40,
+      color: "#ffffff",
+      background: "#e11d48",
+      position: "top",
+      weight: 800,
+      uppercase: true,
+      letterSpacing: 0.08,
+      boxOpacity: 1,
+      boxPadding: 0.55,
+      boxRadius: 0.5,
+      animation: { preset: "bounce", duration: 0.7 },
+    },
   },
   {
     id: "terminal",
     label: "Terminal",
     sample: "> typing a line",
-    style: { fontSize: 50, color: "#7CFC9A", background: "#06120a", position: "bottom", font: "mono", weight: 500,
-      boxOpacity: 0.88, boxPadding: 0.5, boxRadius: 0.08, align: "left", animation: { preset: "typewriter", duration: 1.6 } },
+    style: {
+      fontSize: 50,
+      color: "#7CFC9A",
+      background: "#06120a",
+      position: "bottom",
+      font: "mono",
+      weight: 500,
+      boxOpacity: 0.88,
+      boxPadding: 0.5,
+      boxRadius: 0.08,
+      align: "left",
+      animation: { preset: "typewriter", duration: 1.6 },
+    },
   },
 ];
 export const TITLE_PRESET_IDS = TITLE_PRESETS.map((preset) => preset.id);
@@ -348,7 +468,12 @@ export function titlePreset(id: string): TitlePreset {
   return preset;
 }
 
-const BASE_TITLE = { fontSize: 64, color: "#ffffff", background: "#000000", position: "bottom" } as const;
+const BASE_TITLE = {
+  fontSize: 64,
+  color: "#ffffff",
+  background: "#000000",
+  position: "bottom",
+} as const;
 
 const identifierOptional = identifier.optional();
 const styledTitleBase = {
@@ -407,7 +532,10 @@ const setTitleStyle = defineFeatureOperation(
     let title = clip.title;
     if (operation.preset) {
       // A preset replaces the whole look but keeps the words.
-      title = applyTitleStylePatch({ text: title.text, ...BASE_TITLE }, titlePreset(operation.preset).style);
+      title = applyTitleStylePatch(
+        { text: title.text, ...BASE_TITLE },
+        titlePreset(operation.preset).style,
+      );
     }
     if (operation.style) title = applyTitleStylePatch(title, operation.style);
     if (sameJson(title, clip.title)) return null;

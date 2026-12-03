@@ -174,7 +174,11 @@ export const shapePatchSchema = z
     ...commonOptional,
     ...(Object.fromEntries(
       Object.entries(OPTIONAL_FIELDS).map(([key, schema]) => [key, schema.nullable().optional()]),
-    ) as { [K in keyof typeof OPTIONAL_FIELDS]: z.ZodOptional<z.ZodNullable<(typeof OPTIONAL_FIELDS)[K]>> }),
+    ) as {
+      [K in keyof typeof OPTIONAL_FIELDS]: z.ZodOptional<
+        z.ZodNullable<(typeof OPTIONAL_FIELDS)[K]>
+      >;
+    }),
   })
   .strict();
 export type ShapePatch = z.infer<typeof shapePatchSchema>;
@@ -204,7 +208,13 @@ export function buildShape(input: ShapeInput, canvasAspect: number): ShapeStyle 
   const wide = type === "rectangle" || type === "speech-bubble";
   const width = input.width ?? (isLine ? 0.4 : wide ? 0.4 : 0.25);
   const squareHeight = Math.min(2, width * canvasAspect);
-  const height = input.height ?? (isLine ? 0.005 : wide ? Math.min(2, squareHeight * (type === "speech-bubble" ? 0.7 : 0.6)) : squareHeight);
+  const height =
+    input.height ??
+    (isLine
+      ? 0.005
+      : wide
+        ? Math.min(2, squareHeight * (type === "speech-bubble" ? 0.7 : 0.6))
+        : squareHeight);
   const stored: Record<string, unknown> = {
     type,
     x: input.x ?? (1 - width) / 2,
@@ -221,7 +231,8 @@ export function buildShape(input: ShapeInput, canvasAspect: number): ShapeStyle 
   }
   if (type === "sticker") {
     const emoji = input.emoji ?? stickerEmoji(input.stickerId);
-    if (!emoji) fail(input.stickerId ? "VIDEO_EDITOR_STICKER_UNKNOWN" : "VIDEO_EDITOR_SHAPE_INVALID");
+    if (!emoji)
+      fail(input.stickerId ? "VIDEO_EDITOR_STICKER_UNKNOWN" : "VIDEO_EDITOR_SHAPE_INVALID");
     stored.emoji = emoji;
     if (input.stickerId && stickerEmoji(input.stickerId)) stored.stickerId = input.stickerId;
   }
@@ -267,8 +278,25 @@ const placement = {
   duration: positiveDuration,
 };
 
-function newShapeClip(id: string, trackId: string, start: number, duration: number, shape: ShapeStyle): ShapeClip {
-  return { id, kind: "shape", trackId, shape, start, duration, inPoint: 0, opacity: 1, volume: 0, muted: true };
+function newShapeClip(
+  id: string,
+  trackId: string,
+  start: number,
+  duration: number,
+  shape: ShapeStyle,
+): ShapeClip {
+  return {
+    id,
+    kind: "shape",
+    trackId,
+    shape,
+    start,
+    duration,
+    inPoint: 0,
+    opacity: 1,
+    volume: 0,
+    muted: true,
+  };
 }
 
 const addShape = defineFeatureOperation(
@@ -280,7 +308,10 @@ const addShape = defineFeatureOperation(
     return {
       document: {
         ...document,
-        clips: [...document.clips, newShapeClip(id, placed.track.id, placed.start, placed.duration, shape)],
+        clips: [
+          ...document.clips,
+          newShapeClip(id, placed.track.id, placed.start, placed.duration, shape),
+        ],
       },
       label: `Add ${shape.type}`,
     };
@@ -321,7 +352,10 @@ const addSvg = defineFeatureOperation(
     return {
       document: {
         ...document,
-        clips: [...document.clips, newShapeClip(id, placed.track.id, placed.start, placed.duration, shape)],
+        clips: [
+          ...document.clips,
+          newShapeClip(id, placed.track.id, placed.start, placed.duration, shape),
+        ],
       },
       label: "Add SVG graphic",
     };
@@ -329,7 +363,9 @@ const addSvg = defineFeatureOperation(
 );
 
 const updateShape = defineFeatureOperation(
-  z.strictObject({ type: z.literal("update_shape"), clipId: identifier, shape: shapePatchSchema }).strict(),
+  z
+    .strictObject({ type: z.literal("update_shape"), clipId: identifier, shape: shapePatchSchema })
+    .strict(),
   (document, operation) => {
     const clip = findClip(document, operation.clipId);
     if (clip.kind !== "shape") fail("VIDEO_EDITOR_CLIP_KIND");

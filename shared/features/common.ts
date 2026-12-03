@@ -6,7 +6,11 @@ import { VIDEO_EDITOR_MAX_DURATION } from "../limits";
 
 export type NumberRange = readonly [min: number, max: number];
 
-export const identifier = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
+export const identifier = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/);
 export const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 export const durationNumber = z.number().min(0).max(VIDEO_EDITOR_MAX_DURATION);
 export const positiveDuration = z.number().min(0.02).max(VIDEO_EDITOR_MAX_DURATION);

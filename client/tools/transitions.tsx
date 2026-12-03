@@ -94,8 +94,16 @@ function TransitionTile({
         gap: 4,
       }}
     >
-      <DomCanvasView width={THUMB_WIDTH} height={THUMB_HEIGHT} label={`${TRANSITION_LABELS[type]} preview`} draw={draw} />
-      <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 11, textAlign: "center" }}>
+      <DomCanvasView
+        width={THUMB_WIDTH}
+        height={THUMB_HEIGHT}
+        label={`${TRANSITION_LABELS[type]} preview`}
+        draw={draw}
+      />
+      <Text
+        numberOfLines={1}
+        style={{ color: theme.colors.foreground, fontSize: 11, textAlign: "center" }}
+      >
         {TRANSITION_LABELS[type]}
       </Text>
     </Pressable>
@@ -131,7 +139,9 @@ export function TransitionsTool({ api }: ToolPanelProps) {
   const current = resolved?.clip.transition?.[resolved.edge];
   const limit = resolved ? maxTransitionDuration(document, resolved.clip, resolved.edge) : 0;
   const applied = Math.min(duration, limit || duration);
-  const problem = resolved ? transitionProblem(document, resolved.clip, resolved.edge, applied) : null;
+  const problem = resolved
+    ? transitionProblem(document, resolved.clip, resolved.edge, applied)
+    : null;
   const reason = !clip
     ? "Select a clip, then choose a transition."
     : !resolved
@@ -180,11 +190,20 @@ export function TransitionsTool({ api }: ToolPanelProps) {
               label="Remove"
               accessibilityLabel="Remove transition from target"
               disabled={busy}
-              onPress={() => resolved && api.apply({ type: "remove_transition", clipId: resolved.clip.id, edge: resolved.edge })}
+              onPress={() =>
+                resolved &&
+                api.apply({
+                  type: "remove_transition",
+                  clipId: resolved.clip.id,
+                  edge: resolved.edge,
+                })
+              }
             />
           </View>
         ) : null}
-        {reason ? <Text style={[styles.subtitle, { color: theme.colors.statusWarning }]}>{reason}</Text> : null}
+        {reason ? (
+          <Text style={[styles.subtitle, { color: theme.colors.statusWarning }]}>{reason}</Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Apply to selected cut"
@@ -207,10 +226,18 @@ export function TransitionsTool({ api }: ToolPanelProps) {
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {TRANSITION_TYPES.map((name) => (
-          <TransitionTile key={name} type={name} selected={type === name} palette={palette} onPress={() => setType(name)} />
+          <TransitionTile
+            key={name}
+            type={name}
+            selected={type === name}
+            palette={palette}
+            onPress={() => setType(name)}
+          />
         ))}
       </View>
-      <Text style={styles.subtitle}>Hover a preview to play it. Drag-and-drop onto the timeline is not available yet.</Text>
+      <Text style={styles.subtitle}>
+        Hover a preview to play it. Drag-and-drop onto the timeline is not available yet.
+      </Text>
     </ScrollView>
   );
 }

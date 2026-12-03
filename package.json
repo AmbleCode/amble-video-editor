@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Optional video editor for Amble. Agents and the panel edit one shared project.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "files": [
     "amble-plugin.json",
     "index.client.tsx",

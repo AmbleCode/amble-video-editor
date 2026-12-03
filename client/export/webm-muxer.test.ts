@@ -19,7 +19,7 @@ function vint(bytes: Uint8Array, at: number, marker: boolean): { value: number; 
 
 function children(bytes: Uint8Array, start: number, end: number): Node[] {
   const out: Node[] = [];
-  for (let at = start; at < end;) {
+  for (let at = start; at < end; ) {
     const id = vint(bytes, at, true);
     const size = vint(bytes, at + id.length, false);
     const dataStart = at + id.length + size.length;
@@ -42,13 +42,18 @@ function join(parts: Uint8Array[]): Uint8Array {
 function sample(): { bytes: Uint8Array; muxer: WebmMuxer } {
   const muxer = new WebmMuxer(
     { codec: "V_VP9", width: 640, height: 360 },
-    { codecPrivate: new Uint8Array([79, 112, 117, 115, 72, 101, 97, 100, 1, 2]), sampleRate: 48000, channels: 2 },
+    {
+      codecPrivate: new Uint8Array([79, 112, 117, 115, 72, 101, 97, 100, 1, 2]),
+      sampleRate: 48000,
+      channels: 2,
+    },
   );
   // 10 seconds at 10 fps: a keyframe every 2 seconds, audio every 20 ms.
   for (let frame = 0; frame < 100; frame += 1) {
     muxer.addVideo(new Uint8Array([frame, 1, 2, 3]), frame * 100_000, frame % 20 === 0);
   }
-  for (let packet = 0; packet < 500; packet += 1) muxer.addAudio(new Uint8Array([9, packet % 256]), packet * 20_000);
+  for (let packet = 0; packet < 500; packet += 1)
+    muxer.addAudio(new Uint8Array([9, packet % 256]), packet * 20_000);
   return { bytes: join(muxer.finish(10)), muxer };
 }
 
@@ -81,7 +86,9 @@ describe("WebmMuxer", () => {
   test("blocks are ordered by time inside each cluster, with correct relative timestamps and flags", () => {
     const { bytes } = sample();
     const segment = children(bytes, 0, bytes.length)[1]!;
-    const clusters = children(bytes, segment.dataStart, segment.end).filter((node) => node.id === 0x1f43b675);
+    const clusters = children(bytes, segment.dataStart, segment.end).filter(
+      (node) => node.id === 0x1f43b675,
+    );
     let video = 0;
     let audio = 0;
     let lastAbsolute = -1;
@@ -124,7 +131,8 @@ describe("WebmMuxer", () => {
       const inner = children(bytes, point.dataStart, point.end);
       const positions = children(bytes, inner[1]!.dataStart, inner[1]!.end);
       let position = 0;
-      for (let at = positions[1]!.dataStart; at < positions[1]!.end; at += 1) position = position * 256 + bytes[at]!;
+      for (let at = positions[1]!.dataStart; at < positions[1]!.end; at += 1)
+        position = position * 256 + bytes[at]!;
       const target = segment.dataStart + position;
       expect(Array.from(bytes.subarray(target, target + 4))).toEqual([0x1f, 0x43, 0xb6, 0x75]);
     }

@@ -39,9 +39,9 @@ export function withAlpha(color: string, alpha: number): string {
 }
 
 /**
- * Semantic tokens in the OpenReel editor's vocabulary (bg / bg-1 / bg-2 / bg-3, accent-soft,
+ * Semantic tokens in the editor's vocabulary (bg / bg-1 / bg-2 / bg-3, accent-soft,
  * track-bg, stage-bg), derived from the host PluginTheme so Amble's palette decides the colours.
- * Window < panel < inset < segmented track, as upstream layers them.
+ * Window < panel < inset < segmented track, from back to front.
  */
 export function editorTokens(theme: PluginTheme) {
   const c = theme.colors;
@@ -62,7 +62,7 @@ export function editorTokens(theme: PluginTheme) {
     accentFg: c.accentForeground,
     trackBg: withAlpha(c.foreground, 0.035),
     stageBg: c.surface0,
-    /** Upstream `--tl-bg` (1.1): the timeline well sits one step below the panels around it. */
+    /** The timeline well sits one step below the panels around it. */
     tlBg: c.surface0,
     shadow: "0 1px 2px rgba(0, 0, 0, 0.25)",
     shadowLg: "0 24px 60px rgba(0, 0, 0, 0.45)",
@@ -70,26 +70,26 @@ export function editorTokens(theme: PluginTheme) {
 }
 export type EditorTokens = ReturnType<typeof editorTokens>;
 
-/** Shared geometry (desktop values follow the upstream editor's CSS variables). */
+/** Shared geometry. Portions Copyright (c) 2024-2026 Augustus Otu and Contributors (MIT). */
 export const LAYOUT = {
   gap: 8,
   radius: 12,
-  /** Upstream `--topbar-h` (44 in OpenReel 1.1). */
+  /** Top bar height. */
   topbarHeight: 44,
-  /** Upstream action rail is 48px; ours also carries the tool labels, so it is wider. */
+  /** Wider than a 48px icon rail because it also carries the tool labels. */
   railWidth: 64,
   toolPanelWidth: 300,
-  /** Upstream `--inspector-w` (320 in OpenReel 1.1). */
+  /** Inspector width. */
   inspectorWidth: 320,
   /** Least height of the single column's dock; its panel scrolls inside it. */
   compactDockHeight: 150,
-  /** Upstream `--tl-rail` (169 in OpenReel 1.1). */
+  /** Timeline track header width. */
   trackHeaderWidth: 169,
-  /** Upstream `--tl-track` is 56 at default density. */
+  /** Track height at default density. */
   trackHeight: 48,
   /** Room for finger-sized track buttons. */
   trackHeightTouch: 56,
-  /** Upstream workspace padding and resize-handle thickness. */
+  /** Workspace padding and resize-handle thickness. */
   workspacePadding: 10,
   resizeHandle: 10,
 } as const;

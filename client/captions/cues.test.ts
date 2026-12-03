@@ -65,14 +65,20 @@ describe("speech to captions", () => {
   });
 
   test("a long stretch is split at word boundaries, covering the same time without gaps", () => {
-    const text = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen";
-    const cues = chunksToCues([{ timestamp: [0, 10], text }], { start: 0, duration: 30, inPoint: 0 }, { maxChars: 40 });
+    const text =
+      "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen";
+    const cues = chunksToCues(
+      [{ timestamp: [0, 10], text }],
+      { start: 0, duration: 30, inPoint: 0 },
+      { maxChars: 40 },
+    );
     expect(cues.length).toBeGreaterThan(2);
     expect(cues.every((cue) => cue.text.length <= 40)).toBe(true);
     expect(cues.map((cue) => cue.text).join(" ")).toBe(text);
     expect(cues[0]!.start).toBe(0);
     expect(cues.at(-1)!.end).toBeCloseTo(10, 2);
-    for (let index = 1; index < cues.length; index += 1) expect(cues[index]!.start).toBeCloseTo(cues[index - 1]!.end, 2);
+    for (let index = 1; index < cues.length; index += 1)
+      expect(cues[index]!.start).toBeCloseTo(cues[index - 1]!.end, 2);
   });
 
   test("overlapping model output is made sequential and slivers are dropped", () => {
@@ -104,18 +110,33 @@ describe("audio slice and edit", () => {
 
   const NOW = "2026-11-04T00:00:00.000Z";
   const apply = (document: EditorDocument, operation: ReturnType<typeof captionOperation>) =>
-    applyEditorOperation(document, operation, { now: NOW, actor: "manual", id: (() => { let n = 0; return () => `c${++n}`; })() });
+    applyEditorOperation(document, operation, {
+      now: NOW,
+      actor: "manual",
+      id: (() => {
+        let n = 0;
+        return () => `c${++n}`;
+      })(),
+    });
 
   test("the cues land through add_subtitle as one history step, even past 200", () => {
     const base = defaultEditorDocument(NOW);
-    const few = chunksToCues([{ timestamp: [0, 2], text: "hello world" }], { start: 0, duration: 5, inPoint: 0 });
+    const few = chunksToCues([{ timestamp: [0, 2], text: "hello world" }], {
+      start: 0,
+      duration: 5,
+      inPoint: 0,
+    });
     const one = captionOperation(few);
     expect(one.type).toBe("add_subtitle");
     const result = apply(base, one);
     expect(result.document.subtitles).toHaveLength(1);
     expect(result.document.revision).toBe(base.revision + 1);
 
-    const many = Array.from({ length: 450 }, (_, index) => ({ start: index, end: index + 0.8, text: `cue ${index}` }));
+    const many = Array.from({ length: 450 }, (_, index) => ({
+      start: index,
+      end: index + 0.8,
+      text: `cue ${index}`,
+    }));
     const batch = captionOperation(many);
     expect(batch.type).toBe("batch");
     const big = apply(base, batch);

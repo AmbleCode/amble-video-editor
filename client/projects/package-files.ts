@@ -5,7 +5,8 @@ import type { ZipEntry, ZipSource } from "../../shared/zip";
 export function fileZipSource(file: DomFile): ZipSource {
   return {
     size: file.size,
-    read: async (offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer()),
+    read: async (offset, length) =>
+      new Uint8Array(await file.slice(offset, offset + length).arrayBuffer()),
   };
 }
 

@@ -65,10 +65,9 @@ describe("patchWebmDuration", () => {
     const rebuilt = Uint8Array.from([...patch!.head, ...file.subarray(patch!.replaceUntil)]);
     expect(findFloat(rebuilt)).toBe(12500);
     // Tracks and the cluster follow unchanged.
-    expect(Array.from(rebuilt.subarray(rebuilt.length - (TRACKS.length + CLUSTER.length)))).toEqual([
-      ...TRACKS,
-      ...CLUSTER,
-    ]);
+    expect(Array.from(rebuilt.subarray(rebuilt.length - (TRACKS.length + CLUSTER.length)))).toEqual(
+      [...TRACKS, ...CLUSTER],
+    );
     // The EBML header and Segment start are unchanged.
     expect(Array.from(rebuilt.subarray(0, EBML_HEADER.length + 4 + 8))).toEqual(
       Array.from(file.subarray(0, EBML_HEADER.length + 4 + 8)),
@@ -98,19 +97,32 @@ describe("patchWebmDuration", () => {
     const patch = patchWebmDuration(file, 3)!;
     const rebuilt = Uint8Array.from([...patch.head, ...file.subarray(patch.replaceUntil)]);
     const sizeAt = EBML_HEADER.length + 4;
-    const size = ((rebuilt[sizeAt]! & 0x0f) << 24) | (rebuilt[sizeAt + 1]! << 16) | (rebuilt[sizeAt + 2]! << 8) | rebuilt[sizeAt + 3]!;
+    const size =
+      ((rebuilt[sizeAt]! & 0x0f) << 24) |
+      (rebuilt[sizeAt + 1]! << 16) |
+      (rebuilt[sizeAt + 2]! << 8) |
+      rebuilt[sizeAt + 3]!;
     expect(size).toBe(rebuilt.length - sizeAt - 4);
   });
 
   test("moves SeekHead positions that point after Info", () => {
     const seek = (target: number, position: number) =>
-      element(0x4dbb, [...element(0x53ab, id(target)), ...element(0x53ac, [position >> 8, position & 0xff])]);
+      element(0x4dbb, [
+        ...element(0x53ab, id(target)),
+        ...element(0x53ac, [position >> 8, position & 0xff]),
+      ]);
     // Position values are relative to the Segment data start.
-    const seekHeadSize = element(0x114d9b74, [...seek(0x1654ae6b, 0), ...seek(0x1f43b675, 0)]).length;
+    const seekHeadSize = element(0x114d9b74, [
+      ...seek(0x1654ae6b, 0),
+      ...seek(0x1f43b675, 0),
+    ]).length;
     const infoBytes = info();
     const tracksAt = seekHeadSize + infoBytes.length;
     const clusterAt = tracksAt + TRACKS.length;
-    const seekHead = element(0x114d9b74, [...seek(0x1654ae6b, tracksAt), ...seek(0x1f43b675, clusterAt)]);
+    const seekHead = element(0x114d9b74, [
+      ...seek(0x1654ae6b, tracksAt),
+      ...seek(0x1f43b675, clusterAt),
+    ]);
     const file = Uint8Array.from([
       ...EBML_HEADER,
       ...id(0x18538067),
@@ -132,8 +144,12 @@ describe("patchWebmDuration", () => {
     }
     expect(positions).toEqual([tracksAt + added, clusterAt + added]);
     // And the element each position names really is there.
-    expect(Array.from(rebuilt.subarray(segmentData + positions[0]!, segmentData + positions[0]! + 4))).toEqual(id(0x1654ae6b));
-    expect(Array.from(rebuilt.subarray(segmentData + positions[1]!, segmentData + positions[1]! + 4))).toEqual(id(0x1f43b675));
+    expect(
+      Array.from(rebuilt.subarray(segmentData + positions[0]!, segmentData + positions[0]! + 4)),
+    ).toEqual(id(0x1654ae6b));
+    expect(
+      Array.from(rebuilt.subarray(segmentData + positions[1]!, segmentData + positions[1]! + 4)),
+    ).toEqual(id(0x1f43b675));
   });
 
   test("leaves files alone that already have a duration, have Cues, or are not WebM", () => {

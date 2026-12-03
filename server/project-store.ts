@@ -339,10 +339,13 @@ export class ProjectStore {
       canRedo: project.future.length > 0,
       undoLabel: past?.label ?? null,
       redoLabel: future?.label ?? null,
-      jobs: project.jobs.slice(-8).reverse().map((job) => ({
-        ...job,
-        status: effectiveExportStatus(job, Number.isFinite(now) ? now : Date.now()),
-      })),
+      jobs: project.jobs
+        .slice(-8)
+        .reverse()
+        .map((job) => ({
+          ...job,
+          status: effectiveExportStatus(job, Number.isFinite(now) ? now : Date.now()),
+        })),
       videoProjectId: videoId,
       limits: {
         assets: 100,
@@ -358,7 +361,11 @@ export class ProjectStore {
     scope: VideoEditorProjectScope,
     expectedRevision: number | null,
     actor: EditorActor,
-    edit: (document: EditorDocument) => { document: EditorDocument; label: string; changed: boolean },
+    edit: (document: EditorDocument) => {
+      document: EditorDocument;
+      label: string;
+      changed: boolean;
+    },
   ): Promise<EditorSnapshot> {
     return this.mutate(scope, (project, videoId) => {
       if (expectedRevision !== null && project.document.revision !== expectedRevision) {
@@ -465,10 +472,14 @@ export class ProjectStore {
     scope: VideoEditorProjectScope,
     action: (project: VideoEditorProject) => void | Promise<void>,
   ): Promise<EditorSnapshot> {
-    return this.mutate(scope, async (project, videoId) => {
-      await action(project);
-      return this.toSnapshot(project, videoId);
-    }, false);
+    return this.mutate(
+      scope,
+      async (project, videoId) => {
+        await action(project);
+        return this.toSnapshot(project, videoId);
+      },
+      false,
+    );
   }
 
   async readProject(scope: VideoEditorProjectScope): Promise<VideoEditorProject> {
@@ -556,8 +567,10 @@ export class ProjectStore {
   ): Promise<{ videoProjectId: string; snapshot: EditorSnapshot }> {
     return this.indexMutate(scope, async (index) => {
       if (index.order.length >= MAX_VIDEO_PROJECTS) throw new Error("VIDEO_EDITOR_PROJECT_LIMIT");
-      const slug = this.id().replace(/[^A-Za-z0-9]/g, "").slice(0, 24) ||
-        randomUUID().replace(/-/g, "").slice(0, 24);
+      const slug =
+        this.id()
+          .replace(/[^A-Za-z0-9]/g, "")
+          .slice(0, 24) || randomUUID().replace(/-/g, "").slice(0, 24);
       const videoId = `vp_${slug}`;
       if (index.order.includes(videoId)) throw new Error("VIDEO_EDITOR_PROJECT_LIMIT");
       const project = this.blankProject(scope);
@@ -637,7 +650,7 @@ export class ProjectStore {
       delete index.opened[videoId];
       if (index.active === videoId) {
         const recent = [...index.order].sort((left, right) =>
-          (index.opened[right] ?? "") < (index.opened[left] ?? "") ? -1 : 1
+          (index.opened[right] ?? "") < (index.opened[left] ?? "") ? -1 : 1,
         );
         index.active = recent[0] ?? index.order[0]!;
       }

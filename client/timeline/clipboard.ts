@@ -17,7 +17,8 @@ export type Plan =
   | { ok: true; operation: EditorOperation }
   | { ok: false; reason: string; code?: string };
 
-const refuse = (reason: string, code?: string): Plan => (code ? { ok: false, reason, code } : { ok: false, reason });
+const refuse = (reason: string, code?: string): Plan =>
+  code ? { ok: false, reason, code } : { ok: false, reason };
 
 function trackOf(document: EditorDocument, trackId: string): VideoTrack | undefined {
   return document.tracks.find((track) => track.id === trackId);
@@ -35,7 +36,11 @@ export function copyClips(clips: readonly VideoClip[]): VideoClip[] {
 }
 
 /** Whether a clip of this kind can sit on that track (the same rules core enforces). */
-export function trackAccepts(document: EditorDocument, track: VideoTrack, clip: VideoClip): boolean {
+export function trackAccepts(
+  document: EditorDocument,
+  track: VideoTrack,
+  clip: VideoClip,
+): boolean {
   if (clip.kind === "title" || clip.kind === "shape") return track.kind === "title";
   if (clip.kind === "adjustment") return track.kind === "video";
   const asset = document.assets.find((candidate) => candidate.id === clip.assetId);
@@ -48,9 +53,15 @@ export function trackAccepts(document: EditorDocument, track: VideoTrack, clip: 
 function batch(operations: SingleEditorOperation[]): Plan {
   if (operations.length === 0) return refuse("Nothing to do.");
   if (operations.length > BATCH_LIMIT)
-    return refuse(`Select at most ${BATCH_LIMIT} clips for this action.`, "VIDEO_EDITOR_SELECTION_LIMIT");
+    return refuse(
+      `Select at most ${BATCH_LIMIT} clips for this action.`,
+      "VIDEO_EDITOR_SELECTION_LIMIT",
+    );
   const [only] = operations;
-  return { ok: true, operation: operations.length === 1 && only ? only : { type: "batch", operations } };
+  return {
+    ok: true,
+    operation: operations.length === 1 && only ? only : { type: "batch", operations },
+  };
 }
 
 function lockedRefusal(): Plan {
@@ -72,7 +83,11 @@ export function planRippleDelete(document: EditorDocument, clips: readonly Video
 }
 
 /** Splits every selected clip the playhead is inside. */
-export function planSplit(document: EditorDocument, clips: readonly VideoClip[], playhead: number): Plan {
+export function planSplit(
+  document: EditorDocument,
+  clips: readonly VideoClip[],
+  playhead: number,
+): Plan {
   const hit = clips.filter(
     (clip) => playhead > clip.start + 0.05 && playhead < clip.start + clip.duration - 0.05,
   );
@@ -86,7 +101,8 @@ export function planDuplicate(document: EditorDocument, clips: readonly VideoCli
   if (clips.length === 0) return refuse("Select a clip first.");
   if (clips.some((clip) => isLocked(document, clip.trackId))) return lockedRefusal();
   const [only] = clips;
-  if (clips.length === 1 && only) return { ok: true, operation: { type: "duplicate_clip", clipId: only.id } };
+  if (clips.length === 1 && only)
+    return { ok: true, operation: { type: "duplicate_clip", clipId: only.id } };
   const end = Math.max(...clips.map((clip) => clip.start + clip.duration));
   return {
     ok: true,
@@ -107,9 +123,12 @@ export function pasteTarget(
   const sources = [...new Set(clipboard.map((clip) => clip.trackId))];
   if (sources.length !== 1) return undefined;
   const focused = focusedTrackId ? trackOf(document, focusedTrackId) : undefined;
-  if (focused && clipboard.every((clip) => trackAccepts(document, focused, clip))) return focused.id;
+  if (focused && clipboard.every((clip) => trackAccepts(document, focused, clip)))
+    return focused.id;
   if (sources[0] && trackOf(document, sources[0])) return sources[0];
-  return document.tracks.find((track) => clipboard.every((clip) => trackAccepts(document, track, clip)))?.id;
+  return document.tracks.find((track) =>
+    clipboard.every((clip) => trackAccepts(document, track, clip)),
+  )?.id;
 }
 
 export function planPaste(
@@ -123,7 +142,8 @@ export function planPaste(
   if (trackId === undefined && sources.size === 1)
     return refuse("There is no track that fits the copied clip.", "VIDEO_EDITOR_TRACK_KIND");
   if (trackId !== undefined && isLocked(document, trackId)) return lockedRefusal();
-  if (trackId === undefined && [...sources].some((id) => isLocked(document, id))) return lockedRefusal();
+  if (trackId === undefined && [...sources].some((id) => isLocked(document, id)))
+    return lockedRefusal();
   return {
     ok: true,
     operation: {
@@ -145,7 +165,14 @@ export function planMoveSelection(
   if (clips.some((clip) => isLocked(document, clip.trackId))) return lockedRefusal();
   const [only] = clips;
   if (clips.length === 1 && only && !delta.trackOffset) {
-    return { ok: true, operation: { type: "move_clip", clipId: only.id, start: Math.max(0, only.start + delta.offset) } };
+    return {
+      ok: true,
+      operation: {
+        type: "move_clip",
+        clipId: only.id,
+        start: Math.max(0, only.start + delta.offset),
+      },
+    };
   }
   return {
     ok: true,

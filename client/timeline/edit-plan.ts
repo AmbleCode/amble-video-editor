@@ -43,8 +43,13 @@ function clipSpeed(clip: VideoClip): number {
   return clip.kind === "media" ? (clip.speed ?? 1) : 1;
 }
 
-function assetOf(document: Pick<EditorDocument, "assets">, clip: VideoClip): VideoAsset | undefined {
-  return clip.kind === "media" ? document.assets.find((asset) => asset.id === clip.assetId) : undefined;
+function assetOf(
+  document: Pick<EditorDocument, "assets">,
+  clip: VideoClip,
+): VideoAsset | undefined {
+  return clip.kind === "media"
+    ? document.assets.find((asset) => asset.id === clip.assetId)
+    : undefined;
 }
 
 /** Seconds of source media a media clip can still play from `inPoint`, or `null` if unbounded. */
@@ -74,7 +79,11 @@ interface Block {
   end: number;
 }
 
-function blocksOnTrack(document: Pick<EditorDocument, "clips">, trackId: string, exceptId: string): Block[] {
+function blocksOnTrack(
+  document: Pick<EditorDocument, "clips">,
+  trackId: string,
+  exceptId: string,
+): Block[] {
   return document.clips
     .filter((clip) => clip.trackId === trackId && clip.id !== exceptId)
     .map((clip) => ({ start: clip.start, end: clip.start + clip.duration }))
@@ -85,7 +94,11 @@ function blocksOnTrack(document: Pick<EditorDocument, "clips">, trackId: string,
  * The start closest to `desired` where a clip of `duration` fits between `blocks` (and
  * inside the project length). `null` means there is no room at all.
  */
-export function fitInGap(blocks: readonly Block[], duration: number, desired: number): number | null {
+export function fitInGap(
+  blocks: readonly Block[],
+  duration: number,
+  desired: number,
+): number | null {
   const gaps: Block[] = [];
   let cursor = 0;
   for (const block of blocks) {
@@ -104,9 +117,16 @@ export function fitInGap(blocks: readonly Block[], duration: number, desired: nu
 }
 
 /** Applies the operation to a copy of the document and reports the code it would be rejected with. */
-export function previewRejection(document: EditorDocument, operation: EditorOperation): string | null {
+export function previewRejection(
+  document: EditorDocument,
+  operation: EditorOperation,
+): string | null {
   try {
-    applyEditorOperation(document, operation, { now: document.updatedAt, actor: "manual", id: () => "preview" });
+    applyEditorOperation(document, operation, {
+      now: document.updatedAt,
+      actor: "manual",
+      id: () => "preview",
+    });
     return null;
   } catch (error) {
     return errorCode(error);
@@ -140,7 +160,9 @@ export function planMove(
   if (!clip) return null;
   let trackId = clip.trackId;
   let refusedTrack: MovePlan["refusedTrack"] = null;
-  const target = input.trackId ? document.tracks.find((track) => track.id === input.trackId) : undefined;
+  const target = input.trackId
+    ? document.tracks.find((track) => track.id === input.trackId)
+    : undefined;
   if (target && target.id !== clip.trackId) {
     if (target.locked) refusedTrack = "locked";
     else if (!trackAccepts(document, clip, target)) refusedTrack = "kind";
@@ -218,7 +240,10 @@ export function planTrim(
   const minimum = minClipSeconds(document.fps);
   const end = clip.start + clip.duration;
   const siblings = blocksOnTrack(document, clip.trackId, clip.id);
-  const previousEnd = Math.max(0, ...siblings.filter((block) => block.end <= clip.start + TOUCH).map((b) => b.end));
+  const previousEnd = Math.max(
+    0,
+    ...siblings.filter((block) => block.end <= clip.start + TOUCH).map((b) => b.end),
+  );
   const nextStart = Math.min(
     VIDEO_EDITOR_MAX_DURATION,
     ...siblings.filter((block) => block.start >= end - TOUCH).map((block) => block.start),
@@ -236,7 +261,10 @@ export function planTrim(
   if (edge === "end") {
     const sourceEnd = limit === null ? Infinity : clip.start + (limit - clip.inPoint) / speed;
     const maximum = Math.min(nextStart, sourceEnd);
-    const clamped = Math.min(Math.max(proposed, clip.start + minimum), Math.max(maximum, clip.start + minimum));
+    const clamped = Math.min(
+      Math.max(proposed, clip.start + minimum),
+      Math.max(maximum, clip.start + minimum),
+    );
     if (Math.abs(clamped - proposed) > EPSILON) snap = null;
     const duration = roundTime(clamped - clip.start);
     const changed = Math.abs(duration - clip.duration) > EPSILON;
@@ -252,14 +280,24 @@ export function planTrim(
       rejection: operation ? previewRejection(document, operation) : null,
     };
   }
-  const earliest = Math.max(previousEnd, clip.kind === "media" ? clip.start - clip.inPoint / speed : 0);
+  const earliest = Math.max(
+    previousEnd,
+    clip.kind === "media" ? clip.start - clip.inPoint / speed : 0,
+  );
   const latest = end - minimum;
   const clamped = Math.min(Math.max(proposed, earliest), Math.max(latest, earliest));
   if (Math.abs(clamped - proposed) > EPSILON) snap = null;
   const start = roundTime(clamped);
   const delta = start - clip.start;
   if (Math.abs(delta) < EPSILON) {
-    return { start: clip.start, duration: clip.duration, inPoint: clip.inPoint, snap, operation: null, rejection: null };
+    return {
+      start: clip.start,
+      duration: clip.duration,
+      inPoint: clip.inPoint,
+      snap,
+      operation: null,
+      rejection: null,
+    };
   }
   const duration = roundTime(end - start);
   const inPoint = clip.kind === "media" ? roundTime(Math.max(0, clip.inPoint + delta * speed)) : 0;
@@ -270,7 +308,14 @@ export function planTrim(
     type: "batch",
     operations: delta > 0 ? [trim, move] : [move, trim],
   };
-  return { start, duration, inPoint, snap, operation, rejection: previewRejection(document, operation) };
+  return {
+    start,
+    duration,
+    inPoint,
+    snap,
+    operation,
+    rejection: previewRejection(document, operation),
+  };
 }
 
 /** Q and W: trim an edge inward to the playhead. No-op unless the playhead is inside the clip. */
@@ -283,14 +328,21 @@ export function planTrimToTime(
   const clip = document.clips.find((candidate) => candidate.id === clipId);
   if (!clip || isTrackLocked(document, clip.trackId)) return null;
   const minimum = minClipSeconds(document.fps);
-  if (time <= clip.start + minimum - EPSILON || time >= clip.start + clip.duration - minimum + EPSILON) {
+  if (
+    time <= clip.start + minimum - EPSILON ||
+    time >= clip.start + clip.duration - minimum + EPSILON
+  ) {
     return null;
   }
   return planTrim(document, clipId, edge, time, null);
 }
 
 /** Moves a clip by `delta` seconds with no snapping (the keyboard nudge). */
-export function planNudge(document: EditorDocument, clipId: string, delta: number): MovePlan | null {
+export function planNudge(
+  document: EditorDocument,
+  clipId: string,
+  delta: number,
+): MovePlan | null {
   const clip = document.clips.find((candidate) => candidate.id === clipId);
   if (!clip || isTrackLocked(document, clip.trackId)) return null;
   return planMove(document, clipId, { start: clip.start + delta, snap: null });
@@ -307,17 +359,25 @@ export function planSplit(
   selectedClipId: string | null,
 ): EditorOperation | null {
   const under = (clip: VideoClip) =>
-    playhead - clip.start >= MIN_SPLIT_SIDE && clip.start + clip.duration - playhead >= MIN_SPLIT_SIDE;
+    playhead - clip.start >= MIN_SPLIT_SIDE &&
+    clip.start + clip.duration - playhead >= MIN_SPLIT_SIDE;
   const splittable = (clip: VideoClip) => under(clip) && !isTrackLocked(document, clip.trackId);
-  const selected = selectedClipId ? document.clips.find((clip) => clip.id === selectedClipId) : undefined;
+  const selected = selectedClipId
+    ? document.clips.find((clip) => clip.id === selectedClipId)
+    : undefined;
   // A selected clip under the playhead is the only target, even if its track is locked
   // (then nothing is split rather than something the user did not point at).
-  const targets = selected && under(selected) ? (splittable(selected) ? [selected] : []) : document.clips.filter(splittable);
+  const targets =
+    selected && under(selected)
+      ? splittable(selected)
+        ? [selected]
+        : []
+      : document.clips.filter(splittable);
   if (targets.length === 0) return null;
   const at = roundTime(playhead);
-  const operations = targets.slice(0, 20).map(
-    (clip): SingleEditorOperation => ({ type: "split_clip", clipId: clip.id, at }),
-  );
+  const operations = targets
+    .slice(0, 20)
+    .map((clip): SingleEditorOperation => ({ type: "split_clip", clipId: clip.id, at }));
   const [only] = operations;
   return operations.length === 1 && only ? only : { type: "batch", operations };
 }

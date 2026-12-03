@@ -8,7 +8,15 @@ import {
   type EditorOperation,
 } from "../editor";
 import { buildVideoCapabilities } from "../capabilities";
-import { MAX_MARKERS, exportSpan, markerAt, rangeWithIn, rangeWithOut, resolveWorkRange, sortedMarkers } from "./markers";
+import {
+  MAX_MARKERS,
+  exportSpan,
+  markerAt,
+  rangeWithIn,
+  rangeWithOut,
+  resolveWorkRange,
+  sortedMarkers,
+} from "./markers";
 
 const NOW = "2026-11-02T00:00:00.000Z";
 
@@ -42,11 +50,17 @@ describe("marker operations", () => {
     const again = run(document, { type: "add_marker", time: 3.0004, label: "A" }, ["m2"]);
     expect(again.changed).toBe(false);
     expect(again.document).toBe(document);
-    expect(run(document, { type: "add_marker", time: 3, label: "B" }, ["m2"]).document.markers).toHaveLength(2);
+    expect(
+      run(document, { type: "add_marker", time: 3, label: "B" }, ["m2"]).document.markers,
+    ).toHaveLength(2);
   });
 
   test("the marker limit is enforced with a stable code", () => {
-    const markers = Array.from({ length: MAX_MARKERS }, (_, index) => ({ id: `m${index}`, time: index / 10, label: "" }));
+    const markers = Array.from({ length: MAX_MARKERS }, (_, index) => ({
+      id: `m${index}`,
+      time: index / 10,
+      label: "",
+    }));
     const full = { ...empty(), markers };
     expect(() => run(full, { type: "add_marker", time: 400 })).toThrow("VIDEO_EDITOR_MARKER_LIMIT");
   });
@@ -56,10 +70,17 @@ describe("marker operations", () => {
     const moved = run(base, { type: "update_marker", markerId: "m1", time: 9 });
     expect(moved.document.markers).toEqual([{ id: "m1", time: 9, label: "A" }]);
     expect(moved.label).toBe("Move marker");
-    const renamed = run(base, { type: "update_marker", markerId: "m1", label: "B", color: "#ff0000" });
+    const renamed = run(base, {
+      type: "update_marker",
+      markerId: "m1",
+      label: "B",
+      color: "#ff0000",
+    });
     expect(renamed.document.markers).toEqual([{ id: "m1", time: 3, label: "B", color: "#ff0000" }]);
     expect(renamed.label).toBe("Edit marker");
-    expect(run(base, { type: "update_marker", markerId: "m1", time: 3, label: "A" }).changed).toBe(false);
+    expect(run(base, { type: "update_marker", markerId: "m1", time: 3, label: "A" }).changed).toBe(
+      false,
+    );
   });
 
   test("update_marker re-sorts when a marker passes another", () => {
@@ -73,16 +94,34 @@ describe("marker operations", () => {
     const base = run(empty(), { type: "add_marker", time: 3 }, ["m1"]).document;
     const removed = run(base, { type: "remove_marker", markerId: "m1" });
     expect(removed.document.markers).toBeUndefined();
-    expect(() => run(base, { type: "remove_marker", markerId: "zz" })).toThrow("VIDEO_EDITOR_MARKER_NOT_FOUND");
-    expect(() => run(base, { type: "update_marker", markerId: "zz", time: 1 })).toThrow("VIDEO_EDITOR_MARKER_NOT_FOUND");
+    expect(() => run(base, { type: "remove_marker", markerId: "zz" })).toThrow(
+      "VIDEO_EDITOR_MARKER_NOT_FOUND",
+    );
+    expect(() => run(base, { type: "update_marker", markerId: "zz", time: 1 })).toThrow(
+      "VIDEO_EDITOR_MARKER_NOT_FOUND",
+    );
   });
 
   test("marker times outside the project length are rejected by the schema", () => {
     expect(editorOperationSchema.safeParse({ type: "add_marker", time: -1 }).success).toBe(false);
-    expect(editorOperationSchema.safeParse({ type: "add_marker", time: 99_999 }).success).toBe(false);
-    expect(editorOperationSchema.safeParse({ type: "add_marker", time: 1, label: "x".repeat(81) }).success).toBe(false);
-    expect(editorOperationSchema.safeParse({ type: "add_marker", time: 1, extra: true }).success).toBe(false);
-    expect(editorOperationSchema.safeParse({ type: "add_marker", time: 1, label: "ok", color: "#00ff00" }).success).toBe(true);
+    expect(editorOperationSchema.safeParse({ type: "add_marker", time: 99_999 }).success).toBe(
+      false,
+    );
+    expect(
+      editorOperationSchema.safeParse({ type: "add_marker", time: 1, label: "x".repeat(81) })
+        .success,
+    ).toBe(false);
+    expect(
+      editorOperationSchema.safeParse({ type: "add_marker", time: 1, extra: true }).success,
+    ).toBe(false);
+    expect(
+      editorOperationSchema.safeParse({
+        type: "add_marker",
+        time: 1,
+        label: "ok",
+        color: "#00ff00",
+      }).success,
+    ).toBe(true);
   });
 
   test("markers survive validation, a batch and a JSON round trip", () => {
@@ -108,13 +147,22 @@ describe("work range operations", () => {
     const set = run(empty(), { type: "set_range", in: 1, out: 4.5 });
     expect(set.document.range).toEqual({ in: 1, out: 4.5 });
     expect(run(set.document, { type: "set_range", in: 1, out: 4.5 }).changed).toBe(false);
-    expect(run(set.document, { type: "set_range", in: 2, out: 4.5 }).document.range).toEqual({ in: 2, out: 4.5 });
+    expect(run(set.document, { type: "set_range", in: 2, out: 4.5 }).document.range).toEqual({
+      in: 2,
+      out: 4.5,
+    });
   });
 
   test("set_range requires out after in", () => {
-    expect(() => run(empty(), { type: "set_range", in: 4, out: 4 })).toThrow("VIDEO_EDITOR_RANGE_INVALID");
-    expect(() => run(empty(), { type: "set_range", in: 5, out: 2 })).toThrow("VIDEO_EDITOR_RANGE_INVALID");
-    expect(() => run(empty(), { type: "set_range", in: 1, out: 1.01 })).toThrow("VIDEO_EDITOR_RANGE_INVALID");
+    expect(() => run(empty(), { type: "set_range", in: 4, out: 4 })).toThrow(
+      "VIDEO_EDITOR_RANGE_INVALID",
+    );
+    expect(() => run(empty(), { type: "set_range", in: 5, out: 2 })).toThrow(
+      "VIDEO_EDITOR_RANGE_INVALID",
+    );
+    expect(() => run(empty(), { type: "set_range", in: 1, out: 1.01 })).toThrow(
+      "VIDEO_EDITOR_RANGE_INVALID",
+    );
   });
 
   test("clear_range removes it and is a no-op without one", () => {
@@ -177,7 +225,13 @@ describe("markers feature registration", () => {
     expect(feature.status.operations).toBe(true);
     expect(feature.status.ui).toBe(true);
     expect(capabilities.operations).toEqual(
-      expect.arrayContaining(["add_marker", "remove_marker", "update_marker", "set_range", "clear_range"]),
+      expect.arrayContaining([
+        "add_marker",
+        "remove_marker",
+        "update_marker",
+        "set_range",
+        "clear_range",
+      ]),
     );
   });
 });

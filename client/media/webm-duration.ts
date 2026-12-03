@@ -125,7 +125,7 @@ export function patchWebmDuration(prefix: Uint8Array, seconds: number): WebmPatc
   if (!info || info.end > prefix.length) return null;
 
   let timecodeScale = 1_000_000;
-  for (let child = info.dataStart; child < info.end;) {
+  for (let child = info.dataStart; child < info.end; ) {
     const element = readElement(prefix, child);
     if (!element || element.end < 0 || element.end > info.end) return null;
     if (element.id === ID_TIMECODE_SCALE) {
@@ -143,23 +143,18 @@ export function patchWebmDuration(prefix: Uint8Array, seconds: number): WebmPatc
   const children = prefix.subarray(info.dataStart, info.end);
   const infoSize = writeVint(children.length + duration.length, Math.max(info.sizeLength, 2));
   if (!infoSize) return null;
-  const infoBytes = [
-    ...idBytes(ID_INFO),
-    ...infoSize,
-    ...children,
-    ...duration,
-  ];
+  const infoBytes = [...idBytes(ID_INFO), ...infoSize, ...children, ...duration];
   const delta = infoBytes.length - (info.end - info.start);
 
   // Everything between the Segment start and Info stays; anything after Info shifts by
   // `delta`, so absolute positions recorded in a SeekHead must follow.
   const before = prefix.slice(0, info.start);
   for (const head of seekHeads) {
-    for (let seek = head.dataStart; seek < head.end;) {
+    for (let seek = head.dataStart; seek < head.end; ) {
       const entry = readElement(before, seek);
       if (!entry || entry.end < 0) return null;
       if (entry.id === ID_SEEK) {
-        for (let field = entry.dataStart; field < entry.end;) {
+        for (let field = entry.dataStart; field < entry.end; ) {
           const part = readElement(before, field);
           if (!part || part.end < 0) return null;
           if (part.id === ID_SEEK_POSITION) {
@@ -203,7 +198,9 @@ export async function fixWebmDuration(
   seconds: number,
 ): Promise<DomBlob> {
   try {
-    const prefix = new Uint8Array(await blob.slice(0, Math.min(blob.size, PREFIX_BYTES)).arrayBuffer());
+    const prefix = new Uint8Array(
+      await blob.slice(0, Math.min(blob.size, PREFIX_BYTES)).arrayBuffer(),
+    );
     const patch = patchWebmDuration(prefix, seconds);
     if (!patch) return blob;
     return new browser.Blob(

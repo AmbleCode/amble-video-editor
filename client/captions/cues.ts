@@ -1,9 +1,6 @@
 // Turning recognised speech into captions. Pure: no model, no browser.
 
-import {
-  MAX_CUES_PER_OPERATION,
-  MAX_SUBTITLE_CUES,
-} from "../../shared/features/subtitles";
+import { MAX_CUES_PER_OPERATION, MAX_SUBTITLE_CUES } from "../../shared/features/subtitles";
 import { sourceSpan } from "../../shared/features/speed";
 
 /** What the recogniser returns for each stretch of speech: seconds from the start of the audio it was given. */
@@ -33,9 +30,7 @@ const MIN_CUE_SECONDS = 0.1;
 function isNonSpeech(text: string): boolean {
   const stripped = text.trim();
   return (
-    stripped.length === 0 ||
-    /^[[(*♪].*[\])*♪]$/.test(stripped) ||
-    /^[\s♪.…-]+$/.test(stripped)
+    stripped.length === 0 || /^[[(*♪].*[\])*♪]$/.test(stripped) || /^[\s♪.…-]+$/.test(stripped)
   );
 }
 
@@ -111,7 +106,10 @@ export function captionOperation(
 ): AddSubtitleOperation | { type: "batch"; operations: AddSubtitleOperation[] } {
   const operations: AddSubtitleOperation[] = [];
   for (let index = 0; index < cues.length; index += MAX_CUES_PER_OPERATION) {
-    operations.push({ type: "add_subtitle", cues: cues.slice(index, index + MAX_CUES_PER_OPERATION) as CaptionCue[] });
+    operations.push({
+      type: "add_subtitle",
+      cues: cues.slice(index, index + MAX_CUES_PER_OPERATION) as CaptionCue[],
+    });
   }
   return operations.length === 1 ? operations[0]! : { type: "batch", operations };
 }
@@ -129,7 +127,12 @@ export function clipAudioSlice(
 ): Float32Array {
   const total = channels[0]?.length ?? 0;
   const from = Math.min(total, Math.max(0, Math.round(clip.inPoint * sampleRate)));
-  const to = Math.min(total, Math.round((clip.inPoint + sourceSpan({ duration: clip.duration, speed: clip.speed })) * sampleRate));
+  const to = Math.min(
+    total,
+    Math.round(
+      (clip.inPoint + sourceSpan({ duration: clip.duration, speed: clip.speed })) * sampleRate,
+    ),
+  );
   const out = new Float32Array(Math.max(0, to - from));
   for (let index = 0; index < out.length; index += 1) {
     let sum = 0;

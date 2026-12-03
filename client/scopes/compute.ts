@@ -26,7 +26,8 @@ export interface ScopeFrame {
   };
 }
 
-export const luma709 = (r: number, g: number, b: number): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+export const luma709 = (r: number, g: number, b: number): number =>
+  0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** Analyse RGBA pixels, sampling at most `maxPixels` of them (every nth) to stay cheap. */
 export function computeScopes(
@@ -39,7 +40,9 @@ export function computeScopes(
   const stride = Math.max(1, Math.ceil(total / maxPixels));
   const bins = () => new Array<number>(SCOPE_BINS).fill(0);
   const histogram = { luma: bins(), r: bins(), g: bins(), b: bins() };
-  const waveform = Array.from({ length: WAVEFORM_ROWS }, () => new Array<number>(WAVEFORM_COLUMNS).fill(0));
+  const waveform = Array.from({ length: WAVEFORM_ROWS }, () =>
+    new Array<number>(WAVEFORM_COLUMNS).fill(0),
+  );
   let count = 0;
   let sumLuma = 0;
   let minLuma = 255;
@@ -60,8 +63,12 @@ export function computeScopes(
     histogram.g[bin(g)]! += 1;
     histogram.b[bin(b)]! += 1;
     histogram.luma[bin(y)]! += 1;
-    const column = Math.min(WAVEFORM_COLUMNS - 1, Math.floor(((pixel % width) / width) * WAVEFORM_COLUMNS));
-    const row = WAVEFORM_ROWS - 1 - Math.min(WAVEFORM_ROWS - 1, Math.floor((y / 256) * WAVEFORM_ROWS));
+    const column = Math.min(
+      WAVEFORM_COLUMNS - 1,
+      Math.floor(((pixel % width) / width) * WAVEFORM_COLUMNS),
+    );
+    const row =
+      WAVEFORM_ROWS - 1 - Math.min(WAVEFORM_ROWS - 1, Math.floor((y / 256) * WAVEFORM_ROWS));
     waveform[row]![column]! += 1;
     sumLuma += y;
     minLuma = Math.min(minLuma, y);

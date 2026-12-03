@@ -59,7 +59,10 @@ export function cutSelection(api: EditorApi): void {
 }
 
 /** Pastes at the playhead (or `time`) on the focused track (or `trackId`). */
-export function pasteAtPlayhead(api: EditorApi, options: { trackId?: string; time?: number } = {}): void {
+export function pasteAtPlayhead(
+  api: EditorApi,
+  options: { trackId?: string; time?: number } = {},
+): void {
   const { clipboard, playhead, focusedTrackId } = api.store.get();
   run(
     api,

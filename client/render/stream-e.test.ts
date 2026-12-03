@@ -36,7 +36,8 @@ function fakeContext(options: { nativeSpacing?: boolean } = {}) {
     {},
     {
       get(_target, key: string) {
-        if (key === "measureText") return (text: string) => ({ width: Array.from(text).length * 10 });
+        if (key === "measureText")
+          return (text: string) => ({ width: Array.from(text).length * 10 });
         if (key in props) return props[key];
         return (...args: unknown[]) => {
           calls.push({ name: key, args, props: { ...props } });
@@ -65,24 +66,63 @@ const documentStub = (overrides: Partial<EditorDocument> = {}) =>
     ...overrides,
   }) as unknown as EditorDocument;
 
-function titleClip(title: Record<string, unknown>, overrides: Record<string, unknown> = {}): VideoClip {
+function titleClip(
+  title: Record<string, unknown>,
+  overrides: Record<string, unknown> = {},
+): VideoClip {
   return {
-    id: "t1", kind: "title", trackId: "T1", start: 0, duration: 4, inPoint: 0, opacity: 1, volume: 0, muted: true,
-    title: { text: "Hello world", fontSize: 64, color: "#ffffff", background: "#000000", position: "bottom", ...title },
+    id: "t1",
+    kind: "title",
+    trackId: "T1",
+    start: 0,
+    duration: 4,
+    inPoint: 0,
+    opacity: 1,
+    volume: 0,
+    muted: true,
+    title: {
+      text: "Hello world",
+      fontSize: 64,
+      color: "#ffffff",
+      background: "#000000",
+      position: "bottom",
+      ...title,
+    },
     ...overrides,
   } as VideoClip;
 }
 
-function runTitle(title: Record<string, unknown>, options: { clipTime?: number; nativeSpacing?: boolean; document?: EditorDocument } = {}) {
+function runTitle(
+  title: Record<string, unknown>,
+  options: { clipTime?: number; nativeSpacing?: boolean; document?: EditorDocument } = {},
+) {
   const { ctx, calls, props } = fakeContext({ nativeSpacing: options.nativeSpacing });
   const clip = titleClip(title);
   const frameTime = options.clipTime ?? 1;
   const input = {
-    ctx, clip, document: options.document ?? documentStub(), frameTime, element: null, asset: null,
-    sourceWidth: 0, sourceHeight: 0, canvasWidth: 1280, canvasHeight: 720, playing: false,
-    state: createFrameState({ clip, frameTime, canvasWidth: 1280, canvasHeight: 720, sourceWidth: 0, sourceHeight: 0 }),
+    ctx,
+    clip,
+    document: options.document ?? documentStub(),
+    frameTime,
+    element: null,
+    asset: null,
+    sourceWidth: 0,
+    sourceHeight: 0,
+    canvasWidth: 1280,
+    canvasHeight: 720,
+    playing: false,
+    state: createFrameState({
+      clip,
+      frameTime,
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      sourceWidth: 0,
+      sourceHeight: 0,
+    }),
     seek: async () => true,
-    scratch: () => { throw new Error("no scratch"); },
+    scratch: () => {
+      throw new Error("no scratch");
+    },
   } as unknown as RenderStageInput;
   textStage.run(input);
   return { calls, props, names: calls.map((call) => call.name) };
@@ -102,7 +142,9 @@ describe("text stage", () => {
     const [text] = of(calls, "fillText");
     expect(text!.args[0]).toBe("Hello world");
     expect(text!.props.fillStyle).toBe("#ffffff");
-    expect(text!.props.font).toBe('600 64px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif');
+    expect(text!.props.font).toBe(
+      '600 64px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    );
     expect(text!.props.textAlign).toBe("left");
     expect(text!.args[1]).toBeCloseTo((1280 - 110) / 2, 6);
     expect(of(calls, "strokeText")).toHaveLength(0);
@@ -123,10 +165,29 @@ describe("text stage", () => {
     const small = fakeContext();
     const clip = titleClip({});
     textStage.run({
-      ctx: small.ctx, clip, document: documentStub({ height: 1440 }), frameTime: 1, element: null, asset: null,
-      sourceWidth: 0, sourceHeight: 0, canvasWidth: 1280, canvasHeight: 720, playing: false,
-      state: createFrameState({ clip, frameTime: 1, canvasWidth: 1280, canvasHeight: 720, sourceWidth: 0, sourceHeight: 0 }),
-      seek: async () => true, scratch: () => { throw new Error("x"); },
+      ctx: small.ctx,
+      clip,
+      document: documentStub({ height: 1440 }),
+      frameTime: 1,
+      element: null,
+      asset: null,
+      sourceWidth: 0,
+      sourceHeight: 0,
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      playing: false,
+      state: createFrameState({
+        clip,
+        frameTime: 1,
+        canvasWidth: 1280,
+        canvasHeight: 720,
+        sourceWidth: 0,
+        sourceHeight: 0,
+      }),
+      seek: async () => true,
+      scratch: () => {
+        throw new Error("x");
+      },
     } as unknown as RenderStageInput);
     expect(of(small.calls, "fillText")[0]!.props.font).toContain("32px");
   });
@@ -157,7 +218,11 @@ describe("text stage", () => {
   });
 
   test("outline strokes under the fill with a round join, shadow applies to the text", () => {
-    const { calls } = runTitle({ outline: { color: "#ff0000", width: 4 }, shadow: { color: "#000000", blur: 10, x: 2, y: 3, opacity: 0.5 }, boxOpacity: 0 });
+    const { calls } = runTitle({
+      outline: { color: "#ff0000", width: 4 },
+      shadow: { color: "#000000", blur: 10, x: 2, y: 3, opacity: 0.5 },
+      boxOpacity: 0,
+    });
     const names = calls.map((call) => call.name);
     expect(names.indexOf("strokeText")).toBeGreaterThanOrEqual(0);
     expect(names.indexOf("strokeText")).toBeLessThan(names.indexOf("fillText"));
@@ -173,7 +238,11 @@ describe("text stage", () => {
   });
 
   test("a shadow without an outline lands on the fill", () => {
-    const fill = of(runTitle({ shadow: { color: "#102030", blur: 6, x: 0, y: 2, opacity: 1 }, boxOpacity: 0 }).calls, "fillText")[0]!;
+    const fill = of(
+      runTitle({ shadow: { color: "#102030", blur: 6, x: 0, y: 2, opacity: 1 }, boxOpacity: 0 })
+        .calls,
+      "fillText",
+    )[0]!;
     expect(fill.props.shadowBlur).toBe(6);
     expect(fill.props.shadowColor).toBe("rgba(16, 32, 48, 1)");
   });
@@ -189,20 +258,35 @@ describe("text stage", () => {
   });
 
   test("wraps long text at maxWidth and keeps explicit line breaks", () => {
-    const long = runTitle({ text: Array.from({ length: 40 }, (_, i) => `word${i}`).join(" "), fontSize: 100 });
+    const long = runTitle({
+      text: Array.from({ length: 40 }, (_, i) => `word${i}`).join(" "),
+      fontSize: 100,
+    });
     const lines = of(long.calls, "fillText");
     expect(lines.length).toBeGreaterThan(1);
-    for (const line of lines) expect(String(line.args[0]).length * 10).toBeLessThanOrEqual(1280 * 0.86);
+    for (const line of lines)
+      expect(String(line.args[0]).length * 10).toBeLessThanOrEqual(1280 * 0.86);
     const broken = runTitle({ text: "one\ntwo\n\nfour" });
-    expect(of(broken.calls, "fillText").map((call) => call.args[0])).toEqual(["one", "two", "four"]);
+    expect(of(broken.calls, "fillText").map((call) => call.args[0])).toEqual([
+      "one",
+      "two",
+      "four",
+    ]);
     const narrow = runTitle({ text: "one two three four", maxWidth: 0.1 });
-    expect(of(narrow.calls, "fillText").map((call) => call.args[0])).toEqual(["one two", "three four"]);
+    expect(of(narrow.calls, "fillText").map((call) => call.args[0])).toEqual([
+      "one two",
+      "three four",
+    ]);
   });
 
   test("a word wider than the line is broken by characters", () => {
     const lines = wrapLines("abcdefghij", 40, (value) => value.length * 10);
     expect(lines.map((line) => line.text)).toEqual(["abcd", "efgh", "ij"]);
-    expect(lines.map((line) => [line.start, line.end])).toEqual([[0, 4], [4, 8], [8, 10]]);
+    expect(lines.map((line) => [line.start, line.end])).toEqual([
+      [0, 4],
+      [4, 8],
+      [8, 10],
+    ]);
   });
 
   test("layout reports index ranges so reveal animations slice the display text", () => {
@@ -216,46 +300,112 @@ describe("text stage", () => {
     const text = Array.from({ length: 40 }, () => "word").join(" ");
     const big = runTitle({ text, fontSize: 200, autoFit: false });
     const fitted = runTitle({ text, fontSize: 200, autoFit: true });
-    const px = (calls: Call[]) => Number(/(\d+(?:\.\d+)?)px/.exec(String(of(calls, "fillText")[0]!.props.font))![1]);
+    const px = (calls: Call[]) =>
+      Number(/(\d+(?:\.\d+)?)px/.exec(String(of(calls, "fillText")[0]!.props.font))![1]);
     expect(px(fitted.calls)).toBeLessThan(px(big.calls));
     expect(px(runTitle({ fontSize: 40, autoFit: true }).calls)).toBe(40);
   });
 
   test("animations: fade scales alpha, typewriter reveals a prefix, slide offsets, wipe clips, none is untouched", () => {
-    const fade = runTitle({ boxOpacity: 0, animation: { preset: "fade", duration: 2 } }, { clipTime: 1 });
+    const fade = runTitle(
+      { boxOpacity: 0, animation: { preset: "fade", duration: 2 } },
+      { clipTime: 1 },
+    );
     expect(of(fade.calls, "fillText")[0]!.props.globalAlpha).toBeCloseTo(0.5, 6);
-    const typed = runTitle({ boxOpacity: 0, animation: { preset: "typewriter", duration: 2 } }, { clipTime: 1 });
+    const typed = runTitle(
+      { boxOpacity: 0, animation: { preset: "typewriter", duration: 2 } },
+      { clipTime: 1 },
+    );
     expect(of(typed.calls, "fillText")[0]!.args[0]).toBe("Hello");
     const none = runTitle({ boxOpacity: 0 }, { clipTime: 1 });
     expect(of(none.calls, "translate")).toHaveLength(0);
-    const slide = runTitle({ boxOpacity: 0, animation: { preset: "slide-up", duration: 2 } }, { clipTime: 0.5 });
+    const slide = runTitle(
+      { boxOpacity: 0, animation: { preset: "slide-up", duration: 2 } },
+      { clipTime: 0.5 },
+    );
     expect(of(slide.calls, "translate").length).toBe(2);
-    const wipe = runTitle({ boxOpacity: 0, animation: { preset: "wipe", duration: 2 } }, { clipTime: 1 });
+    const wipe = runTitle(
+      { boxOpacity: 0, animation: { preset: "wipe", duration: 2 } },
+      { clipTime: 1 },
+    );
     expect(of(wipe.calls, "clip")).toHaveLength(1);
-    const pop = runTitle({ boxOpacity: 0, animation: { preset: "pop", duration: 2 } }, { clipTime: 0.5 });
+    const pop = runTitle(
+      { boxOpacity: 0, animation: { preset: "pop", duration: 2 } },
+      { clipTime: 0.5 },
+    );
     expect(of(pop.calls, "scale").length).toBe(1);
-    const blur = runTitle({ boxOpacity: 0, animation: { preset: "blur-in", duration: 2 } }, { clipTime: 0.5 });
+    const blur = runTitle(
+      { boxOpacity: 0, animation: { preset: "blur-in", duration: 2 } },
+      { clipTime: 0.5 },
+    );
     expect(String(of(blur.calls, "fillText")[0]!.props.filter)).toMatch(/^blur\(/);
   });
 
   test("an out animation fades the end of the clip; nothing draws at zero alpha", () => {
-    const out = runTitle({ boxOpacity: 0, animation: { preset: "none", duration: 1, out: "fade" } }, { clipTime: 3.5 });
+    const out = runTitle(
+      { boxOpacity: 0, animation: { preset: "none", duration: 1, out: "fade" } },
+      { clipTime: 3.5 },
+    );
     expect(of(out.calls, "fillText")[0]!.props.globalAlpha).toBeCloseTo(0.5, 6);
-    const gone = runTitle({ boxOpacity: 0, animation: { preset: "fade", duration: 1 } }, { clipTime: 0 });
+    const gone = runTitle(
+      { boxOpacity: 0, animation: { preset: "fade", duration: 1 } },
+      { clipTime: 0 },
+    );
     expect(of(gone.calls, "fillText")).toHaveLength(0);
   });
 
   test("clip alpha multiplies, whitespace-only text draws nothing, other clip kinds are ignored", () => {
     const { ctx, calls } = fakeContext();
     const clip = titleClip({});
-    const state = createFrameState({ clip, frameTime: 1, canvasWidth: 1280, canvasHeight: 720, sourceWidth: 0, sourceHeight: 0 });
+    const state = createFrameState({
+      clip,
+      frameTime: 1,
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      sourceWidth: 0,
+      sourceHeight: 0,
+    });
     state.alpha = 0.4;
-    textStage.run({ ctx, clip, document: documentStub(), frameTime: 1, element: null, asset: null, sourceWidth: 0, sourceHeight: 0, canvasWidth: 1280, canvasHeight: 720, playing: false, state, seek: async () => true, scratch: () => { throw new Error("x"); } } as unknown as RenderStageInput);
+    textStage.run({
+      ctx,
+      clip,
+      document: documentStub(),
+      frameTime: 1,
+      element: null,
+      asset: null,
+      sourceWidth: 0,
+      sourceHeight: 0,
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      playing: false,
+      state,
+      seek: async () => true,
+      scratch: () => {
+        throw new Error("x");
+      },
+    } as unknown as RenderStageInput);
     expect(of(calls, "fillText")[0]!.props.globalAlpha).toBeCloseTo(0.4, 6);
     expect(of(runTitle({ text: "   " }).calls, "fillText")).toHaveLength(0);
     const shape = { ...clip, kind: "shape" } as unknown as VideoClip;
     const other = fakeContext();
-    textStage.run({ ctx: other.ctx, clip: shape, document: documentStub(), frameTime: 1, element: null, asset: null, sourceWidth: 0, sourceHeight: 0, canvasWidth: 1280, canvasHeight: 720, playing: false, state, seek: async () => true, scratch: () => { throw new Error("x"); } } as unknown as RenderStageInput);
+    textStage.run({
+      ctx: other.ctx,
+      clip: shape,
+      document: documentStub(),
+      frameTime: 1,
+      element: null,
+      asset: null,
+      sourceWidth: 0,
+      sourceHeight: 0,
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      playing: false,
+      state,
+      seek: async () => true,
+      scratch: () => {
+        throw new Error("x");
+      },
+    } as unknown as RenderStageInput);
     expect(other.calls).toHaveLength(0);
   });
 });
@@ -277,7 +427,9 @@ describe("geometry helpers", () => {
   test("a rounded rectangle clamps its radius and falls back to rect for zero", () => {
     const { ctx, calls } = fakeContext();
     roundedRectPath(ctx, 0, 0, 40, 10, 100);
-    expect(calls.filter((call) => call.name === "arc").map((call) => call.args[2])).toEqual([5, 5, 5, 5]);
+    expect(calls.filter((call) => call.name === "arc").map((call) => call.args[2])).toEqual([
+      5, 5, 5, 5,
+    ]);
     const plain = fakeContext();
     roundedRectPath(plain.ctx, 0, 0, 40, 10, 0);
     expect(plain.calls.map((call) => call.name)).toEqual(["rect"]);
@@ -285,7 +437,15 @@ describe("geometry helpers", () => {
 });
 
 function shape(overrides: Record<string, unknown>): ShapeStyle {
-  return shapeStyleSchema.parse({ type: "rectangle", x: 0.1, y: 0.2, width: 0.5, height: 0.25, fill: "#ff0000", ...overrides });
+  return shapeStyleSchema.parse({
+    type: "rectangle",
+    x: 0.1,
+    y: 0.2,
+    width: 0.5,
+    height: 0.25,
+    fill: "#ff0000",
+    ...overrides,
+  });
 }
 const paint = { canvasWidth: 1000, canvasHeight: 500, scale: 0.5, alpha: 0.8 };
 
@@ -338,7 +498,9 @@ describe("shape drawing", () => {
     await drawShape(ctx, shape({ type: "speech-bubble", cornerRadius: 0.2 }), paint);
     expect(of(calls, "closePath")).toHaveLength(1);
     expect(of(calls, "fill")).toHaveLength(1);
-    const ys = [...of(calls, "lineTo"), ...of(calls, "moveTo")].map((call) => call.args[1] as number);
+    const ys = [...of(calls, "lineTo"), ...of(calls, "moveTo")].map(
+      (call) => call.args[1] as number,
+    );
     expect(Math.max(...ys)).toBeCloseTo(225, 6); // the tail tip reaches the box bottom (y 100 + height 125)
   });
 
@@ -361,7 +523,11 @@ describe("shape drawing", () => {
 
   test("flips mirror about the box centre and shadows are set", async () => {
     const { ctx, calls } = fakeContext();
-    await drawShape(ctx, shape({ flipX: true, shadow: { color: "#000000", blur: 10, x: 4, y: 6, opacity: 1 } }), paint);
+    await drawShape(
+      ctx,
+      shape({ flipX: true, shadow: { color: "#000000", blur: 10, x: 4, y: 6, opacity: 1 } }),
+      paint,
+    );
     expect(of(calls, "scale")[0]!.args).toEqual([-1, 1]);
     expect(of(calls, "translate")[0]!.args).toEqual([350, 162.5]);
     const filled = of(calls, "fill")[0]!;
@@ -408,10 +574,18 @@ describe("subtitles frame stage", () => {
     subtitlesStage.run({ ctx, document, frameTime, canvasWidth: 1280, canvasHeight: 720 });
     return calls;
   };
-  const cue = (id: string, start: number, end: number, text: string, style?: Record<string, unknown>) => ({ id, start, end, text, ...(style ? { style } : {}) });
+  const cue = (
+    id: string,
+    start: number,
+    end: number,
+    text: string,
+    style?: Record<string, unknown>,
+  ) => ({ id, start, end, text, ...(style ? { style } : {}) });
 
   test("draws only the cues showing at the frame time (end exclusive)", () => {
-    const document = documentStub({ subtitles: [cue("a", 1, 2, "first"), cue("b", 2, 3, "second")] });
+    const document = documentStub({
+      subtitles: [cue("a", 1, 2, "first"), cue("b", 2, 3, "second")],
+    });
     expect(of(frame(document, 0.5), "fillText")).toHaveLength(0);
     expect(of(frame(document, 1), "fillText").map((call) => call.args[0])).toEqual(["first"]);
     expect(of(frame(document, 2), "fillText").map((call) => call.args[0])).toEqual(["second"]);
@@ -426,7 +600,13 @@ describe("subtitles frame stage", () => {
     expect(String(text.props.font)).toContain("44px");
     expect(of(plain, "fill")[0]!.props.globalAlpha).toBeCloseTo(0.6, 6);
     const styled = frame(
-      documentStub({ subtitleStyle: { color: "#ffee00", fontSize: 60 }, subtitles: [cue("a", 0, 5, "Hello"), cue("b", 0, 5, "Top", { position: "top", color: "#00ff00" })] }),
+      documentStub({
+        subtitleStyle: { color: "#ffee00", fontSize: 60 },
+        subtitles: [
+          cue("a", 0, 5, "Hello"),
+          cue("b", 0, 5, "Top", { position: "top", color: "#00ff00" }),
+        ],
+      }),
       1,
     );
     const texts = of(styled, "fillText");
@@ -437,7 +617,10 @@ describe("subtitles frame stage", () => {
   });
 
   test("overlapping cues at the same position are stacked instead of drawn on top of each other", () => {
-    const calls = frame(documentStub({ subtitles: [cue("a", 0, 5, "one"), cue("b", 1, 5, "two")] }), 2);
+    const calls = frame(
+      documentStub({ subtitles: [cue("a", 0, 5, "one"), cue("b", 1, 5, "two")] }),
+      2,
+    );
     const [first, second] = of(calls, "fillText");
     expect(second!.args[2] as number).toBeLessThan(first!.args[2] as number);
     // Each box starts with a moveTo at its top edge; the second box sits wholly above the first.
@@ -454,7 +637,13 @@ describe("subtitles frame stage", () => {
   });
 
   test("multi-line cues draw each line and uppercase style applies", () => {
-    const calls = frame(documentStub({ subtitleStyle: { uppercase: true }, subtitles: [cue("a", 0, 5, "line one\nline two")] }), 1);
+    const calls = frame(
+      documentStub({
+        subtitleStyle: { uppercase: true },
+        subtitles: [cue("a", 0, 5, "line one\nline two")],
+      }),
+      1,
+    );
     expect(of(calls, "fillText").map((call) => call.args[0])).toEqual(["LINE ONE", "LINE TWO"]);
   });
 });

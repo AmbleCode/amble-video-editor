@@ -53,7 +53,8 @@ export function curveTable(points: readonly CurvePoint[] | undefined): Uint8Arra
   slope[0] = delta[0]!;
   slope[count - 1] = delta[count - 2]!;
   for (let index = 1; index < count - 1; index += 1) {
-    slope[index] = delta[index - 1]! * delta[index]! <= 0 ? 0 : (delta[index - 1]! + delta[index]!) / 2;
+    slope[index] =
+      delta[index - 1]! * delta[index]! <= 0 ? 0 : (delta[index - 1]! + delta[index]!) / 2;
   }
   for (let index = 0; index < count - 1; index += 1) {
     if (delta[index] === 0) {
@@ -257,7 +258,13 @@ export function parseCube(text: string): { title: string | null; lut: Lut3D } {
 }
 
 /** Trilinear lookup. Writes the result into `out` (3 floats in 0..1). */
-export function sampleLut(lut: Lut3D, r: number, g: number, b: number, out: Float32Array | number[]): void {
+export function sampleLut(
+  lut: Lut3D,
+  r: number,
+  g: number,
+  b: number,
+  out: Float32Array | number[],
+): void {
   const max = lut.size - 1;
   const fr = clamp01(r) * max;
   const fg = clamp01(g) * max;
@@ -355,7 +362,8 @@ export function lutBase64Length(size: number): number {
 /** Quantises a table to 8 bits per channel and encodes it for storage in the project. */
 export function encodeLut(lut: Lut3D): { size: number; data: string } {
   const bytes = new Uint8Array(lut.data.length);
-  for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.round(clamp01(lut.data[index]!) * 255);
+  for (let index = 0; index < bytes.length; index += 1)
+    bytes[index] = Math.round(clamp01(lut.data[index]!) * 255);
   return { size: lut.size, data: bytesToBase64Text(bytes) };
 }
 
@@ -391,7 +399,11 @@ export const BUILTIN_LUTS: readonly { id: string; name: string; fn: RgbFn }[] = 
     fn: (r, g, b) => {
       const l = luma(r, g, b);
       const warm = smooth(l);
-      return [clamp01(r + 0.12 * warm - 0.04 * (1 - warm)), clamp01(g + 0.02 * warm + 0.03 * (1 - warm)), clamp01(b - 0.1 * warm + 0.1 * (1 - warm))];
+      return [
+        clamp01(r + 0.12 * warm - 0.04 * (1 - warm)),
+        clamp01(g + 0.02 * warm + 0.03 * (1 - warm)),
+        clamp01(b - 0.1 * warm + 0.1 * (1 - warm)),
+      ];
     },
   },
   {
@@ -404,7 +416,11 @@ export const BUILTIN_LUTS: readonly { id: string; name: string; fn: RgbFn }[] = 
     name: "Cold steel",
     fn: (r, g, b) => {
       const l = luma(r, g, b);
-      return [clamp01(l * 0.5 + r * 0.45 - 0.03), clamp01(l * 0.5 + g * 0.5), clamp01(l * 0.5 + b * 0.55 + 0.05)];
+      return [
+        clamp01(l * 0.5 + r * 0.45 - 0.03),
+        clamp01(l * 0.5 + g * 0.5),
+        clamp01(l * 0.5 + b * 0.55 + 0.05),
+      ];
     },
   },
   {
@@ -486,7 +502,9 @@ function isToneNeutral(color: ClipColor): boolean {
     same(color.shadows, 0) &&
     (["r", "g", "b"] as const).every(
       (channel) =>
-        same(color.lift[channel], 0) && same(color.gamma[channel], 1) && same(color.gain[channel], 1),
+        same(color.lift[channel], 0) &&
+        same(color.gamma[channel], 1) &&
+        same(color.gain[channel], 1),
     )
   );
 }
@@ -508,7 +526,11 @@ export function isNeutralColor(color: ClipColor): boolean {
 export function buildGrade(color: ClipColor): Grade | null {
   if (isNeutralColor(color)) return null;
   const master = curveTable(color.curves?.master);
-  const curves = { r: curveTable(color.curves?.r), g: curveTable(color.curves?.g), b: curveTable(color.curves?.b) };
+  const curves = {
+    r: curveTable(color.curves?.r),
+    g: curveTable(color.curves?.g),
+    b: curveTable(color.curves?.b),
+  };
   const tables = { r: new Uint8Array(256), g: new Uint8Array(256), b: new Uint8Array(256) };
   for (const channel of ["r", "g", "b"] as const) {
     const params: ToneParams = {
@@ -537,7 +559,12 @@ export function buildGrade(color: ClipColor): Grade | null {
 }
 
 /** Same grade for one RGB pixel (0..255 in, 0..255 out). Used by tests and small previews. */
-export function gradePixel(grade: Grade, r: number, g: number, b: number): [number, number, number] {
+export function gradePixel(
+  grade: Grade,
+  r: number,
+  g: number,
+  b: number,
+): [number, number, number] {
   let nr = grade.r[r]!;
   let ng = grade.g[g]!;
   let nb = grade.b[b]!;
@@ -554,7 +581,12 @@ export function gradePixel(grade: Grade, r: number, g: number, b: number): [numb
 }
 
 /** Applies the HSL band adjustment to one pixel (0..255 channels). */
-export function adjustHsl(tables: HslTables, r: number, g: number, b: number): [number, number, number] {
+export function adjustHsl(
+  tables: HslTables,
+  r: number,
+  g: number,
+  b: number,
+): [number, number, number] {
   const rf = r / 255;
   const gf = g / 255;
   const bf = b / 255;

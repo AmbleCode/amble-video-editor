@@ -25,11 +25,17 @@ export function containRect(
   boxWidth: number,
   boxHeight: number,
 ): { x: number; y: number; width: number; height: number } {
-  if (sourceWidth <= 0 || sourceHeight <= 0) return { x: 0, y: 0, width: boxWidth, height: boxHeight };
+  if (sourceWidth <= 0 || sourceHeight <= 0)
+    return { x: 0, y: 0, width: boxWidth, height: boxHeight };
   const scale = Math.min(boxWidth / sourceWidth, boxHeight / sourceHeight);
   const width = Math.max(1, Math.round(sourceWidth * scale));
   const height = Math.max(1, Math.round(sourceHeight * scale));
-  return { x: Math.round((boxWidth - width) / 2), y: Math.round((boxHeight - height) / 2), width, height };
+  return {
+    x: Math.round((boxWidth - width) / 2),
+    y: Math.round((boxHeight - height) / 2),
+    width,
+    height,
+  };
 }
 
 /** Where in a clip of `duration` seconds to take the preview frame. */
@@ -89,7 +95,7 @@ export async function makeThumbnail(
       const fit = containRect(width, height, boxWidth, boxHeight);
       context.drawImage(drawable, fit.x, fit.y, fit.width, fit.height);
       const blob = await new Promise<DomBlob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/png")
+        canvas.toBlob(resolve, "image/png"),
       );
       canvas.remove();
       if (!blob) return null;

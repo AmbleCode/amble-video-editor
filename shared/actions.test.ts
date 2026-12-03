@@ -14,10 +14,7 @@ import * as animation from "./actions/animation";
 import * as audio from "./actions/audio";
 import * as timeline from "./actions/timeline";
 import * as scope from "./actions/scope";
-import {
-  APPLY_VIDEO_EDIT_BASE_DESCRIPTION,
-  applyVideoEditDescription,
-} from "./actions/editing";
+import { APPLY_VIDEO_EDIT_BASE_DESCRIPTION, applyVideoEditDescription } from "./actions/editing";
 import { EDITOR_FEATURES } from "./features";
 import { buildVideoCapabilities, operationJsonSchema } from "./capabilities";
 import {
@@ -74,8 +71,9 @@ const LEGACY_RPC_NAMES = [
 
 function rpcNames(module: Record<string, unknown>): string[] {
   return Object.values(module)
-    .filter((value): value is { name: string } =>
-      typeof value === "object" && value !== null && "name" in value && "input" in value
+    .filter(
+      (value): value is { name: string } =>
+        typeof value === "object" && value !== null && "name" in value && "input" in value,
     )
     .map((value) => value.name);
 }
@@ -132,8 +130,12 @@ describe("action aggregation", () => {
 
   test("get_video_clip needs a clip id and get_video_capabilities only the scope", () => {
     expect(getVideoClip.input.safeParse({ projectId: "p", workspaceId: "w" }).success).toBe(false);
-    expect(getVideoClip.input.safeParse({ projectId: "p", workspaceId: "w", clipId: "c" }).success).toBe(true);
-    expect(getVideoCapabilities.input.safeParse({ projectId: "p", workspaceId: "w" }).success).toBe(true);
+    expect(
+      getVideoClip.input.safeParse({ projectId: "p", workspaceId: "w", clipId: "c" }).success,
+    ).toBe(true);
+    expect(getVideoCapabilities.input.safeParse({ projectId: "p", workspaceId: "w" }).success).toBe(
+      true,
+    );
   });
 
   test("apply_video_edit stays within the host discovery bounds and still validates in full", () => {
@@ -145,15 +147,25 @@ describe("action aggregation", () => {
     expect(advertised.length).toBeLessThanOrEqual(32_768);
     const scope = { projectId: "p", workspaceId: "w", expectedRevision: 1 };
     // The compact discovery schema admits every operation type; the contract still rejects bad fields.
-    expect(applyVideoEdit.agent!.inputSchema!.safeParse({ ...scope, operation: { type: "batch" } }).success).toBe(true);
-    expect(applyVideoEdit.input.safeParse({ ...scope, operation: { type: "batch" } }).success).toBe(false);
-    expect(applyVideoEdit.agent!.inputSchema!.safeParse({ ...scope, operation: { type: "nope" } }).success).toBe(false);
+    expect(
+      applyVideoEdit.agent!.inputSchema!.safeParse({ ...scope, operation: { type: "batch" } })
+        .success,
+    ).toBe(true);
+    expect(applyVideoEdit.input.safeParse({ ...scope, operation: { type: "batch" } }).success).toBe(
+      false,
+    );
+    expect(
+      applyVideoEdit.agent!.inputSchema!.safeParse({ ...scope, operation: { type: "nope" } })
+        .success,
+    ).toBe(false);
     const expected = [
       APPLY_VIDEO_EDIT_BASE_DESCRIPTION,
       ...EDITOR_FEATURES.flatMap((feature) => feature.agentNotes),
     ].join(" ");
     expect(applyVideoEditDescription()).toBe(expected);
-    expect(buildVideoCapabilities().notes).toEqual(EDITOR_FEATURES.flatMap((feature) => feature.agentNotes));
+    expect(buildVideoCapabilities().notes).toEqual(
+      EDITOR_FEATURES.flatMap((feature) => feature.agentNotes),
+    );
     expect(operationJsonSchema("trim_clip")).not.toBeNull();
     expect(operationJsonSchema("batch")).not.toBeNull();
     expect(operationJsonSchema("nope")).toBeNull();

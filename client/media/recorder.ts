@@ -66,9 +66,13 @@ export function recordErrorCode(error: unknown): string {
   if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError")
     return "VIDEO_EDITOR_RECORD_DENIED";
   if (
-    name === "NotFoundError" || name === "OverconstrainedError" || name === "NotReadableError" ||
-    name === "TypeError" || name === "NotSupportedError"
-  ) return "VIDEO_EDITOR_RECORD_UNAVAILABLE";
+    name === "NotFoundError" ||
+    name === "OverconstrainedError" ||
+    name === "NotReadableError" ||
+    name === "TypeError" ||
+    name === "NotSupportedError"
+  )
+    return "VIDEO_EDITOR_RECORD_UNAVAILABLE";
   return "VIDEO_EDITOR_RECORD_FAILED";
 }
 
@@ -80,7 +84,13 @@ function pad(value: number): string {
 export function recordingName(source: RecordSource, mime: string, at: Date): string {
   const stamp = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}-${pad(at.getMinutes())}-${pad(at.getSeconds())}`;
   const base = mime.split(";")[0] ?? "";
-  const extension = base.includes("mp4") ? (source === "voice" ? "m4a" : "mp4") : base.includes("ogg") ? "ogg" : "webm";
+  const extension = base.includes("mp4")
+    ? source === "voice"
+      ? "m4a"
+      : "mp4"
+    : base.includes("ogg")
+      ? "ogg"
+      : "webm";
   return `${RECORD_LABEL[source]} ${stamp}.${extension}`;
 }
 
@@ -207,7 +217,7 @@ export async function startRecording(
         await Promise.race([
           stopped,
           new Promise<void>((_resolve, reject) =>
-            browser.setTimeout(() => reject(new Error("VIDEO_EDITOR_RECORD_FAILED")), 10_000)
+            browser.setTimeout(() => reject(new Error("VIDEO_EDITOR_RECORD_FAILED")), 10_000),
           ),
         ]);
       } finally {

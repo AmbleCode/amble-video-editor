@@ -48,7 +48,13 @@ export function revealEffect(reveal: Reveal): PixelEffect {
       } else if (reveal.kind === "circle") {
         ctx.globalCompositeOperation = "destination-in";
         ctx.beginPath();
-        ctx.arc(width / 2, height / 2, Math.max(0, reveal.radius) * (Math.hypot(width, height) / 2), 0, Math.PI * 2);
+        ctx.arc(
+          width / 2,
+          height / 2,
+          Math.max(0, reveal.radius) * (Math.hypot(width, height) / 2),
+          0,
+          Math.PI * 2,
+        );
         ctx.closePath();
         ctx.fill();
       } else {
@@ -108,7 +114,12 @@ export function applyPoseToState(
     const shiftY = pose.offsetY * canvasHeight;
     const width = dest.w * pose.scale;
     const height = dest.h * pose.scale;
-    state.dest = { x: centerX - width / 2 + shiftX, y: centerY - height / 2 + shiftY, w: width, h: height };
+    state.dest = {
+      x: centerX - width / 2 + shiftX,
+      y: centerY - height / 2 + shiftY,
+      w: width,
+      h: height,
+    };
     state.anchor = {
       x: centerX + (anchor.x - centerX) * pose.scale + shiftX,
       y: centerY + (anchor.y - centerY) * pose.scale + shiftY,

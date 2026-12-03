@@ -19,7 +19,15 @@ describe("timestamps", () => {
     expect(parseTimestamp("00:00:01,0005")).toBe(1.001);
     expect(parseTimestamp("00:00:01,9996")).toBe(2);
     expect(parseTimestamp("00:00:01")).toBe(1);
-    for (const bad of ["", "abc", "00:60:00,000", "00:00:61,000", "99:99:99:99", "-1:00:00,000", "00:00:01,x"]) {
+    for (const bad of [
+      "",
+      "abc",
+      "00:60:00,000",
+      "00:00:61,000",
+      "99:99:99:99",
+      "-1:00:00,000",
+      "00:00:01,x",
+    ]) {
       expect(parseTimestamp(bad), bad).toBeNull();
     }
   });
@@ -84,7 +92,8 @@ describe("parseSubtitles (SRT)", () => {
   });
 
   test("works without counters and with dots or short fractions", () => {
-    const text = "00:00:01.5 --> 00:00:02.25\nNo counter\n\n7\n00:00:03,000 --> 00:00:04,000\nCounter";
+    const text =
+      "00:00:01.5 --> 00:00:02.25\nNo counter\n\n7\n00:00:03,000 --> 00:00:04,000\nCounter";
     expect(parseSubtitles(text).cues).toEqual([
       { start: 1.5, end: 2.25, text: "No counter" },
       { start: 3, end: 4, text: "Counter" },

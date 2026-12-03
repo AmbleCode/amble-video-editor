@@ -10,7 +10,13 @@ import {
   type SubtitleCue,
 } from "../../shared/features/subtitles";
 import { TEXT_FONTS, fontStack } from "../../shared/features/text";
-import { Chips, ColorControl, NumberControl, SectionTitle, ToggleControl } from "../inspector/style-controls";
+import {
+  Chips,
+  ColorControl,
+  NumberControl,
+  SectionTitle,
+  ToggleControl,
+} from "../inspector/style-controls";
 import type { ToolPanelProps } from "../layout/tools";
 import type { EditorApi } from "../state";
 import { useEditorState } from "../state";
@@ -30,7 +36,12 @@ export function cueTime(value: number): string {
 }
 
 function fileStem(title: string): string {
-  return title.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "captions";
+  return (
+    title
+      .replace(/[^A-Za-z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "captions"
+  );
 }
 
 function CueRow({
@@ -58,12 +69,17 @@ function CueRow({
     if (!trimmed) return setText(cue.text);
     if (trimmed !== cue.text) api.apply({ type: "update_subtitle", cueId: cue.id, text: trimmed });
   };
-  const canSplit = playhead > cue.start + 0.02 && playhead < cue.end - 0.02 && cue.text.trim().includes(" ");
+  const canSplit =
+    playhead > cue.start + 0.02 && playhead < cue.end - 0.02 && cue.text.trim().includes(" ");
   return (
     <View
       style={{
         borderWidth: 1,
-        borderColor: selected ? theme.colors.accent : showing ? theme.colors.foregroundMuted : theme.colors.border,
+        borderColor: selected
+          ? theme.colors.accent
+          : showing
+            ? theme.colors.foregroundMuted
+            : theme.colors.border,
         borderRadius: 9,
         padding: 8,
         gap: 6,
@@ -80,7 +96,13 @@ function CueRow({
           }}
           style={{ flex: 1, minWidth: 0 }}
         >
-          <Text numberOfLines={1} style={{ color: showing ? theme.colors.accent : theme.colors.foregroundMuted, fontSize: 11 }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              color: showing ? theme.colors.accent : theme.colors.foregroundMuted,
+              fontSize: 11,
+            }}
+          >
             {cueTime(cue.start)} → {cueTime(cue.end)}
           </Text>
         </Pressable>
@@ -132,10 +154,27 @@ function CueRow({
             onCommit={(end) => api.apply({ type: "update_subtitle", cueId: cue.id, end })}
           />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            <Action label="Nudge −0.1s" onPress={() => api.apply({ type: "shift_subtitles", delta: -0.1, cueIds: [cue.id] })} disabled={cue.start < 0.1} />
-            <Action label="Nudge +0.1s" onPress={() => api.apply({ type: "shift_subtitles", delta: 0.1, cueIds: [cue.id] })} />
-            <Action label="Split at playhead" disabled={!canSplit} onPress={() => api.apply({ type: "split_subtitle", cueId: cue.id, at: playhead })} />
-            <Action label="Merge with next" disabled={!next} onPress={() => next && api.apply({ type: "merge_subtitles", cueIds: [cue.id, next.id] })} />
+            <Action
+              label="Nudge −0.1s"
+              onPress={() => api.apply({ type: "shift_subtitles", delta: -0.1, cueIds: [cue.id] })}
+              disabled={cue.start < 0.1}
+            />
+            <Action
+              label="Nudge +0.1s"
+              onPress={() => api.apply({ type: "shift_subtitles", delta: 0.1, cueIds: [cue.id] })}
+            />
+            <Action
+              label="Split at playhead"
+              disabled={!canSplit}
+              onPress={() => api.apply({ type: "split_subtitle", cueId: cue.id, at: playhead })}
+            />
+            <Action
+              label="Merge with next"
+              disabled={!next}
+              onPress={() =>
+                next && api.apply({ type: "merge_subtitles", cueIds: [cue.id, next.id] })
+              }
+            />
           </View>
         </View>
       ) : null}
@@ -159,14 +198,15 @@ export function CaptionsTool({ api }: ToolPanelProps) {
   const [note, setNote] = useState<string | null>(null);
   const showingIds = new Set(activeCues(cues, playhead).map((cue) => cue.id));
   const restyle = (style: CaptionStylePatch) => api.apply({ type: "set_subtitle_style", style });
-  const importText = (text: string) => api.apply({ type: "import_srt", text, ...(replace ? { mode: "replace" as const } : {}) });
+  const importText = (text: string) =>
+    api.apply({ type: "import_srt", text, ...(replace ? { mode: "replace" as const } : {}) });
   const rows = cues.slice(0, MAX_ROWS);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
       <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>
-        Captions are burned into the preview and the export. Make them from a clip's speech below, ask the
-        workspace agent to add them, or import an SRT or WebVTT file.
+        Captions are burned into the preview and the export. Make them from a clip's speech below,
+        ask the workspace agent to add them, or import an SRT or WebVTT file.
       </Text>
 
       <AutoCaptions api={api} />
@@ -190,7 +230,9 @@ export function CaptionsTool({ api }: ToolPanelProps) {
           onPress={() => {
             api.apply({
               type: "add_subtitle",
-              cues: [{ start: playhead, end: playhead + DEFAULT_CUE_SECONDS, text: newText.trim() }],
+              cues: [
+                { start: playhead, end: playhead + DEFAULT_CUE_SECONDS, text: newText.trim() },
+              ],
             });
             setNewText("");
           }}
@@ -212,17 +254,49 @@ export function CaptionsTool({ api }: ToolPanelProps) {
           onSelect={(font) => restyle({ font })}
           fontFamilyFor={fontStack}
         />
-        <NumberControl label="Size" value={caption.fontSize} min={8} max={400} step={2} onCommit={(fontSize) => restyle({ fontSize })} />
-        <ColorControl label="Caption color" value={caption.color} onCommit={(color) => restyle({ color })} />
-        <ColorControl label="Box color" value={caption.background} onCommit={(background) => restyle({ background })} />
-        <NumberControl label="Box opacity" value={caption.text.boxOpacity} min={0} max={1} step={0.1} displayScale={100} suffix="%" onCommit={(boxOpacity) => restyle({ boxOpacity })} />
+        <NumberControl
+          label="Size"
+          value={caption.fontSize}
+          min={8}
+          max={400}
+          step={2}
+          onCommit={(fontSize) => restyle({ fontSize })}
+        />
+        <ColorControl
+          label="Caption color"
+          value={caption.color}
+          onCommit={(color) => restyle({ color })}
+        />
+        <ColorControl
+          label="Box color"
+          value={caption.background}
+          onCommit={(background) => restyle({ background })}
+        />
+        <NumberControl
+          label="Box opacity"
+          value={caption.text.boxOpacity}
+          min={0}
+          max={1}
+          step={0.1}
+          displayScale={100}
+          suffix="%"
+          onCommit={(boxOpacity) => restyle({ boxOpacity })}
+        />
         <Chips
           label="Caption position"
-          options={[{ id: "top", label: "Top" }, { id: "middle", label: "Middle" }, { id: "bottom", label: "Bottom" }]}
+          options={[
+            { id: "top", label: "Top" },
+            { id: "middle", label: "Middle" },
+            { id: "bottom", label: "Bottom" },
+          ]}
           value={caption.position}
           onSelect={(position) => restyle({ position })}
         />
-        <ToggleControl label="Uppercase" value={caption.text.uppercase} onToggle={(uppercase) => restyle({ uppercase })} />
+        <ToggleControl
+          label="Uppercase"
+          value={caption.text.uppercase}
+          onToggle={(uppercase) => restyle({ uppercase })}
+        />
       </View>
 
       <SectionTitle>Import and export</SectionTitle>
@@ -253,11 +327,13 @@ export function CaptionsTool({ api }: ToolPanelProps) {
               label="Choose SRT or VTT file"
               disabled={busy}
               onPress={() => {
-                void pickTextFile(".srt,.vtt,text/vtt,application/x-subrip,text/plain").then((file) => {
-                  if (!file) return setNote("No caption file was read (cancelled or over 1 MB).");
-                  setNote(`Importing ${file.name}`);
-                  importText(file.text);
-                });
+                void pickTextFile(".srt,.vtt,text/vtt,application/x-subrip,text/plain").then(
+                  (file) => {
+                    if (!file) return setNote("No caption file was read (cancelled or over 1 MB).");
+                    setNote(`Importing ${file.name}`);
+                    importText(file.text);
+                  },
+                );
               }}
             />
           ) : null}
@@ -266,21 +342,39 @@ export function CaptionsTool({ api }: ToolPanelProps) {
           <Action
             label="Export SRT"
             disabled={cues.length === 0}
-            onPress={() => saveTextFile(`${fileStem(document.title)}.srt`, exportSubtitles(document, "srt"), "application/x-subrip")}
+            onPress={() =>
+              saveTextFile(
+                `${fileStem(document.title)}.srt`,
+                exportSubtitles(document, "srt"),
+                "application/x-subrip",
+              )
+            }
           />
           <Action
             label="Export VTT"
             disabled={cues.length === 0}
-            onPress={() => saveTextFile(`${fileStem(document.title)}.vtt`, exportSubtitles(document, "vtt"), "text/vtt")}
+            onPress={() =>
+              saveTextFile(
+                `${fileStem(document.title)}.vtt`,
+                exportSubtitles(document, "vtt"),
+                "text/vtt",
+              )
+            }
           />
         </View>
-        {note ? <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>{note}</Text> : null}
+        {note ? (
+          <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>{note}</Text>
+        ) : null}
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <SectionTitle>{`Captions (${cues.length}/${MAX_SUBTITLE_CUES})`}</SectionTitle>
         {cues.length > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Delete all captions" onPress={() => api.apply({ type: "remove_subtitle", all: true })}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Delete all captions"
+            onPress={() => api.apply({ type: "remove_subtitle", all: true })}
+          >
             <Text style={{ color: theme.colors.statusDanger, fontSize: 11 }}>Delete all</Text>
           </Pressable>
         ) : null}
