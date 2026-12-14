@@ -1,5 +1,5 @@
 import type { PluginClientContext } from "@amble/plugin/client";
-import { VideoEditorPanel } from "./client/panel";
+import { EditorPanel } from "./client/editor-panel";
 
 export default function contribute(client: PluginClientContext) {
   client.addWorkspacePanel({
@@ -8,7 +8,7 @@ export default function contribute(client: PluginClientContext) {
     icon: "Clapperboard",
     context: "workspace",
     locations: ["workspace", "explorer"],
-    Component: VideoEditorPanel,
+    Component: EditorPanel,
   });
   client.addCommandCenterItem({
     id: "open-video-editor",

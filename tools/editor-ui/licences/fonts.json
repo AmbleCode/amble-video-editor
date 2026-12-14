@@ -1,0 +1,277 @@
+[
+  {
+    "family": "Fraunces",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)"
+  },
+  {
+    "family": "Abril Fatface",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright (c) 2011, TypeTogether (www.type-together.com),"
+  },
+  {
+    "family": "Alfa Slab One",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name \"Alfa Slab\"."
+  },
+  {
+    "family": "Anton",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)"
+  },
+  {
+    "family": "Archivo Black",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)"
+  },
+  {
+    "family": "Bangers",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)"
+  },
+  {
+    "family": "Bebas Neue",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright © 2010 by Dharma Type."
+  },
+  {
+    "family": "Black Ops One",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2022 The Black-Ops Project Authors (https://github.com/googlefonts/googlefonts-project-template)"
+  },
+  {
+    "family": "Bungee",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)"
+  },
+  {
+    "family": "Caveat",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)"
+  },
+  {
+    "family": "Cinzel",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)"
+  },
+  {
+    "family": "Comfortaa",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), with Reserved Font Name \"Comfortaa\"."
+  },
+  {
+    "family": "Concert One",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright (c) 2011 Johan Kallas (johankallas@gmail.com),"
+  },
+  {
+    "family": "Creepster",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright (c) 2011, Font Diner, Inc (diner@fontdiner.com),"
+  },
+  {
+    "family": "DM Sans",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)"
+  },
+  {
+    "family": "DM Serif Display",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. Copyright 2019 Google LLC."
+  },
+  {
+    "family": "Dancing Script",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'."
+  },
+  {
+    "family": "Geist",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)"
+  },
+  {
+    "family": "Geist Mono",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)"
+  },
+  {
+    "family": "Great Vibes",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)"
+  },
+  {
+    "family": "Inter",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)"
+  },
+  {
+    "family": "Lato",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic (team@latofonts.com) with Reserved Font Name \"Lato\""
+  },
+  {
+    "family": "Lexend",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2018 The Lexend Project Authors (https://github.com/googlefonts/lexend), with Reserved Font Name “RevReading Lexend”."
+  },
+  {
+    "family": "Lobster",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name \"Lobster\"."
+  },
+  {
+    "family": "Lora",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name \"Lora\"."
+  },
+  {
+    "family": "Merriweather",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2020 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name \"Merriweather\"."
+  },
+  {
+    "family": "Montserrat",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)"
+  },
+  {
+    "family": "Nunito",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)"
+  },
+  {
+    "family": "Open Sans",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)"
+  },
+  {
+    "family": "Oswald",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)"
+  },
+  {
+    "family": "Outfit",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)"
+  },
+  {
+    "family": "Pacifico",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)"
+  },
+  {
+    "family": "Permanent Marker",
+    "licence": "Apache-2.0"
+  },
+  {
+    "family": "Playfair Display",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name \"Playfair Display\""
+  },
+  {
+    "family": "Poppins",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)"
+  },
+  {
+    "family": "Press Start 2P",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name \"Press Start 2P\"."
+  },
+  {
+    "family": "Quicksand",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2011 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily), with Reserved Font Name “Quicksand”."
+  },
+  {
+    "family": "Raleway",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name \"Raleway\"."
+  },
+  {
+    "family": "Righteous",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)"
+  },
+  {
+    "family": "Roboto",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)"
+  },
+  {
+    "family": "Roboto Condensed",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)"
+  },
+  {
+    "family": "Roboto Mono",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)"
+  },
+  {
+    "family": "Roboto Slab",
+    "licence": "Apache-2.0"
+  },
+  {
+    "family": "Rock Salt",
+    "licence": "Apache-2.0"
+  },
+  {
+    "family": "Rubik",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)"
+  },
+  {
+    "family": "Sacramento",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names 'Sacramento'"
+  },
+  {
+    "family": "Satisfy",
+    "licence": "Apache-2.0"
+  },
+  {
+    "family": "Space Grotesk",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)"
+  },
+  {
+    "family": "Space Mono",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)"
+  },
+  {
+    "family": "Staatliches",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2018 The Staatliches Authors (https://github.com/googlefonts/staatliches)"
+  },
+  {
+    "family": "Teko",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)"
+  },
+  {
+    "family": "Titan One",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright (c) 2011, Rodrigo Fuenzalida (www.rfuenzalida.com|hello@rfuenzalida.com),"
+  },
+  {
+    "family": "Ubuntu",
+    "licence": "Ubuntu-font-1.0",
+    "copyright": "Copyright 2011 Canonical Ltd."
+  },
+  {
+    "family": "Work Sans",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)"
+  },
+  {
+    "family": "Yellowtail",
+    "licence": "Apache-2.0"
+  },
+  {
+    "family": "Zilla Slab",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright 2017, The Mozilla Foundation"
+  }
+]

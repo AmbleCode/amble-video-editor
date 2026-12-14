@@ -3,6 +3,22 @@
 Video editor is an Amble extension downloaded on demand from Settings > Plugins. It is not part
 of the mobile app, and it can be disabled or removed.
 
+## The desktop editor interface (`editor-web/`, 2026-12-14)
+
+The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, tag `v2.0.1`,
+commit `d6bbac4ff99ed810877aaaea314d58042a3733c8`, Copyright (c) 2024-2026 Augustus Otu and
+Contributors), built by `tools/editor-ui/build.mjs` from that pinned source with the changes listed
+in `tools/editor-ui/changes.mjs`: the AI chat, provider and key settings, stock, cloud templates,
+collaboration, sharing and analytics screens are removed, and the Amble bridge is added. The build
+output is not committed. It carries its licence as `editor-web/LICENSE.txt` and the licences of the
+packages, fonts, emoji artwork and models it actually contains as
+`editor-web/THIRD-PARTY-NOTICES.txt`. Fonts without a recorded licence are left out (Fredoka One,
+one extra JetBrains Mono file, two Helvetiker typeface files). The desktop app serves this folder
+from its own origin with no network access.
+
+The sections below describe the previous editor, which this package still contains for the browser
+app, older desktop apps and reopening earlier projects.
+
 ## Original code and the OpenReel UI port
 
 The engine, document model, undo/redo, RPCs, agent tools and every file not listed below

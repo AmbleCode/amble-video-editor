@@ -87,6 +87,8 @@ export interface ProjectStoreDependencies {
   now?: () => string;
   id?: () => string;
   exists?: (key: string) => Promise<boolean>;
+  /** True while the framed editor owns this video project; the copy here is then read-only. */
+  frozen?: (scope: VideoEditorProjectScope, videoId: string) => Promise<boolean>;
 }
 
 export class ProjectStore {
@@ -94,6 +96,7 @@ export class ProjectStore {
   private readonly now: () => string;
   private readonly id: () => string;
   private readonly exists: (key: string) => Promise<boolean>;
+  private readonly frozen: ProjectStoreDependencies["frozen"];
   private readonly chains = new Map<string, Promise<unknown>>();
 
   constructor(dependencies: ProjectStoreDependencies) {
@@ -101,6 +104,7 @@ export class ProjectStore {
     this.now = dependencies.now ?? (() => new Date().toISOString());
     this.id = dependencies.id ?? randomUUID;
     this.exists = dependencies.exists ?? (async () => true);
+    this.frozen = dependencies.frozen;
   }
 
   private digest(scope: VideoEditorProjectScope): string {
@@ -323,6 +327,10 @@ export class ProjectStore {
     });
   }
 
+  private async assertEditable(scope: VideoEditorProjectScope, videoId: string): Promise<void> {
+    if (await this.frozen?.(scope, videoId)) throw new Error("VIDEO_EDITOR_MOVED");
+  }
+
   async snapshot(scope: VideoEditorProjectScope): Promise<EditorSnapshot> {
     const videoId = await this.resolve(scope);
     const project = await this.read(scope, videoId);
@@ -368,7 +376,8 @@ export class ProjectStore {
       changed: boolean;
     },
   ): Promise<EditorSnapshot> {
-    return this.mutate(scope, (project, videoId) => {
+    return this.mutate(scope, async (project, videoId) => {
+      await this.assertEditable(scope, videoId);
       if (expectedRevision !== null && project.document.revision !== expectedRevision) {
         throw new Error("VIDEO_EDITOR_REVISION_CONFLICT");
       }
@@ -440,7 +449,8 @@ export class ProjectStore {
     steps: number,
     single: boolean,
   ): Promise<EditorSnapshot> {
-    return this.mutate(scope, (project, videoId) => {
+    return this.mutate(scope, async (project, videoId) => {
+      await this.assertEditable(scope, videoId);
       if (project.document.revision !== expectedRevision) {
         throw new Error("VIDEO_EDITOR_REVISION_CONFLICT");
       }
@@ -620,6 +630,8 @@ export class ProjectStore {
     return this.indexMutate(scope, async (index) => {
       if (!index.order.includes(videoId)) throw new Error("VIDEO_EDITOR_PROJECT_NOT_FOUND");
       if (index.order.length <= 1) throw new Error("VIDEO_EDITOR_PROJECT_LAST");
+      // Its media may be what the framed editor is using.
+      await this.assertEditable(scope, videoId);
       const project = await this.peek(scope, videoId);
       const now = Date.parse(this.now());
       const busy = project?.jobs.some((job) => {

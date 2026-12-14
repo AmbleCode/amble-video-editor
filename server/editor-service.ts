@@ -27,7 +27,7 @@ import { parsePackageDocument } from "../shared/package";
 import { applyTemplate, listTemplates, templateById } from "../shared/templates";
 import type { VideoEditorProjectScope } from "./scope";
 import { MediaStore } from "./media-store";
-import { ProjectStore } from "./project-store";
+import { ProjectStore, type ProjectStoreDependencies } from "./project-store";
 
 const WORKSPACE_READ_LIMIT = 16 * 1024 * 1024;
 
@@ -91,6 +91,31 @@ export class VideoEditorService {
   private nowMs(): number {
     const value = Date.parse(this.now());
     return Number.isFinite(value) ? value : Date.now();
+  }
+
+  /**
+   * The video projects the earlier editor saved for a workspace that hold something. Reads
+   * only: an untouched workspace is left without files.
+   */
+  async earlierProjects(scope: VideoEditorProjectScope): Promise<{
+    active: string;
+    projects: { id: string; title: string; updatedAt: string }[];
+    read(id: string): Promise<EditorDocument>;
+  }> {
+    const listed = await this.projects.listVideoProjects(scope);
+    return {
+      active: listed.active,
+      projects: listed.projects
+        .filter((project) => !project.error && (project.assets > 0 || project.clips > 0))
+        .map(({ id, title, updatedAt }) => ({ id, title, updatedAt })),
+      read: async (id) =>
+        (await this.projects.readProject({ ...scope, videoProjectId: id })).document,
+    };
+  }
+
+  /** The one media store, shared with the framed editor's storage. */
+  get mediaStore(): MediaStore {
+    return this.media;
   }
 
   private async selected(
@@ -950,6 +975,7 @@ export function createVideoEditorService(dependencies: {
   dataDirectory: string;
   now?: () => string;
   id?: () => string;
+  frozen?: ProjectStoreDependencies["frozen"];
 }): VideoEditorService {
   const id = dependencies.id ?? randomUUID;
   const mediaStore = new MediaStore({ root: dependencies.dataDirectory, id });
@@ -958,6 +984,7 @@ export function createVideoEditorService(dependencies: {
     id,
     ...(dependencies.now ? { now: dependencies.now } : {}),
     exists: (key) => mediaStore.has(key),
+    ...(dependencies.frozen ? { frozen: dependencies.frozen } : {}),
   });
   return new VideoEditorService({
     projectStore,
