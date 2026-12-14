@@ -1,0 +1,129 @@
+name: CI
+
+# Builds, tests, packages and smoke-runs the editor against a pinned Amble checkout, which supplies
+# the plugin SDK, the packaging script, the installer and the desktop app's content policy.
+# Read-only: it uses no secrets and publishes no release. Do not add a pull_request_target trigger.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The AmbleCode/Amble commit this add-on is built against.
+  AMBLE_COMMIT: 2fec13aa19675c2f6a6e7a240fdc5f9fddc9d960
+  NPM_VERSION: "11.18.0"
+
+jobs:
+  verify:
+    name: Build, tests, package and smoke run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: addon
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AmbleCode/Amble
+          ref: ${{ env.AMBLE_COMMIT }}
+          path: amble
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: amble/.nvmrc
+          cache: npm
+          cache-dependency-path: amble/app/package-lock.json
+      - name: Place the add-on in the Amble checkout
+        run: node addon/tools/package/overlay.mjs amble
+      - name: Pin npm
+        run: npm install --global npm@${{ env.NPM_VERSION }} --ignore-scripts --no-audit --no-fund
+      - name: Install
+        working-directory: amble/app
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run postinstall
+          node node_modules/esbuild/install.js
+          node packages/app/node_modules/esbuild/install.js
+          node packages/server/node_modules/esbuild/install.js
+      - name: Build the packages the add-on uses
+        working-directory: amble/app
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+        run: npm run build:server
+      - name: Typecheck the add-on and the desktop app
+        working-directory: amble/app
+        run: |
+          set -euo pipefail
+          (cd extensions/video-editor && npx --no-install tsc --noEmit -p tsconfig.json)
+          (cd packages/desktop && npx --no-install tsgo --noEmit -p tsconfig.json)
+      - name: Add-on tests
+        working-directory: amble/app/extensions/video-editor
+        run: npx --no-install vitest run --maxWorkers=1
+      - name: Desktop tests for serving the editor
+        working-directory: amble/app/packages/desktop
+        run: >-
+          npx --no-install vitest run
+          src/features/plugin-inventory/addon-web
+          src/features/safety/renderer-security
+          --maxWorkers=1
+      - name: Packaging script tests
+        working-directory: amble
+        run: |
+          set -euo pipefail
+          python3 -B scripts/built-extension-delivery/test_delivery.py
+          python3 -B scripts/built-extension-delivery/test_release.py
+      - name: Build the editor interface
+        working-directory: amble
+        run: node app/extensions/video-editor/tools/editor-ui/release-build.mjs
+      - name: Package from the reviewed file list and inspect the archive
+        working-directory: amble
+        run: |
+          set -euo pipefail
+          amble_version="$(node -p "require('./app/packages/desktop/package.json').version")"
+          status=0
+          python3 -B scripts/built-extension-delivery/delivery.py prepare --ids video-editor \
+            --amble-version "$amble_version" --output "$RUNNER_TEMP/delivery" || status=$?
+          # Exit 2 means some other product is held; this add-on must have no blocker and an archive.
+          [[ "$status" == 0 || "$status" == 2 ]] || exit "$status"
+          run="$(find "$RUNNER_TEMP/delivery" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
+          node -e '
+            const report = require(process.argv[1]);
+            const product = report.products.find((entry) => entry.id === "video-editor");
+            if (!product) throw new Error("video-editor is not in the delivery report");
+            if (product.blockers.length) {
+              console.error(JSON.stringify(product.blockers, null, 2));
+              throw new Error("video-editor is held");
+            }
+          ' "$run/inventory.json"
+          archive="$(find "$run" -maxdepth 1 -name 'video-editor-*.zip')"
+          test -f "$archive"
+          python3 -B scripts/built-extension-delivery/delivery.py inspect \
+            --archive "$archive" --receipt "$archive.receipt.json" --output "$RUNNER_TEMP/inspect"
+          sha256sum "$archive"
+          stat -c '%s bytes' "$archive"
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: Install the archive with Amble's installer and serve its interface
+        run: node addon/tools/package/install-check.mjs amble "$ARCHIVE"
+      - name: Install the headless browser
+        working-directory: amble/app
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Smoke run of the built editor
+        working-directory: amble
+        run: node app/extensions/video-editor/tools/editor-ui/smoke/run.mjs "$RUNNER_TEMP/smoke"
+      - name: Keep the smoke screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/smoke/*.png
+          if-no-files-found: ignore
+          retention-days: 7
