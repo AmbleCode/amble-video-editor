@@ -1,0 +1,110 @@
+name: Release
+
+# Publishes this add-on from this repository. Started by hand only, and only when the owner
+# types the approval phrase. It refuses unless this repository matches the add-on's folder in
+# AmbleCode/Amble, where changes are made first.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, for example 0.2.0
+        required: true
+      approval:
+        description: 'Type: publish <version>'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  ID: video-editor
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  package:
+    name: Package
+    if: >-
+      github.ref == 'refs/heads/main' && github.actor == 'syncre02' &&
+      inputs.approval == format('publish {0}', inputs.version)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: addon
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AmbleCode/Amble
+          path: amble
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: amble/.nvmrc
+      - name: Require this repository to match Amble, at this version
+        run: |
+          set -euo pipefail
+          node amble/scripts/plugin-release.mjs check "$ID" "$VERSION"
+          node amble/scripts/plugin-release.mjs standalone --id "$ID" --dir addon
+          if [[ -n "$(git -C addon status --porcelain)" ]]; then
+            git -C addon status --short
+            echo "REFUSED: this repository differs from app/extensions/$ID in AmbleCode/Amble"; exit 1
+          fi
+          test -s addon/.github/release-notes.md
+      - name: Package from the reviewed file list
+        run: |
+          set -euo pipefail
+          (cd amble/app && npm ci --ignore-scripts --no-audit --no-fund)
+          cd amble
+          amble_version="$(node -p "require('./app/packages/desktop/package.json').version")"
+          status=0
+          python3 -B scripts/built-extension-delivery/delivery.py prepare --ids "$ID" \
+            --amble-version "$amble_version" --output "$RUNNER_TEMP/delivery" || status=$?
+          # Exit 2: some product is held, not necessarily this one. The archive decides.
+          [[ "$status" == 0 || "$status" == 2 ]] || exit "$status"
+          archive="$(find "$RUNNER_TEMP/delivery" -name "$ID-$VERSION.zip")"
+          test -f "$archive"
+          python3 -B scripts/built-extension-delivery/delivery.py inspect \
+            --archive "$archive" --receipt "$archive.receipt.json" --output "$RUNNER_TEMP/inspect"
+          mkdir "$RUNNER_TEMP/upload"
+          cp "$archive" "$RUNNER_TEMP/upload/"
+          (cd "$RUNNER_TEMP/upload" && sha256sum "$ID-$VERSION.zip" > "SHA256SUMS-$ID.txt")
+          cp ../addon/.github/release-notes.md "$RUNNER_TEMP/release-notes.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            ${{ runner.temp }}/upload/*
+            ${{ runner.temp }}/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish in this repository
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A published version is never replaced.
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "REFUSED: v$VERSION already exists"; exit 1
+          fi
+          (cd release/upload && sha256sum --check "SHA256SUMS-$ID.txt")
+          gh release create "v$VERSION" "release/upload/$ID-$VERSION.zip" "release/upload/SHA256SUMS-$ID.txt" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$ID $VERSION" --notes-file release/release-notes.md
