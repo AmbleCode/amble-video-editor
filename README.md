@@ -1,4 +1,4 @@
-# Amble (formerly Amble) video editor extension
+# Amble video editor extension
 
 An extension **bundled with the Amble desktop app**. It can be disabled or removed,
 and Amble works normally without it. The mobile app does not carry it. Everything below lives in this package only; Amble core
