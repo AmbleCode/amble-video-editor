@@ -33,6 +33,17 @@ function apply(document: EditorDocument, operation: EditorOperation) {
   return applyEditorOperation(document, operation, context());
 }
 
+function expectTitleNotMedia(document: EditorDocument) {
+  const title = document.clips.find((clip) => clip.kind === "title")!;
+  expect(() =>
+    apply(document, {
+      type: "remove_silences",
+      clipId: title.id,
+      spans: [{ start: 20.5, end: 21.5 }],
+    }),
+  ).toThrow("VIDEO_EDITOR_CLIP_KIND");
+}
+
 /** A clip at 2s..12s of the source starting at 5s, plus a later clip at 14s on the same track. */
 function seeded(extra: Partial<MediaClip> = {}): EditorDocument {
   counter = 0;
@@ -189,39 +200,40 @@ describe("remove_silences", () => {
       const [document, operation] = mutate(base, firstId(base));
       expect(() => apply(document, operation)).toThrow(code);
     };
+    const unknownClip = (document: EditorDocument): [EditorDocument, EditorOperation] => [
+      document,
+      { type: "remove_silences", clipId: "nope", spans: [{ start: 3, end: 4 }] },
+    ];
+    const withSpan = (start: number, end: number) => (document: EditorDocument, clipId: string) =>
+      [document, { type: "remove_silences" as const, clipId, spans: [{ start, end }] }] as [
+        EditorDocument,
+        EditorOperation,
+      ];
+    const withReversedClip = (document: EditorDocument, clipId: string) =>
+      [
+        {
+          ...document,
+          clips: document.clips.map((clip) =>
+            clip.id === clipId ? ({ ...clip, reverse: true } as typeof clip) : clip,
+          ),
+        },
+        { type: "remove_silences" as const, clipId, spans: [{ start: 5, end: 6 }] },
+      ] as [EditorDocument, EditorOperation];
+    const onLockedTrack = (document: EditorDocument, clipId: string) =>
+      [
+        {
+          ...document,
+          tracks: document.tracks.map((track) =>
+            track.id === "V1" ? { ...track, locked: true } : track,
+          ),
+        },
+        { type: "remove_silences" as const, clipId, spans: [{ start: 5, end: 6 }] },
+      ] as [EditorDocument, EditorOperation];
 
-    test("span outside the clip", () =>
-      rejects(
-        (document, clipId) => [
-          document,
-          { type: "remove_silences", clipId, spans: [{ start: 20, end: 21 }] },
-        ],
-        "VIDEO_EDITOR_SILENCE_RANGE",
-      ));
-    test("backwards span", () =>
-      rejects(
-        (document, clipId) => [
-          document,
-          { type: "remove_silences", clipId, spans: [{ start: 5, end: 4 }] },
-        ],
-        "VIDEO_EDITOR_SILENCE_SPAN",
-      ));
-    test("everything", () =>
-      rejects(
-        (document, clipId) => [
-          document,
-          { type: "remove_silences", clipId, spans: [{ start: 0, end: 30 }] },
-        ],
-        "VIDEO_EDITOR_SILENCE_ALL",
-      ));
-    test("unknown clip", () =>
-      rejects(
-        (document) => [
-          document,
-          { type: "remove_silences", clipId: "nope", spans: [{ start: 3, end: 4 }] },
-        ],
-        "VIDEO_EDITOR_CLIP_NOT_FOUND",
-      ));
+    test("span outside the clip", () => rejects(withSpan(20, 21), "VIDEO_EDITOR_SILENCE_RANGE"));
+    test("backwards span", () => rejects(withSpan(5, 4), "VIDEO_EDITOR_SILENCE_SPAN"));
+    test("everything", () => rejects(withSpan(0, 30), "VIDEO_EDITOR_SILENCE_ALL"));
+    test("unknown clip", () => rejects(unknownClip, "VIDEO_EDITOR_CLIP_NOT_FOUND"));
     test("a title is not a media clip", () => {
       let document = seeded();
       document = apply(document, {
@@ -230,41 +242,10 @@ describe("remove_silences", () => {
         start: 20,
         duration: 3,
       }).document;
-      const title = document.clips.find((clip) => clip.kind === "title")!;
-      expect(() =>
-        apply(document, {
-          type: "remove_silences",
-          clipId: title.id,
-          spans: [{ start: 20.5, end: 21.5 }],
-        }),
-      ).toThrow("VIDEO_EDITOR_CLIP_KIND");
+      expectTitleNotMedia(document);
     });
-    test("a reversed clip", () =>
-      rejects(
-        (document, clipId) => [
-          {
-            ...document,
-            clips: document.clips.map((clip) =>
-              clip.id === clipId ? ({ ...clip, reverse: true } as typeof clip) : clip,
-            ),
-          },
-          { type: "remove_silences", clipId, spans: [{ start: 5, end: 6 }] },
-        ],
-        "VIDEO_EDITOR_SILENCE_REVERSED",
-      ));
-    test("a locked track", () =>
-      rejects(
-        (document, clipId) => [
-          {
-            ...document,
-            tracks: document.tracks.map((track) =>
-              track.id === "V1" ? { ...track, locked: true } : track,
-            ),
-          },
-          { type: "remove_silences", clipId, spans: [{ start: 5, end: 6 }] },
-        ],
-        "VIDEO_EDITOR_TRACK_LOCKED",
-      ));
+    test("a reversed clip", () => rejects(withReversedClip, "VIDEO_EDITOR_SILENCE_REVERSED"));
+    test("a locked track", () => rejects(onLockedTrack, "VIDEO_EDITOR_TRACK_LOCKED"));
   });
 
   test("the schema bounds the span list and rejects unknown fields", () => {

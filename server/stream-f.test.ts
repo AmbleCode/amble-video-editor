@@ -299,7 +299,7 @@ describe("several video projects per workspace", () => {
 
 function pngBase64(): string {
   const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  return Buffer.from([...signature, ...new Array(24).fill(7)]).toString("base64");
+  return Buffer.from([...signature, ...Array(24).fill(7)]).toString("base64");
 }
 
 describe("history panel API", () => {

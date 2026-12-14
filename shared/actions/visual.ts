@@ -40,7 +40,7 @@ export function videoLooksResult(): z.infer<typeof listVideoLooks.output> {
       id: look.id,
       name: look.name,
       category: look.category,
-      filters: { ...(look.filters ?? {}) } as Record<string, number>,
+      filters: { ...look.filters } as Record<string, number>,
       color: Object.fromEntries(
         Object.entries(look.color ?? {}).map(([key, value]) => [
           key,

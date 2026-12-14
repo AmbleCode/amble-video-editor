@@ -38,7 +38,9 @@ export interface VideoEditorServiceDependencies {
   id?: () => string;
 }
 
-export type ExportJobResult = { job: ExportJobView };
+export interface ExportJobResult {
+  job: ExportJobView;
+}
 
 function jobView(job: ExportJob, now: number): ExportJobView {
   return { ...job, status: effectiveExportStatus(job, now) };

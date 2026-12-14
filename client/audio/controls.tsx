@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
+import { withPositionIds } from "../list-keys";
 import { useEditorTheme } from "../theme";
 import { useTouch } from "../touch";
 import {
@@ -330,9 +331,9 @@ export function FadeStrip({
         backgroundColor: theme.colors.surface2,
       }}
     >
-      {bars.map((level, index) => (
+      {withPositionIds(bars, "level").map(({ id, value: level }) => (
         <View
-          key={index}
+          key={id}
           style={{
             flex: 1,
             height: `${Math.max(4, Math.round(level * 100))}%` as `${number}%`,

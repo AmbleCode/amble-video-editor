@@ -164,10 +164,48 @@ export interface ResolvedClipAudio {
   duck: ResolvedDuck | null;
 }
 
-type AudioCarrier = { audio?: ClipAudio | undefined };
+interface AudioCarrier {
+  audio?: ClipAudio | undefined;
+}
 
 export function emptyEq(): EqGains {
   return { low: 0, lowMid: 0, mid: 0, highMid: 0, high: 0 };
+}
+
+function resolveCompressor(comp: ClipAudio["compressor"]): ResolvedClipAudio["compressor"] {
+  if (!comp || comp.enabled === false) return null;
+  return {
+    threshold: comp.threshold ?? AUDIO_DEFAULTS.compressor.threshold,
+    ratio: comp.ratio ?? AUDIO_DEFAULTS.compressor.ratio,
+    attack: comp.attack ?? AUDIO_DEFAULTS.compressor.attack,
+    release: comp.release ?? AUDIO_DEFAULTS.compressor.release,
+    knee: comp.knee ?? AUDIO_DEFAULTS.compressor.knee,
+    makeup: comp.makeup ?? AUDIO_DEFAULTS.compressor.makeup,
+  };
+}
+
+function resolveReverb(rev: ClipAudio["reverb"]): ResolvedClipAudio["reverb"] {
+  if (!rev || (rev.mix ?? 0) <= 0) return null;
+  return { mix: rev.mix, decay: rev.decay ?? AUDIO_DEFAULTS.reverb.decay };
+}
+
+function resolveDelay(del: ClipAudio["delay"]): ResolvedClipAudio["delay"] {
+  if (!del || (del.mix ?? 0) <= 0) return null;
+  return {
+    time: del.time ?? AUDIO_DEFAULTS.delay.time,
+    feedback: del.feedback ?? AUDIO_DEFAULTS.delay.feedback,
+    mix: del.mix,
+  };
+}
+
+function resolveDuck(section: ClipAudio["duck"]): ResolvedClipAudio["duck"] {
+  if (!section || !section.enabled) return null;
+  return {
+    amount: section.amount ?? AUDIO_DEFAULTS.duck.amount,
+    attack: section.attack ?? AUDIO_DEFAULTS.duck.attack,
+    release: section.release ?? AUDIO_DEFAULTS.duck.release,
+    sourceTrackId: section.sourceTrackId,
+  };
 }
 
 /** Full audio settings for a clip, with neutral defaults for everything not stored. */
@@ -175,45 +213,13 @@ export function resolveClipAudio(clip: AudioCarrier): ResolvedClipAudio {
   const audio = clip.audio;
   const gains = emptyEq();
   for (const id of AUDIO_EQ_BAND_IDS) gains[id] = audio?.eq?.[id] ?? 0;
-  const comp = audio?.compressor;
-  const rev = audio?.reverb;
-  const del = audio?.delay;
-  const duckSection = audio?.duck;
   return {
     pan: audio?.pan ?? 0,
     eq: gains,
-    compressor:
-      comp && comp.enabled !== false
-        ? {
-            threshold: comp.threshold ?? AUDIO_DEFAULTS.compressor.threshold,
-            ratio: comp.ratio ?? AUDIO_DEFAULTS.compressor.ratio,
-            attack: comp.attack ?? AUDIO_DEFAULTS.compressor.attack,
-            release: comp.release ?? AUDIO_DEFAULTS.compressor.release,
-            knee: comp.knee ?? AUDIO_DEFAULTS.compressor.knee,
-            makeup: comp.makeup ?? AUDIO_DEFAULTS.compressor.makeup,
-          }
-        : null,
-    reverb:
-      rev && (rev.mix ?? 0) > 0
-        ? { mix: rev.mix, decay: rev.decay ?? AUDIO_DEFAULTS.reverb.decay }
-        : null,
-    delay:
-      del && (del.mix ?? 0) > 0
-        ? {
-            time: del.time ?? AUDIO_DEFAULTS.delay.time,
-            feedback: del.feedback ?? AUDIO_DEFAULTS.delay.feedback,
-            mix: del.mix,
-          }
-        : null,
-    duck:
-      duckSection && duckSection.enabled
-        ? {
-            amount: duckSection.amount ?? AUDIO_DEFAULTS.duck.amount,
-            attack: duckSection.attack ?? AUDIO_DEFAULTS.duck.attack,
-            release: duckSection.release ?? AUDIO_DEFAULTS.duck.release,
-            sourceTrackId: duckSection.sourceTrackId,
-          }
-        : null,
+    compressor: resolveCompressor(audio?.compressor),
+    reverb: resolveReverb(audio?.reverb),
+    delay: resolveDelay(audio?.delay),
+    duck: resolveDuck(audio?.duck),
   };
 }
 
@@ -225,11 +231,11 @@ export function editableAudio(clip: AudioCarrier) {
   return {
     pan: audio?.pan ?? 0,
     eq: gains,
-    compressor: { ...AUDIO_DEFAULTS.compressor, ...(audio?.compressor ?? {}) },
+    compressor: { ...AUDIO_DEFAULTS.compressor, ...audio?.compressor },
     compressorOn: audio?.compressor !== undefined && audio.compressor.enabled !== false,
-    reverb: { ...AUDIO_DEFAULTS.reverb, ...(audio?.reverb ?? {}) },
-    delay: { ...AUDIO_DEFAULTS.delay, ...(audio?.delay ?? {}) },
-    duck: { ...AUDIO_DEFAULTS.duck, ...(audio?.duck ?? {}) } as {
+    reverb: { ...AUDIO_DEFAULTS.reverb, ...audio?.reverb },
+    delay: { ...AUDIO_DEFAULTS.delay, ...audio?.delay },
+    duck: { ...AUDIO_DEFAULTS.duck, ...audio?.duck } as {
       enabled: boolean;
       amount: number;
       attack: number;
@@ -367,6 +373,86 @@ export function pruneClipAudio(audio: ClipAudio): ClipAudio | undefined {
   return isEmpty ? undefined : next;
 }
 
+function applyEqSection(
+  next: ClipAudio,
+  base: ClipAudio["eq"],
+  patch: z.infer<typeof eqPatch> | null | undefined,
+) {
+  if (patch === null) {
+    delete next.eq;
+    return;
+  }
+  if (!patch) return;
+  next.eq = { ...emptyEq(), ...base, ...definedEntries(patch) };
+}
+
+function applyCompressorSection(
+  next: ClipAudio,
+  base: ClipAudio["compressor"],
+  patch: z.infer<typeof compressorPatch> | null | undefined,
+) {
+  if (patch === null) {
+    delete next.compressor;
+    return;
+  }
+  if (!patch) return;
+  next.compressor = { ...AUDIO_DEFAULTS.compressor, ...base, ...definedEntries(patch) };
+}
+
+function applyReverbSection(
+  next: ClipAudio,
+  base: ClipAudio["reverb"],
+  patch: z.infer<typeof reverbPatch> | null | undefined,
+) {
+  if (patch === null) {
+    delete next.reverb;
+    return;
+  }
+  if (!patch) return;
+  next.reverb = { ...AUDIO_DEFAULTS.reverb, ...base, ...definedEntries(patch) };
+}
+
+function applyDelaySection(
+  next: ClipAudio,
+  base: ClipAudio["delay"],
+  patch: z.infer<typeof delayPatch> | null | undefined,
+) {
+  if (patch === null) {
+    delete next.delay;
+    return;
+  }
+  if (!patch) return;
+  next.delay = { ...AUDIO_DEFAULTS.delay, ...base, ...definedEntries(patch) };
+}
+
+function applyDuckSection(
+  next: ClipAudio,
+  document: EditorDocument,
+  clip: MediaClip,
+  patch: z.infer<typeof duckPatch> | null | undefined,
+) {
+  if (patch === null) {
+    delete next.duck;
+    return;
+  }
+  if (!patch) return;
+  const { sourceTrackId, ...rest } = patch;
+  const merged = {
+    ...AUDIO_DEFAULTS.duck,
+    ...next.duck,
+    ...definedEntries(rest),
+  } as NonNullable<ClipAudio["duck"]>;
+  if (sourceTrackId === null) delete merged.sourceTrackId;
+  else if (sourceTrackId !== undefined) {
+    const track = document.tracks.find((candidate) => candidate.id === sourceTrackId);
+    if (!track || track.id === clip.trackId || track.kind === "title") {
+      fail("VIDEO_EDITOR_AUDIO_DUCK_SOURCE");
+    }
+    merged.sourceTrackId = sourceTrackId;
+  }
+  next.duck = merged;
+}
+
 const setClipAudio = defineFeatureOperation(
   z
     .strictObject({
@@ -386,62 +472,23 @@ const setClipAudio = defineFeatureOperation(
     const clip = mediaClip(document, operation.clipId);
     const touches =
       operation.reset === true ||
-      operation.pan !== undefined ||
-      operation.eq !== undefined ||
-      operation.compressor !== undefined ||
-      operation.reverb !== undefined ||
-      operation.delay !== undefined ||
-      operation.duck !== undefined;
+      [
+        operation.pan,
+        operation.eq,
+        operation.compressor,
+        operation.reverb,
+        operation.delay,
+        operation.duck,
+      ].some((value) => value !== undefined);
     if (!touches) return null;
     const base: ClipAudio = operation.reset ? { pan: 0 } : (clip.audio ?? { pan: 0 });
     const next: ClipAudio = { ...base };
     if (operation.pan !== undefined) next.pan = roundTime(operation.pan);
-    if (operation.eq === null) delete next.eq;
-    else if (operation.eq) {
-      next.eq = { ...emptyEq(), ...(base.eq ?? {}), ...definedEntries(operation.eq) };
-    }
-    if (operation.compressor === null) delete next.compressor;
-    else if (operation.compressor) {
-      next.compressor = {
-        ...AUDIO_DEFAULTS.compressor,
-        ...(base.compressor ?? {}),
-        ...definedEntries(operation.compressor),
-      };
-    }
-    if (operation.reverb === null) delete next.reverb;
-    else if (operation.reverb) {
-      next.reverb = {
-        ...AUDIO_DEFAULTS.reverb,
-        ...(base.reverb ?? {}),
-        ...definedEntries(operation.reverb),
-      };
-    }
-    if (operation.delay === null) delete next.delay;
-    else if (operation.delay) {
-      next.delay = {
-        ...AUDIO_DEFAULTS.delay,
-        ...(base.delay ?? {}),
-        ...definedEntries(operation.delay),
-      };
-    }
-    if (operation.duck === null) delete next.duck;
-    else if (operation.duck) {
-      const { sourceTrackId, ...rest } = operation.duck;
-      const merged = {
-        ...AUDIO_DEFAULTS.duck,
-        ...(base.duck ?? {}),
-        ...definedEntries(rest),
-      } as NonNullable<ClipAudio["duck"]>;
-      if (sourceTrackId === null) delete merged.sourceTrackId;
-      else if (sourceTrackId !== undefined) {
-        const track = document.tracks.find((candidate) => candidate.id === sourceTrackId);
-        if (!track || track.id === clip.trackId || track.kind === "title") {
-          return fail("VIDEO_EDITOR_AUDIO_DUCK_SOURCE");
-        }
-        merged.sourceTrackId = sourceTrackId;
-      }
-      next.duck = merged;
-    }
+    applyEqSection(next, base.eq, operation.eq);
+    applyCompressorSection(next, base.compressor, operation.compressor);
+    applyReverbSection(next, base.reverb, operation.reverb);
+    applyDelaySection(next, base.delay, operation.delay);
+    applyDuckSection(next, document, clip, operation.duck);
     const pruned = pruneClipAudio(next);
     const { audio: _previous, ...rest } = clip;
     const updated: MediaClip = pruned ? { ...rest, audio: pruned } : rest;

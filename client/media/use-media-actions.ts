@@ -112,6 +112,16 @@ export function useMediaActions(input: {
     running.current = true;
     let imported = 0;
     let failed = 0;
+    const uploadWithRetry = async (entry: Parameters<typeof uploadOne>[0]) => {
+      const revision = async () => (await getEditor(scope)).document.revision;
+      try {
+        return await uploadOne(entry, await revision());
+      } catch (failure) {
+        // Someone (often the agent) edited between reading the revision and finishing.
+        if (errorCode(failure) !== "VIDEO_EDITOR_REVISION_CONFLICT") throw failure;
+        return uploadOne(entry, await revision());
+      }
+    };
     try {
       while (pending.current.length > 0) {
         const entry = pending.current.shift()!;
@@ -122,14 +132,7 @@ export function useMediaActions(input: {
         });
         patchItem(entry.item.id, { state: "uploading", progress: 0 });
         try {
-          let result;
-          try {
-            result = await uploadOne(entry, (await getEditor(scope)).document.revision);
-          } catch (failure) {
-            // Someone (often the agent) edited between reading the revision and finishing.
-            if (errorCode(failure) !== "VIDEO_EDITOR_REVISION_CONFLICT") throw failure;
-            result = await uploadOne(entry, (await getEditor(scope)).document.revision);
-          }
+          const result = await uploadWithRetry(entry);
           imported += 1;
           patchItem(entry.item.id, { state: "done", progress: 1 });
           await saveThumbnail(result.asset, entry.file);
@@ -144,7 +147,9 @@ export function useMediaActions(input: {
       const skippedCount = skipped.current;
       skipped.current = 0;
       const state = store.get();
-      const lastFailure = [...state.importQueue].reverse().find((item) => item.state === "failed");
+      const lastFailure = [...state.importQueue]
+        .toReversed()
+        .find((item) => item.state === "failed");
       store.set({
         busy: null,
         notice:

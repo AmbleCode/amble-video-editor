@@ -115,13 +115,11 @@ export function beatOperations(times: readonly number[]): Array<{
   for (let index = 0; index < times.length; index += 20) {
     chunks.push({
       type: "batch",
-      operations: times
-        .slice(index, index + 20)
-        .map((time, offset) => ({
-          type: "add_marker" as const,
-          time,
-          label: `Beat ${index + offset + 1}`,
-        })),
+      operations: times.slice(index, index + 20).map((time, offset) => ({
+        type: "add_marker" as const,
+        time,
+        label: `Beat ${index + offset + 1}`,
+      })),
     });
   }
   return chunks;

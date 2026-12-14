@@ -177,7 +177,7 @@ export function AnimateTab({ api, clip, busy }: InspectorTabProps) {
     const frames = clip.keyframes?.[property.path] ?? [];
     const target =
       direction < 0
-        ? [...frames].reverse().find((frame) => frame.t < clipT - 0.002)
+        ? [...frames].toReversed().find((frame) => frame.t < clipT - 0.002)
         : frames.find((frame) => frame.t > clipT + 0.002);
     if (!target) return;
     setFocus(property.path);

@@ -234,7 +234,9 @@ describe("planTrim", () => {
     const base = fixtureDocument();
     const document: EditorDocument = {
       ...base,
-      clips: base.clips.map((c) => (c.id === "c1" && c.kind === "media" ? { ...c, speed: 2 } : c)),
+      clips: base.clips.map((c) =>
+        c.id === "c1" && c.kind === "media" ? Object.assign({}, c, { speed: 2 }) : c,
+      ),
     };
     const plan = planTrim(document, "c1", "start", 2)!;
     expect(plan).toMatchObject({ start: 2, inPoint: 4, duration: 8 });

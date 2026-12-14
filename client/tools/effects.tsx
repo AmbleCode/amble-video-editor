@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useCommit } from "../inspector/visual-controls";
 import type { ToolPanelProps } from "../layout/tools";
 import { useEditorState } from "../state";
+import { withPositionIds } from "../list-keys";
 import { useEditorTheme, useStyles } from "../theme";
 import { LIBRARY_FILTERS, lookSwatch, searchLibrary, type LibraryFilter } from "./effects-library";
 import { Chip, ChipRow } from "../inspector/visual-controls";
@@ -97,8 +98,8 @@ export function EffectsTool({ api }: ToolPanelProps) {
               }}
             >
               <View style={{ flexDirection: "row", height: 34 }}>
-                {colors.map((color, index) => (
-                  <View key={index} style={{ flex: 1, backgroundColor: color }} />
+                {withPositionIds(colors, "swatch").map(({ id, value: color }) => (
+                  <View key={id} style={{ flex: 1, backgroundColor: color }} />
                 ))}
               </View>
               <Text

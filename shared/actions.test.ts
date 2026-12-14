@@ -141,19 +141,21 @@ describe("action aggregation", () => {
   test("apply_video_edit stays within the host discovery bounds and still validates in full", () => {
     const description = applyVideoEdit.agent?.description ?? "";
     expect(description.length).toBeLessThanOrEqual(2000);
-    const advertised = JSON.stringify(
+    const advertisedSchema = JSON.stringify(
       z.toJSONSchema(applyVideoEdit.agent!.inputSchema!, { io: "input" }),
     );
-    expect(advertised.length).toBeLessThanOrEqual(32_768);
-    const scope = { projectId: "p", workspaceId: "w", expectedRevision: 1 };
+    expect(advertisedSchema.length).toBeLessThanOrEqual(32_768);
+    const requestScope = { projectId: "p", workspaceId: "w", expectedRevision: 1 };
     // The compact discovery schema admits every operation type; the contract still rejects bad fields.
     expect(
-      applyVideoEdit.agent!.inputSchema!.safeParse({ ...scope, operation: { type: "batch" } })
-        .success,
+      applyVideoEdit.agent!.inputSchema!.safeParse({
+        ...requestScope,
+        operation: { type: "batch" },
+      }).success,
     ).toBe(true);
-    expect(applyVideoEdit.input.safeParse({ ...scope, operation: { type: "batch" } }).success).toBe(
-      false,
-    );
+    expect(
+      applyVideoEdit.input.safeParse({ ...requestScope, operation: { type: "batch" } }).success,
+    ).toBe(false);
     expect(
       applyVideoEdit.agent!.inputSchema!.safeParse({ ...scope, operation: { type: "nope" } })
         .success,

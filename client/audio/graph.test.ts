@@ -203,8 +203,8 @@ function documentWith(ops: unknown[] = []): EditorDocument {
 }
 const media = (document: EditorDocument, assetId: string) =>
   document.clips.find((clip) => clip.kind === "media" && clip.assetId === assetId) as MediaClip;
-const musicId = (document: EditorDocument) => media(document, "music").id;
-const voiceId = (document: EditorDocument) => media(document, "voice").id;
+const _musicId = (document: EditorDocument) => media(document, "music").id;
+const _voiceId = (document: EditorDocument) => media(document, "voice").id;
 
 // ---- Tests --------------------------------------------------------------------------------
 
@@ -646,8 +646,8 @@ describe("preview audio", () => {
       playing: true,
     });
     expect(first.every((node) => node.disconnected > 0)).toBe(true);
-    const rebuilt = context.nodes.filter((node) => node.kind === "gain" && node.disconnected === 0);
-    expect(rebuilt[0]!.param("gain").value).toBe(0.5);
+    const rebuilt = context.nodes.find((node) => node.kind === "gain" && node.disconnected === 0);
+    expect(rebuilt!.param("gain").value).toBe(0.5);
     // A seek (playhead far from where the audio clock expects it) re-anchors.
     const count = context.nodes.length;
     context.currentTime = 0.2;
@@ -931,7 +931,7 @@ describe("offline mix", () => {
       ...document,
       clips: document.clips.map((clip) =>
         clip.kind === "media" && clip.assetId === "music"
-          ? { ...clip, speed: 2, inPoint: 3 }
+          ? Object.assign({}, clip, { speed: 2, inPoint: 3 })
           : clip,
       ),
     };
@@ -949,7 +949,7 @@ describe("offline mix", () => {
       ...document,
       clips: document.clips.map((clip) =>
         clip.kind === "media" && clip.assetId === "music"
-          ? { ...clip, reverse: true, inPoint: 1, duration: 2 }
+          ? Object.assign({}, clip, { reverse: true, inPoint: 1, duration: 2 })
           : clip,
       ),
     };
@@ -989,15 +989,17 @@ describe("offline mix", () => {
     ).document;
     const silent = {
       ...muted,
-      tracks: muted.tracks.map((t) => (t.id === "V1" ? { ...t, muted: true } : t)),
+      tracks: muted.tracks.map((t) => (t.id === "V1" ? Object.assign({}, t, { muted: true }) : t)),
     };
     expect(await renderOfflineMix({ document: silent, resolveUrl, browser: browser() })).toBeNull();
     const long = documentWith();
     const stretched = {
       ...long,
-      assets: long.assets.map((a) => ({ ...a, duration: 1000 })),
+      assets: long.assets.map((a) => Object.assign({}, a, { duration: 1000 })),
       clips: long.clips.map((clip) =>
-        clip.kind === "media" && clip.assetId === "music" ? { ...clip, duration: 900 } : clip,
+        clip.kind === "media" && clip.assetId === "music"
+          ? Object.assign({}, clip, { duration: 900 })
+          : clip,
       ),
     };
     const mix = await renderOfflineMix({ document: stretched, resolveUrl, browser: browser() });
@@ -1038,10 +1040,15 @@ describe("offline mix", () => {
         signal: { aborted: true } as AbortSignal,
       }),
     ).rejects.toThrow("VIDEO_EDITOR_EXPORT_CANCELLED");
-    const huge = { ...document, assets: document.assets.map((a) => ({ ...a, duration: 3000 })) };
+    const huge = {
+      ...document,
+      assets: document.assets.map((a) => Object.assign({}, a, { duration: 3000 })),
+    };
     const longClip = {
       ...huge,
-      clips: huge.clips.map((clip) => (clip.kind === "media" ? { ...clip, duration: 590 } : clip)),
+      clips: huge.clips.map((clip) =>
+        clip.kind === "media" ? Object.assign({}, clip, { duration: 590 }) : clip,
+      ),
     };
     // 590 s x 2 assets decoded at 3000 s each is far beyond the memory budget.
     await expect(

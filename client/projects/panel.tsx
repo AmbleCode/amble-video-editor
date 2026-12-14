@@ -192,7 +192,7 @@ export function ProjectsPanel({ api, onClose }: { api: EditorApi; onClose(): voi
             primary
             disabled={busy}
             onPress={close(async () => {
-              await projects.create({ ...(title.trim() ? { title: title.trim() } : {}) });
+              await projects.create(title.trim() ? { title: title.trim() } : {});
               setTitle("");
               onClose();
             })}

@@ -196,16 +196,52 @@ export const DEFAULT_TEXT_STYLE: ResolvedTextStyle = Object.freeze({
   uppercase: false,
 });
 
+function resolveOutline(fields: Partial<TextStyleFields> | undefined) {
+  const outline = fields?.outline;
+  return outline && outline.width > 0 ? { color: outline.color, width: outline.width } : null;
+}
+
+function resolveShadow(fields: Partial<TextStyleFields> | undefined) {
+  const shadow = fields?.shadow;
+  return shadow && shadow.opacity > 0 ? { ...shadow } : null;
+}
+
+function resolveAnimation(
+  fields: Partial<TextStyleFields> | undefined,
+  base: ResolvedTextStyle,
+): ResolvedTextStyle["animation"] {
+  const animation = fields?.animation;
+  return {
+    preset: animation?.preset ?? base.animation.preset,
+    duration: animation?.duration ?? base.animation.duration,
+    out: animation?.out,
+  };
+}
+
+function resolveBox(
+  fields: Partial<TextStyleFields> | undefined,
+  base: ResolvedTextStyle,
+): Pick<
+  ResolvedTextStyle,
+  "boxOpacity" | "boxPadding" | "boxRadius" | "maxWidth" | "autoFit" | "uppercase"
+> {
+  return {
+    boxOpacity: fields?.boxOpacity ?? base.boxOpacity,
+    boxPadding: fields?.boxPadding ?? base.boxPadding,
+    boxRadius: fields?.boxRadius ?? base.boxRadius,
+    maxWidth: fields?.maxWidth ?? base.maxWidth,
+    autoFit: fields?.autoFit ?? base.autoFit,
+    uppercase: fields?.uppercase ?? base.uppercase,
+  };
+}
+
 /** Complete style for rendering: stored fields over the defaults. */
 export function resolveTextStyle(
   fields: Partial<TextStyleFields> | undefined,
   base: ResolvedTextStyle = DEFAULT_TEXT_STYLE,
 ): ResolvedTextStyle {
-  const d = base;
   const f = fields ?? {};
-  const outline =
-    f.outline && f.outline.width > 0 ? { color: f.outline.color, width: f.outline.width } : null;
-  const shadow = f.shadow && f.shadow.opacity > 0 ? { ...f.shadow } : null;
+  const d = base;
   return {
     font: f.font ?? d.font,
     weight: f.weight ?? d.weight,
@@ -213,19 +249,10 @@ export function resolveTextStyle(
     align: f.align ?? d.align,
     lineHeight: f.lineHeight ?? d.lineHeight,
     letterSpacing: f.letterSpacing ?? d.letterSpacing,
-    outline,
-    shadow,
-    animation: {
-      preset: f.animation?.preset ?? d.animation.preset,
-      duration: f.animation?.duration ?? d.animation.duration,
-      out: f.animation?.out,
-    },
-    boxOpacity: f.boxOpacity ?? d.boxOpacity,
-    boxPadding: f.boxPadding ?? d.boxPadding,
-    boxRadius: f.boxRadius ?? d.boxRadius,
-    maxWidth: f.maxWidth ?? d.maxWidth,
-    autoFit: f.autoFit ?? d.autoFit,
-    uppercase: f.uppercase ?? d.uppercase,
+    outline: resolveOutline(fields),
+    shadow: resolveShadow(fields),
+    animation: resolveAnimation(fields, d),
+    ...resolveBox(fields, d),
   };
 }
 

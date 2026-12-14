@@ -1,6 +1,6 @@
 # Video editor
 
-Edit imported footage in Amble's (formerly Amble's) main workspace panel, and let the workspace's
+Edit imported footage in Amble's main workspace panel, and let the workspace's
 existing Amble agent make the same edits for you. You see every change live in
 the panel; manual edits and agent edits share one project and one undo history.
 

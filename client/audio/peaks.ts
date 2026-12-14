@@ -63,7 +63,7 @@ export function barsForRange(input: {
     for (let index = first; index <= last; index += 1) max = Math.max(max, peaks[index]!);
     out.push(max);
   }
-  return input.reverse ? out.reverse() : out;
+  return input.reverse ? out.toReversed() : out;
 }
 
 export interface PeaksRequest {

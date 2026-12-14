@@ -1035,17 +1035,18 @@ describe("v1 compatibility", () => {
     const document = single();
     const stored = {
       ...document,
-      clips: document.clips.map((clip) => ({
-        ...clip,
-        keyframes: {
-          opacity: [
-            { t: 0, value: 0, easing: "ease-in" },
-            { t: 1, value: 1, easing: "bezier", bezier: [0.1, 0, 0.9, 1] },
-            { t: 2, value: 0, easing: "hold" },
-          ],
-        },
-        transition: { in: { type: "dissolve", duration: 1, easing: "ease-in-out" } },
-      })),
+      clips: document.clips.map((clip) =>
+        Object.assign({}, clip, {
+          keyframes: {
+            opacity: [
+              { t: 0, value: 0, easing: "ease-in" },
+              { t: 1, value: 1, easing: "bezier", bezier: [0.1, 0, 0.9, 1] },
+              { t: 2, value: 0, easing: "hold" },
+            ],
+          },
+          transition: { in: { type: "dissolve", duration: 1, easing: "ease-in-out" } },
+        }),
+      ),
     } as unknown as EditorDocument;
     expect(() => validateEditorDocument(stored)).not.toThrow();
   });

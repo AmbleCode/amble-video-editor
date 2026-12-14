@@ -46,7 +46,7 @@ export function curveTable(points: readonly CurvePoint[] | undefined): Uint8Arra
     return table;
   }
   const delta: number[] = [];
-  const slope: number[] = new Array<number>(count).fill(0);
+  const slope: number[] = Array<number>(count).fill(0);
   for (let index = 0; index < count - 1; index += 1) {
     delta.push((pts[index + 1]!.y - pts[index]!.y) / (pts[index + 1]!.x - pts[index]!.x));
   }
@@ -202,6 +202,51 @@ function lutError(code: string): never {
   throw new Error(code);
 }
 
+interface CubeState {
+  size: number;
+  title: string | null;
+  domainMin: number[];
+  domainMax: number[];
+  data: Float32Array | null;
+  filled: number;
+}
+
+function applyCubeKeyword(line: string, state: CubeState) {
+  const [keyword = "", ...rest] = line.split(/\s+/);
+  if (keyword === "TITLE") {
+    state.title = rest.join(" ").replace(/^"|"$/g, "").slice(0, 80) || null;
+  } else if (keyword === "LUT_3D_SIZE") {
+    state.size = Number(rest[0]);
+    if (!Number.isInteger(state.size) || state.size < LUT_MIN_SIZE)
+      lutError("VIDEO_EDITOR_LUT_INVALID");
+    if (state.size > LUT_IMPORT_MAX_SIZE) lutError("VIDEO_EDITOR_LUT_TOO_LARGE");
+    state.data = new Float32Array(state.size * state.size * state.size * 3);
+  } else if (keyword === "LUT_1D_SIZE") {
+    lutError("VIDEO_EDITOR_LUT_INVALID");
+  } else if (keyword === "DOMAIN_MIN" || keyword === "DOMAIN_MAX") {
+    const values = rest.slice(0, 3).map(Number);
+    if (values.length !== 3 || values.some((value) => !Number.isFinite(value)))
+      lutError("VIDEO_EDITOR_LUT_INVALID");
+    if (keyword === "DOMAIN_MIN") state.domainMin = values;
+    else state.domainMax = values;
+  }
+}
+
+function appendCubeRow(line: string, state: CubeState) {
+  const data = state.data;
+  if (!data) lutError("VIDEO_EDITOR_LUT_INVALID");
+  const parts = line.split(/\s+/);
+  if (parts.length < 3 || state.filled + 3 > data.length) lutError("VIDEO_EDITOR_LUT_INVALID");
+  for (let channel = 0; channel < 3; channel += 1) {
+    const value = Number(parts[channel]);
+    if (!Number.isFinite(value)) lutError("VIDEO_EDITOR_LUT_INVALID");
+    const lo = state.domainMin[channel]!;
+    const span = state.domainMax[channel]! - lo;
+    data[state.filled + channel] = clamp01(span > 0 ? (value - lo) / span : value);
+  }
+  state.filled += 3;
+}
+
 /**
  * Parses an Adobe/Resolve `.cube` file with a 3D table. Rejects 1D tables, malformed
  * files and tables larger than LUT_IMPORT_MAX_SIZE with VIDEO_EDITOR_LUT_* codes.
@@ -209,52 +254,25 @@ function lutError(code: string): never {
  */
 export function parseCube(text: string): { title: string | null; lut: Lut3D } {
   if (text.length > LUT_IMPORT_MAX_CHARS) lutError("VIDEO_EDITOR_LUT_TOO_LARGE");
-  let size = 0;
-  let title: string | null = null;
-  let domainMin = [0, 0, 0];
-  let domainMax = [1, 1, 1];
-  let data: Float32Array | null = null;
-  let filled = 0;
-  const lines = text.split(/\r?\n/);
-  for (const raw of lines) {
+  const state: CubeState = {
+    size: 0,
+    title: null,
+    domainMin: [0, 0, 0],
+    domainMax: [1, 1, 1],
+    data: null,
+    filled: 0,
+  };
+  for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (line === "" || line.startsWith("#")) continue;
     const first = line.charCodeAt(0);
     const numeric = (first >= 48 && first <= 57) || first === 45 || first === 43 || first === 46;
-    if (!numeric) {
-      const [keyword = "", ...rest] = line.split(/\s+/);
-      if (keyword === "TITLE") {
-        title = rest.join(" ").replace(/^"|"$/g, "").slice(0, 80) || null;
-      } else if (keyword === "LUT_3D_SIZE") {
-        size = Number(rest[0]);
-        if (!Number.isInteger(size) || size < LUT_MIN_SIZE) lutError("VIDEO_EDITOR_LUT_INVALID");
-        if (size > LUT_IMPORT_MAX_SIZE) lutError("VIDEO_EDITOR_LUT_TOO_LARGE");
-        data = new Float32Array(size * size * size * 3);
-      } else if (keyword === "LUT_1D_SIZE") {
-        lutError("VIDEO_EDITOR_LUT_INVALID");
-      } else if (keyword === "DOMAIN_MIN" || keyword === "DOMAIN_MAX") {
-        const values = rest.slice(0, 3).map(Number);
-        if (values.length !== 3 || values.some((value) => !Number.isFinite(value)))
-          lutError("VIDEO_EDITOR_LUT_INVALID");
-        if (keyword === "DOMAIN_MIN") domainMin = values;
-        else domainMax = values;
-      }
-      continue;
-    }
-    if (!data) lutError("VIDEO_EDITOR_LUT_INVALID");
-    const parts = line.split(/\s+/);
-    if (parts.length < 3 || filled + 3 > data.length) lutError("VIDEO_EDITOR_LUT_INVALID");
-    for (let channel = 0; channel < 3; channel += 1) {
-      const value = Number(parts[channel]);
-      if (!Number.isFinite(value)) lutError("VIDEO_EDITOR_LUT_INVALID");
-      const lo = domainMin[channel]!;
-      const span = domainMax[channel]! - lo;
-      data[filled + channel] = clamp01(span > 0 ? (value - lo) / span : value);
-    }
-    filled += 3;
+    if (numeric) appendCubeRow(line, state);
+    else applyCubeKeyword(line, state);
   }
-  if (!data || size === 0 || filled !== data.length) lutError("VIDEO_EDITOR_LUT_INVALID");
-  return { title, lut: { size, data } };
+  if (!state.data || state.size === 0 || state.filled !== state.data.length)
+    lutError("VIDEO_EDITOR_LUT_INVALID");
+  return { title: state.title, lut: { size: state.size, data: state.data } };
 }
 
 /** Trilinear lookup. Writes the result into `out` (3 floats in 0..1). */

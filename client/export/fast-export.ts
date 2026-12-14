@@ -263,6 +263,8 @@ export async function exportFast(input: {
         input.onWarning?.(mix.master.note);
       }
       if (mix && browser.AudioEncoder && browser.AudioData) {
+        const AudioEncoder = browser.AudioEncoder;
+        const AudioData = browser.AudioData;
         const buffer: DomAudioBuffer = mix.buffer;
         const channels = Math.min(2, buffer.numberOfChannels);
         const base = {
@@ -272,31 +274,33 @@ export async function exportFast(input: {
         };
         let config: DomAudioEncoderConfig = { codec: "opus", ...base };
         let audioCodec: "aac" | "opus" = "opus";
-        if (mp4) {
+        const chooseMp4Audio = async () => {
           const aac: DomAudioEncoderConfig = {
             codec: "mp4a.40.2",
             ...base,
             aac: { format: "aac" },
           };
-          const aacOk = await browser.AudioEncoder.isConfigSupported(aac).catch(() => ({
+          const aacOk = await AudioEncoder.isConfigSupported(aac).catch(() => ({
             supported: false,
           }));
-          if (aacOk.supported) {
-            config = aac;
-            audioCodec = "aac";
-          } else {
-            const message =
-              "This browser has no AAC encoder, so the MP4 carries Opus audio, which some older players cannot play.";
-            warnings.push(message);
-            input.onWarning?.(message);
-          }
+          if (aacOk.supported) return { config: aac, codec: "aac" as const };
+          const message =
+            "This browser has no AAC encoder, so the MP4 carries Opus audio, which some older players cannot play.";
+          warnings.push(message);
+          input.onWarning?.(message);
+          return { config, codec: "opus" as const };
+        };
+        if (mp4) {
+          const picked = await chooseMp4Audio();
+          config = picked.config;
+          audioCodec = picked.codec;
         }
-        const supported = await browser.AudioEncoder.isConfigSupported(config).catch(() => ({
+        const supported = await AudioEncoder.isConfigSupported(config).catch(() => ({
           supported: false,
         }));
         if (!supported.supported) throw new Error("VIDEO_EDITOR_EXPORT_FORMAT");
         let description: Uint8Array | null = null;
-        audioEncoder = new browser.AudioEncoder({
+        audioEncoder = new AudioEncoder({
           output: (chunk: DomEncodedChunk, metadata?: DomEncoderMetadata) => {
             description = description ?? toBytes(metadata?.decoderConfig?.description);
             const data = new Uint8Array(chunk.byteLength);
@@ -317,7 +321,9 @@ export async function exportFast(input: {
         const planes = Array.from({ length: channels }, (_, channel) =>
           buffer.getChannelData(channel),
         );
-        for (let offset = 0; offset < total; offset += block) {
+        const encodeAudioBlock = async (offset: number) => {
+          const audioEncoderInstance = audioEncoder;
+          if (!audioEncoderInstance) throw new Error("VIDEO_EDITOR_EXPORT_FORMAT");
           cancelled();
           if (state.failure) throw state.failure;
           const length = Math.min(block, total - offset);
@@ -325,7 +331,7 @@ export async function exportFast(input: {
           planes.forEach((plane, channel) =>
             data.set(plane.subarray(offset, offset + length), channel * length),
           );
-          const audio = new browser.AudioData({
+          const audio = new AudioData({
             format: "f32-planar",
             sampleRate: buffer.sampleRate,
             numberOfFrames: length,
@@ -334,12 +340,13 @@ export async function exportFast(input: {
             data,
           });
           try {
-            audioEncoder.encode(audio);
+            audioEncoderInstance.encode(audio);
           } finally {
             audio.close();
           }
-          while (audioEncoder.encodeQueueSize > 12 && !state.failure) await sleep(2);
-        }
+          while (audioEncoderInstance.encodeQueueSize > 12 && !state.failure) await sleep(2);
+        };
+        for (let offset = 0; offset < total; offset += block) await encodeAudioBlock(offset);
         await audioEncoder.flush();
         if (state.failure) throw state.failure;
         audioTrack = {

@@ -1,10 +1,10 @@
 # Amble video editor extension
 
-An extension **bundled with the Amble desktop app**. It can be disabled or removed,
+An extension **downloaded on demand** from Settings > Plugins; the Amble installer does not include it. It can be disabled or removed,
 and Amble works normally without it. The mobile app does not carry it. Everything below lives in this package only; Amble core
 keeps just the generic mechanism that advertises an installed, enabled extension's
 declared operations to agents (see
-[`agent-extension-tools`](../../packages/server/src/features/agent-tools/agent-extension-tools/README.md)).
+[`agent-extension-tools`](https://github.com/AmbleCode/Amble/blob/main/app/packages/server/src/features/agent-tools/agent-extension-tools/README.md)).
 
 It edits imported footage in a main workspace panel while the workspace's existing Amble
 agent edits the same project through native tools. It does not add an AI chat, model
@@ -13,8 +13,8 @@ picker, provider key or second orchestration loop.
 The engine, document model, history and agent tools are original Amble code. The editor's UI
 structure and styling include MIT-licensed work (see `NOTICE.md` and `LICENSE-openreel`)
 and recoloured to the host palette; no third-party editor runtime, FFmpeg/Fabric/model dependency or
-codec binary is imported. See [the research
-record](../../../docs/research/agent-video-editing-20261024/README.md) and _OpenReel UI port_
+codec binary is imported. See the research
+record and _OpenReel UI port_
 below.
 
 ## What is implemented
@@ -714,6 +714,6 @@ per-extension MCP server.
 
 Owner-chosen, watch-only sharing of an edited video through the existing Share app flow
 is designed but not built; it needs host-side changes outside this package. See
-[the design and release gates](../../../docs/implementation/video-share-20261025.md).
+the design and release gates.
 Extension agent tools stay owner-only. Nothing in this extension creates a URL or
 invitation.

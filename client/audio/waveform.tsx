@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
 import type { MediaClip, VideoAsset } from "../../shared/editor";
+import { withPositionIds } from "../list-keys";
 import { sourceSpan } from "../../shared/features/speed";
 import {
   barsForRange,
@@ -30,7 +31,7 @@ const listeners = new Set<() => void>();
 
 export function setWaveformSource(source: WaveformSource | null): void {
   current = source;
-  for (const listener of [...listeners]) listener();
+  for (const listener of listeners) listener();
 }
 
 /** The registered source (browser, URL resolver, assets), for other audio analysis in the panel. */
@@ -71,10 +72,11 @@ export function useAssetPeaks(assetId: string): { peaks: Float32Array; asset: Vi
     let live = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
     void request.promise.then((peaks) => {
-      if (!live) return;
+      if (!live) return undefined;
       if (peaks) setLoaded({ key, peaks });
       // A failed decode (host busy, media not ready) is tried again a few times, then left.
       else if (attempt < 3) retry = setTimeout(() => setAttempt(attempt + 1), 1200);
+      return undefined;
     });
     return () => {
       live = false;
@@ -121,9 +123,9 @@ export function Waveform({ clip, ink }: { clip: MediaClip; ink: string }) {
         opacity: clip.muted ? 0.18 : 0.38,
       }}
     >
-      {bars.map((value, index) => (
+      {withPositionIds(bars, "bar").map(({ id, value }) => (
         <View
-          key={index}
+          key={id}
           style={{
             flex: 1,
             marginHorizontal: 0.5,

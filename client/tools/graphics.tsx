@@ -177,10 +177,11 @@ export function GraphicsTool({ api }: ToolPanelProps) {
               void pickTextFile(".svg,image/svg+xml").then((file) => {
                 if (!file) {
                   setSvgNote("No SVG file was read (cancelled or over 1 MB).");
-                  return;
+                  return undefined;
                 }
                 setSvgNote(`Importing ${file.name}`);
                 addSvg(file.text);
+                return undefined;
               });
             }}
           />
