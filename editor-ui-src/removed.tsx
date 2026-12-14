@@ -8,6 +8,7 @@ export const ChangesPanel = Nothing;
 export const AIConnectionDialog = Nothing;
 export const AISettingsPanel = Nothing;
 export const ApiKeysPanel = Nothing;
+export const TextToSpeechPanel = Nothing;
 export const WorkspaceGeneratePanel = Nothing;
 export const KieAIImageDialog = Nothing;
 export const StockFootagePanel = Nothing;

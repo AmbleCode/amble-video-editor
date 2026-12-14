@@ -9,6 +9,7 @@ export const REMOVED_MODULES = [
   "components/editor/chat/AIConnectionDialog",
   "components/editor/settings/AISettingsPanel",
   "components/editor/settings/ApiKeysPanel",
+  "components/editor/inspector/TextToSpeechPanel",
   // Paid or hosted services.
   "components/editor/WorkspaceGeneratePanel",
   "components/editor/kieai/KieAIImageDialog",
@@ -34,6 +35,7 @@ export const REWRITES = {
   ],
   "apps/web/src/components/editor/EditorActionRail.tsx": [
     [/^\s*\["ai", "AI Generate", Sparkles\],\r?\n/m, ""],
+    [/\{railButton\(\s*"AI Editor chat",[\s\S]*?<MessageSquare \/>,\s*\)\}/, ""],
   ],
   "apps/web/src/components/editor/Toolbar.tsx": [
     [
@@ -59,15 +61,48 @@ export const REWRITES = {
       "$&\n    return [];",
     ],
   ],
+  // Every way into the removed chat panel. The store refuses to show it, whatever asks.
+  "apps/web/src/stores/ui-store.ts": [
+    [
+      /setPanelVisible: \(panelId: PanelId, visible: boolean\) => \{/,
+      '$&\n          if (panelId === "agentChat") visible = false;',
+    ],
+  ],
+  "apps/web/src/components/editor/EditorInterface.tsx": [[/, \["chat", "AI"\]/, ""]],
+  "apps/web/src/components/editor/mobile/MobileEditorHeader.tsx": [
+    [/<Button className="mobile-editor-ai"[\s\S]*?<\/Button>/, ""],
+  ],
+  "apps/web/src/components/editor/mobile/mobile-tools.ts": [
+    [/^\s*\{ id: "chat", label: "AI assist".*\r?\n/m, ""],
+  ],
+  "apps/web/src/components/editor/panels/WorkspaceRecipesPanel.tsx": [
+    [/\{\s*id: "shorts",[\s\S]*?steps: "6 steps · AI",\s*\},/, ""],
+  ],
+  // No provider or API-key set-up anywhere else either.
+  "apps/web/src/components/editor/settings/GeneralPanel.tsx": [
+    [
+      /<hr className="border-border" \/>\s*<section className="space-y-3" aria-labelledby="connection-settings-heading">[\s\S]*?<\/section>/,
+      "",
+    ],
+  ],
+  "apps/web/src/components/editor/WorkspaceSettingsPanel.tsx": [
+    [/^\s*\{ value: "account", label: "Account" \},\r?\n/m, ""],
+  ],
   // External pages the frame cannot open, and lessons only the standalone app has.
   "apps/web/src/components/editor/EditorMenuBar.tsx": [
     [/^\s*\{ label: t\("Documentation"\).*\r?\n/m, ""],
     [/^\s*\{ label: t\("Report an issue"\).*\r?\n/m, ""],
     [/^\s*\{ label: t\("About OpenReel"\).*\r?\n/m, ""],
+    [/\{\s*label: t\("AI assist"\),\s*action: [^\n]*\s*\},/, ""],
+    [/Settings & API keys…/, "Settings…"],
   ],
   "apps/web/src/components/editor/AssetsPanel.tsx": [
     [/,\{value:"stock",label:t\("Stock"\)\}/, ""],
     [/item\.type === "image" && onKieAI && \(/g, "false && onKieAI && ("],
+    [
+      /<ShadcnButton variant="secondary" className="flex-1 h-8 text-xs" onClick=\{\(\) => setAudioSource\("tts"\)\}>[\s\S]*?<\/ShadcnButton>/,
+      "",
+    ],
   ],
   // The unlicensed second JetBrains Mono file is not shipped.
   "apps/web/src/components/editor/reference-workspace.css": [

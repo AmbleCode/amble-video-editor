@@ -50,7 +50,8 @@ local recovery copies are never offered: the computer's saved project is the onl
 Switched off, because each would download code or a model or needs a provider account: automatic
 captions, background removal, face-reaction multicam switching, stabilisation, the fallback decoder
 for less common formats, online fonts that are not bundled, AI generation, stock footage, online
-templates and collaboration. 3D text has no typeface here, and the desktop app refuses microphone,
+templates and collaboration. The editor's own chat panel, provider set-up, API-key screens and
+text to speech are removed. 3D text has no typeface here, and the desktop app refuses microphone,
 camera and screen recording from framed pages. Some of these controls are still visible and report
 an error when used. Undo history is not kept after a project is closed. The animation library gsap
 is not built in (its licence is not an open-source one); the motion-path panel works without it.

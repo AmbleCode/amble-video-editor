@@ -189,6 +189,54 @@ try {
   check(project.includes("cut here"), "the saved project holds the marker");
   check(!/Recover Your Work/u.test(await frameText()), "no local recovery copy is offered");
   await page.screenshot({ path: path.join(shots, "reopened.png") });
+
+  // No chat panel, provider or API-key set-up is offered anywhere a person would look.
+  const frame = page.frames()[1];
+  const offered = new Set();
+  const scan = async (where) => {
+    await page.waitForTimeout(600);
+    const texts = await frame.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          "button,[role=menuitem],[role=tab],[role=option],h2,h3,h4,label,p,[aria-label]",
+        ),
+      ].flatMap((element) => [element.getAttribute("aria-label"), element.textContent?.trim()]),
+    );
+    for (const text of texts) {
+      if (
+        text &&
+        /AI Editor|AI assist|AI Connections|AI Generate|API keys?\b|ElevenLabs|Text to speech|^AI$/iu.test(
+          text,
+        )
+      ) {
+        offered.add(`${where}: ${text.slice(0, 80)}`);
+      }
+    }
+  };
+  await scan("start");
+  let settingsMenu = null;
+  for (const menu of ["File", "Edit", "Clip", "Sequence", "Effects", "View", "Window", "Help"]) {
+    await frame.getByRole("button", { name: menu, exact: true }).first().click();
+    await scan(`${menu} menu`);
+    if (await frame.getByRole("menuitem", { name: "Settings…" }).count()) settingsMenu = menu;
+    await page.keyboard.press("Escape");
+  }
+  check(settingsMenu !== null, "the menus offer the editor's settings");
+  await frame.getByRole("button", { name: settingsMenu, exact: true }).first().click();
+  await frame.getByRole("menuitem", { name: "Settings…" }).click();
+  await frame.getByRole("dialog").waitFor();
+  await scan("settings dialog");
+  await page.screenshot({ path: path.join(shots, "settings.png") });
+  await page.keyboard.press("Escape");
+  await frame.getByRole("button", { name: "Audio", exact: true }).first().click();
+  await frame.getByText("Voiceover").first().waitFor();
+  await scan("audio panel");
+  await frame.getByRole("button", { name: "Project settings", exact: true }).click();
+  await scan("project settings");
+  await page.evaluate(() => (document.querySelector("iframe").style.width = "820px"));
+  await scan("narrow");
+  await page.screenshot({ path: path.join(shots, "narrow.png") });
+  check(offered.size === 0, `no chat or provider set-up offered ${[...offered].join(" | ")}`);
 } catch (error) {
   check(false, error.message);
 } finally {
