@@ -214,16 +214,22 @@ try {
     }
   };
   await scan("start");
+  const menuButton = (name) =>
+    frame
+      .getByRole("menuitem", { name, exact: true })
+      .or(frame.getByRole("button", { name, exact: true }))
+      .first();
+  const settingsItem = () => frame.getByRole("menuitem", { name: /^Settings…/u });
   let settingsMenu = null;
   for (const menu of ["File", "Edit", "Clip", "Sequence", "Effects", "View", "Window", "Help"]) {
-    await frame.getByRole("button", { name: menu, exact: true }).first().click();
+    await menuButton(menu).click();
     await scan(`${menu} menu`);
-    if (await frame.getByRole("menuitem", { name: "Settings…" }).count()) settingsMenu = menu;
+    if (await settingsItem().count()) settingsMenu = menu;
     await page.keyboard.press("Escape");
   }
   check(settingsMenu !== null, "the menus offer the editor's settings");
-  await frame.getByRole("button", { name: settingsMenu, exact: true }).first().click();
-  await frame.getByRole("menuitem", { name: "Settings…" }).click();
+  await menuButton(settingsMenu).click();
+  await settingsItem().click();
   await frame.getByRole("dialog").waitFor();
   await scan("settings dialog");
   await page.screenshot({ path: path.join(shots, "settings.png") });
