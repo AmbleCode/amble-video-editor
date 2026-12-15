@@ -271,6 +271,11 @@ try {
   }
 
   await page.reload();
+  // A plugin installed from the command line waits for a person to allow its interface in this app.
+  const allow = page.getByRole("button", { name: "Allow", exact: true });
+  await allow.click({ timeout: 120_000 });
+  await allow.waitFor({ state: "hidden" });
+  report("the app asks before it runs the installed plugin", true);
   await openTab();
   await page.screenshot({ path: path.join(out, "tab.png") });
   report("the editor opens in a workspace tab, framed from its own origin", true, frame().url());
