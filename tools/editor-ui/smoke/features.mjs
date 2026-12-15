@@ -199,7 +199,8 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
   await feature("multicam", async () => {
     await tool("create_multicam", {
       mediaIds: [idOf("camera-1"), idOf("camera-2")],
-      syncMethod: "in-points",
+      syncMethod: "manual",
+      offsets: [0, 0],
       startTime: 20,
     });
     await tool("switch_angle", { atTime: 21, angle: 2 });
@@ -215,13 +216,14 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
         .click();
     }
     for (const section of sections) {
-      const header = frame().getByRole("button", { name: section }).first();
+      const name = new RegExp(`^(Expand|Collapse) ${section} section$`, "u");
+      const header = frame().getByRole("button", { name }).first();
       await header.scrollIntoViewIfNeeded();
       if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
     }
   }
   await feature("stabilisation (Warp Stabilizer)", async () => {
-    await inspect("camera-1", "Speed", /^Stabilization/u);
+    await inspect("camera-1", "Speed", "Stabilization");
     await frame().getByRole("switch", { name: "Enable Warp Stabilizer" }).click();
     // The other controls appear only once the clip has been analysed.
     await frame()
@@ -232,7 +234,7 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await page.screenshot({ path: path.join(folder, "stabilised.png") });
   });
   await feature("background removal", async () => {
-    await inspect("camera-1", "Video", /^Effects/u, /^Background Removal/u);
+    await inspect("camera-1", "Video", "Effects", "Background Removal");
     await frame().getByRole("button", { name: "Off", exact: true }).first().click();
     await frame().getByRole("button", { name: "On", exact: true }).first().waitFor({ timeout: 90_000 });
     await page.waitForTimeout(8000);
@@ -241,7 +243,7 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
   await feature("3D text", async () => {
     // Placed clear of the marker, which would otherwise sit over the clip.
     await tool("create_text_clip", { clip: { text: "Depth", startTime: 6, duration: 3 } });
-    await inspect("Depth", "Style", /^Advanced text properties/u);
+    await inspect("Depth", "Text", "Advanced text properties");
     const toggle = frame().getByRole("switch", { name: "3D Text" }).first();
     await toggle.click();
     await page.waitForTimeout(4000);
@@ -253,7 +255,7 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     let audio = (Array.isArray(tracks) ? tracks : tracks.tracks).find((t) => t.type === "audio");
     if (!audio) audio = { id: (await tool("add_track", { trackType: "audio" })).trackId };
     await tool("add_clip", { trackId: audio.id, mediaId: idOf("speech"), startTime: 40 });
-    await inspect("speech", "AI", /^Local Auto-Captions/u);
+    await inspect("speech", "AI", "Local Auto-Captions");
     const load = frame().getByRole("button", { name: /^(Load|Download)/u }).first();
     if (await load.isVisible()) await load.click();
     const transcribe = frame().getByRole("button", { name: /^Transcribe/u }).first();
@@ -305,9 +307,12 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
       throw new Error(`not the asked container: ${bytes.subarray(0, 16).toString("hex")}`);
     }
     const [item] = await importFiles([file]);
-    if (!(item.duration > 1)) throw new Error(`the exported file has duration ${item.duration}`);
+    const duration = item.duration ?? item.metadata?.duration;
+    if (!(duration > 1)) {
+      throw new Error(`the exported file has no duration: ${JSON.stringify(item).slice(0, 300)}`);
+    }
     await tool("delete_media", { mediaId: item.id }).catch(() => undefined);
-    return `${path.basename(file)}: ${bytes.length} bytes, ${item.duration.toFixed(1)} s`;
+    return `${path.basename(file)}: ${bytes.length} bytes, ${duration.toFixed(1)} s`;
   }
   async function rendered(name, args, magic) {
     const out = await tool(name, args);
@@ -319,6 +324,9 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
   const isWave = (bytes) => bytes.toString("latin1", 0, 4) === "RIFF";
   await feature("agent video export: WebM", () =>
     rendered("export_video", { format: "webm" }, isWebm),
+  );
+  await feature("agent video export: WebM at a chosen size", () =>
+    rendered("export_video", { format: "webm", width: 640, height: 360 }, isWebm),
   );
   await feature("agent video export: MP4", () => rendered("export_video", { format: "mp4" }, isMp4));
   await feature("agent video export: chosen size", () =>
@@ -353,10 +361,11 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     const added = await importFiles(paths);
     await tool("create_multicam", {
       mediaIds: ["talk-1", "talk-2"].map((name) => added.find((item) => item.name.startsWith(name))?.id),
-      syncMethod: "in-points",
+      syncMethod: "manual",
+      offsets: [0, 0],
       startTime: 40,
     });
-    await inspect("talk-1", "AI", /^Multi-Camera Editing/u);
+    await inspect("talk-1", "AI", "Multi-Camera Editing");
     const settings = frame().getByRole("button", { name: /^Automatic edit settings/u }).first();
     await settings.scrollIntoViewIfNeeded();
     await settings.click();

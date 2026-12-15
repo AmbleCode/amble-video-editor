@@ -141,7 +141,9 @@ let count = 0;
 async function call(request) {
   const id = `call${++count}`;
   await page.evaluate((queued) => window.queue.push(queued), { id, ...request });
-  const answer = (await until(id, (value) => value.answers[id])).answers[id];
+  // A software-encoded export takes minutes on a runner without a graphics card.
+  const limit = /^export_(video|audio)$/u.test(request.tool ?? "") ? 600_000 : 60_000;
+  const answer = (await until(id, (value) => value.answers[id], limit)).answers[id];
   const result = typeof answer.result === "string" ? JSON.parse(answer.result) : answer.result;
   return { ok: answer.ok && result?.ok !== false, result };
 }
