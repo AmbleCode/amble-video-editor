@@ -493,28 +493,20 @@ try {
     expect(text === "amble-clipboard-proof", text);
   });
 
+  // The test's own connection to the window saves what the editor downloads, so that is read.
+  const downloads = [];
+  page.on("download", (item) => downloads.push(item));
   let taken = 0;
   const takeDownload = async (timeout) => {
     const until = Date.now() + timeout;
-    for (;;) {
-      const saved = await electron.evaluate(() => globalThis.saved);
-      if (saved.length > taken) {
-        const next = saved[taken++];
-        if (next.state !== "completed") throw new Error(`download ${next.state}: ${next.file}`);
-        for (let waited = 0; waited < 20 && !existsSync(next.file); waited++) {
-          await page.waitForTimeout(500);
-        }
-        if (!existsSync(next.file)) {
-          const there = await electron.evaluate(() => globalThis.saved);
-          throw new Error(
-            `the download is not at ${next.file}; the app says ${JSON.stringify(there)}; the folder holds ${JSON.stringify(filesUnder(downloadsFolder).map((entry) => entry.file))}`,
-          );
-        }
-        return next.file;
-      }
+    while (downloads.length <= taken) {
       if (Date.now() > until) throw new Error("nothing was downloaded");
       await page.waitForTimeout(500);
     }
+    const item = downloads[taken++];
+    const failure = await item.failure();
+    if (failure) throw new Error(`download failed: ${failure}`);
+    return await item.path();
   };
   await reloadEditor();
   await run("create_text_clip", {
@@ -571,43 +563,61 @@ try {
     });
     return `${after} clips`;
   });
-  // Last, because it replaces the app's own handlers: does a screen request reach the main process?
-  await check("diagnostic: a screen request reaches the main process", async () => {
+  // Last, because it replaces the app's own handlers: what does Electron tell the main process?
+  await check("diagnostic: what a screen and a camera request look like to the main process", async () => {
+    await reloadEditor();
     await electron.evaluate(({ session }) => {
       globalThis.probe = [];
       const target = session.defaultSession;
+      const note = (kind, permission, details) =>
+        globalThis.probe.push(
+          kind + " " + permission + " " + JSON.stringify(details, (_key, value) => (typeof value === "object" && value && "processId" in value ? "frame" : value)).slice(0, 300),
+        );
       target.setPermissionCheckHandler((_contents, permission, origin, details) => {
-        globalThis.probe.push(`check ${permission} ${origin} main=${details.isMainFrame}`);
+        note("check", permission, { origin, ...details });
         return true;
       });
       target.setPermissionRequestHandler((_contents, permission, callback, details) => {
-        globalThis.probe.push(`request ${permission} ${details.requestingUrl} main=${details.isMainFrame}`);
+        note("request", permission, details);
         callback(true);
       });
       target.setDisplayMediaRequestHandler((request, callback) => {
-        globalThis.probe.push(`display ${request.frame?.url} gesture=${request.userGesture}`);
+        globalThis.probe.push("display gesture=" + request.userGesture + " video=" + request.videoRequested + " audio=" + request.audioRequested + " " + request.frame?.url);
         callback({});
       });
     });
-    await page.evaluate(() => {
-      window.__probe = new Promise((done) => {
-        document.addEventListener(
-          "click",
-          () =>
-            navigator.mediaDevices.getDisplayMedia({ video: true }).then(
-              () => done("allowed"),
-              (error) => done(error.name + ": " + error.message),
-            ),
-          { once: true },
-        );
+    const seen = {};
+    for (const [name, call] of [
+      ["screen", "navigator.mediaDevices.getDisplayMedia({ video: true })"],
+      ["camera", "navigator.mediaDevices.getUserMedia({ video: true })"],
+      ["camera and microphone", "navigator.mediaDevices.getUserMedia({ video: true, audio: true })"],
+    ]) {
+      await electron.evaluate(() => {
+        globalThis.probe.length = 0;
       });
-    });
-    await page.mouse.click(200, 500);
-    const answer = await page.evaluate(() =>
-      Promise.race([window.__probe, new Promise((done) => setTimeout(() => done("no answer"), 10_000))]),
-    );
-    const seen = await electron.evaluate(() => globalThis.probe);
-    throw new Error(JSON.stringify({ answer, seen }));
+      await frame().evaluate((code) => {
+        window.__probe = new Promise((done) => {
+          document.addEventListener(
+            "click",
+            () =>
+              eval(code).then(
+                (stream) => {
+                  stream.getTracks().forEach((track) => track.stop());
+                  done("allowed");
+                },
+                (error) => done(error.name + ": " + error.message),
+              ),
+            { once: true },
+          );
+        });
+      }, call);
+      await frame().locator("body").click({ position: { x: 5, y: 5 } });
+      const answer = await frame().evaluate(() =>
+        Promise.race([window.__probe, new Promise((done) => setTimeout(() => done("no answer"), 10_000))]),
+      );
+      seen[name] = { answer, calls: await electron.evaluate(() => globalThis.probe.slice()) };
+    }
+    throw new Error(JSON.stringify(seen));
   });
   await check("narrow window: nothing in the editor is cut off", async () => {
     await resize(1100, 800);
