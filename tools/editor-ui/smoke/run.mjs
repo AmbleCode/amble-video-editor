@@ -241,6 +241,12 @@ try {
   await scan("project settings");
   await page.evaluate(() => (document.querySelector("iframe").style.width = "820px"));
   await scan("narrow");
+  const cut = await frame.evaluate(() =>
+    [...document.querySelectorAll(".editor-workspace > *")]
+      .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1)
+      .map((element) => element.className.toString().slice(0, 60)),
+  );
+  check(cut.length === 0, `nothing is cut off at 820 px ${cut.join(" | ")}`);
   await page.screenshot({ path: path.join(shots, "narrow.png") });
   check(offered.size === 0, `no chat or provider set-up offered ${[...offered].join(" | ")}`);
 } catch (error) {

@@ -4,6 +4,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "../../src/App";
 import "../../src/index.css";
+import "./amble.css";
 import { AppProviders } from "../../src/components/AppProviders";
 import { initCustomFonts } from "../../src/components/editor/inspector/font-options";
 import { installRawWorker } from "../../src/services/raw-worker-client";

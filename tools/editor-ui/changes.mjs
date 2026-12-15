@@ -108,11 +108,64 @@ export const REWRITES = {
   "apps/web/src/components/editor/reference-workspace.css": [
     [/@font-face \{[^}]*jetbrains-mono-latin\.woff2[^}]*\}\r?\n/, ""],
   ],
-  // 3D text must never fetch a typeface from the internet.
+  // 3D text uses the bundled Droid Sans typefaces (Apache-2.0).
   "packages/core/src/motion/motion-three-renderer.ts": [
     [
       /"https:\/\/threejs\.org\/examples\/fonts\/helvetiker_bold\.typeface\.json"/,
-      '"./fonts/helvetiker_bold.typeface.json"',
+      '"/fonts/droid_sans_bold.typeface.json"',
+    ],
+  ],
+  "packages/core/src/video/overlay-three-renderer.ts": [
+    [/\/fonts\/helvetiker_regular\.typeface\.json/, "/fonts/droid_sans_regular.typeface.json"],
+    [/\/fonts\/helvetiker_bold\.typeface\.json/, "/fonts/droid_sans_bold.typeface.json"],
+  ],
+  // Speech recognition, person segmentation, face landmarks and voice detection load the models
+  // listed in models.json from the add-on itself.
+  "apps/web/src/workers/whisper-worker.ts": [
+    [/env\.allowLocalModels = false;/, "env.allowLocalModels = true;"],
+    [/env\.allowRemoteModels = true;/, "env.allowRemoteModels = false;"],
+    [/env\.useBrowserCache = true;/, 'env.useBrowserCache = false;\nenv.localModelPath = "/models/whisper/";'],
+    [/dtype: "q4"/g, 'dtype: "q8"'],
+  ],
+  // Only the model small enough to ship is offered.
+  "apps/web/src/workers/whisper-models.ts": [
+    [/  accurate: \{[\s\S]*?\r?\n  \},\r?\n/, ""],
+    [/"onnx-community\/whisper-tiny"/, '"whisper-tiny"'],
+    [/downloadSize: "About 100 MB"/, 'downloadSize: "Included"'],
+    [/WhisperModelKey = "accurate";/, 'WhisperModelKey = "fast";'],
+    [/value === "accurate" \|\| /, ""],
+  ],
+  "apps/web/src/components/editor/inspector/AutoCaptionPanel.tsx": [
+    [/t\("Download \{shortLabel\}"/, 't("Load {shortLabel}"'],
+    [/`Download \$\{/, "`Load ${"],
+  ],
+  "packages/core/src/ai/person-segmentation-worker.ts": [
+    [
+      /"https:\/\/storage\.googleapis\.com\/[^"]*selfie_multiclass_256x256\.tflite"/,
+      '"/models/mediapipe/selfie_multiclass_256x256.tflite"',
+    ],
+    [
+      /"https:\/\/storage\.googleapis\.com\/[^"]*selfie_segmenter\.tflite"/,
+      '"/models/mediapipe/selfie_segmenter.tflite"',
+    ],
+    [/"https:\/\/unpkg\.com\/[^"]*vision_bundle\.cjs"/, '"/vendor/mediapipe/vision_bundle.js"'],
+    [/"https:\/\/cdn\.jsdelivr\.net\/[^"]*\/wasm"/, '"/vendor/mediapipe/wasm"'],
+  ],
+  "apps/web/src/services/multicam-face-reactions.ts": [
+    [
+      /"https:\/\/storage\.googleapis\.com\/[^"]*face_landmarker\.task"/,
+      '"/models/mediapipe/face_landmarker.task"',
+    ],
+    [/"https:\/\/cdn\.jsdelivr\.net\/[^"]*\/wasm"/, '"/vendor/mediapipe/wasm"'],
+  ],
+  "packages/core/src/multicam/silero-vad.ts": [
+    [/"https:\/\/cdn\.jsdelivr\.net\/[^"]*silero_vad\.onnx"/, '"/models/silero/silero_vad.onnx"'],
+  ],
+  // FFmpeg's WebAssembly core is built with GPL encoders, so it is not shipped. Say so at once.
+  "packages/core/src/media/ffmpeg-fallback.ts": [
+    [
+      /async load\(signal\?: AbortSignal\): Promise<void> \{/,
+      '$&\n    throw new Error("This needs FFmpeg, which is not part of this editor.");',
     ],
   ],
 };
@@ -125,7 +178,7 @@ export const rename = (code) =>
 
 /** Font files that are not shipped, with their @font-face families when they have one. */
 export const EXCLUDED_FONTS = {
-  families: ["Fredoka One"],
+  families: [],
   files: [
     "jetbrains-mono-latin.woff2",
     "helvetiker_regular.typeface.json",

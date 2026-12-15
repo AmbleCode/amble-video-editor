@@ -79,6 +79,24 @@ for (const name of files(built)) {
   }
 }
 
+// Models, their runtime and the 3D typefaces ship inside the add-on; see models.json.
+const extra = JSON.parse(readFileSync(path.join(here, "models.json"), "utf8"));
+const place = (to, bytes) => {
+  mkdirSync(path.dirname(path.join(built, to)), { recursive: true });
+  writeFileSync(path.join(built, to), bytes);
+};
+for (const file of extra.files) {
+  const response = await fetch(file.url);
+  if (!response.ok) throw new Error(`${file.url} answered ${response.status}.`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  if (bytes.length !== file.bytes || sha256 !== file.sha256) {
+    throw new Error(`${file.url} is not the pinned file (${bytes.length} bytes, ${sha256}).`);
+  }
+  place(file.to, bytes);
+}
+for (const file of extra.copied) place(file.to, readFileSync(path.join(upstream, file.from)));
+
 // Drop the @font-face rules, and the files, of families that are not shipped.
 const fontCss = path.join(built, "fonts/google-fonts.css");
 const faces = readFileSync(fontCss, "utf8").split(/(?=@font-face)/u);
@@ -98,6 +116,7 @@ const notices = writeNotices({
   here,
   checkout: upstream,
   apache: path.join(root, "LICENSE"),
+  models: extra.notices,
 });
 console.log(
   `${notices.count} bundled packages; to check: ${notices.attention.join("; ") || "none"}`,

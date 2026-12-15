@@ -273,5 +273,10 @@
     "family": "Zilla Slab",
     "licence": "OFL-1.1",
     "copyright": "Copyright 2017, The Mozilla Foundation"
+  },
+  {
+    "family": "Fredoka One",
+    "licence": "OFL-1.1",
+    "copyright": "Copyright (c) 2011, Milena Brandao (milenabbrandao@gmail.com), with Reserved Font Name Fredoka."
   }
 ]

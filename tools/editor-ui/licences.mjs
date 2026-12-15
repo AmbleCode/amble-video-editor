@@ -78,7 +78,7 @@ function packages(moduleIds) {
 }
 
 /** Returns the packages that carry no licence file or name, or a licence that needs a decision. */
-export function writeNotices({ out, moduleIds, here, checkout, apache }) {
+export function writeNotices({ out, moduleIds, here, checkout, apache, models }) {
   const listed = packages(moduleIds);
   const fonts = JSON.parse(readFileSync(path.join(here, "licences/fonts.json"), "utf8"));
   const ofl = readFileSync(path.join(checkout, "apps/web/public/fonts/fraunces-OFL.txt"), "utf8");
@@ -91,6 +91,8 @@ export function writeNotices({ out, moduleIds, here, checkout, apache }) {
     ),
     "## MIT License",
     MIT_TEXT,
+    "## Models, runtimes and typefaces",
+    ...models,
     "## Fonts",
     ...fonts.map((font) => [font.family, font.licence, font.copyright].filter(Boolean).join(" | ")),
     "## SIL Open Font License 1.1",
