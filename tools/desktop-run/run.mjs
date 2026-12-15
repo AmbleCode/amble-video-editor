@@ -80,7 +80,7 @@ const env = {
   PASEO_LISTEN: listen,
   PASEO_ELECTRON_USER_DATA_DIR: userData,
   // A made-up camera and microphone: runners have none.
-  PASEO_ELECTRON_FLAGS: `${process.platform === "linux" ? "--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist " : ""}--use-fake-device-for-media-stream --remote-debugging-address=127.0.0.1 --remote-debugging-port=${debugPort}`,
+  PASEO_ELECTRON_FLAGS: `${process.platform === "darwin" ? "--force-device-scale-factor=0.6 " : ""}${process.platform === "linux" ? "--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist " : ""}--use-fake-device-for-media-stream --remote-debugging-address=127.0.0.1 --remote-debugging-port=${debugPort}`,
 };
 
 const results = [];
