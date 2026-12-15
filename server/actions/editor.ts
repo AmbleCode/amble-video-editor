@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import type { PluginServerContext } from "@amble/plugin/server";
 import {
   answerEditorCall,
@@ -102,12 +103,11 @@ export function registerEditorActions(
 
   server.handle(beginEditorUpload, async (input, context) => {
     await service.authorize(input, context);
-    const upload = await media.beginAsset({
-      scopeKey: uploads(input),
-      assetId: `editor_${randomUUID().replaceAll("-", "")}`,
-      name: input.name,
-      bytes: input.bytes,
-    });
+    const id = `editor_${randomUUID().replaceAll("-", "")}`;
+    const request = { scopeKey: uploads(input), name: input.name, bytes: input.bytes };
+    const upload = input.export
+      ? await media.beginExport({ ...request, jobId: id })
+      : await media.beginAsset({ ...request, assetId: id });
     return { uploadId: upload.uploadId, key: upload.key };
   });
 
@@ -124,7 +124,10 @@ export function registerEditorActions(
 
   server.handle(finishEditorUpload, async (input, context) => {
     await service.authorize(input, context);
-    return media.finish({ scopeKey: uploads(input), uploadId: input.uploadId });
+    const done = await media.finish({ scopeKey: uploads(input), uploadId: input.uploadId });
+    return done.key.startsWith("exports/")
+      ? { ...done, path: path.join(media.root, ...done.key.split("/")) }
+      : done;
   });
 
   server.handle(readEditorChunk, async (input, context) => {

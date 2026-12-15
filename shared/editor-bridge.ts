@@ -36,6 +36,11 @@ export interface EditorHostMethods {
     params: { mediaId: string; name: string; mime: string; data: ArrayBuffer };
     result: { key: string };
   };
+  /** Saves a render on the workspace's computer, where the agent that asked for it can read it. */
+  writeExport: {
+    params: { name: string; data: ArrayBuffer };
+    result: { path: string };
+  };
 }
 export type EditorHostMethod = keyof EditorHostMethods;
 

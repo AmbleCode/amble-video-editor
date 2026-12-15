@@ -46,6 +46,8 @@ export const beginEditorUpload = defineRpc({
         .int()
         .min(1)
         .max(512 * 1024 * 1024),
+      /** A finished render an agent asked for, rather than media the project uses. */
+      export: z.boolean().optional(),
     })
     .strict(),
   output: z.strictObject({ uploadId, key }).strict(),
@@ -60,7 +62,14 @@ export const appendEditorUpload = defineRpc({
 export const finishEditorUpload = defineRpc({
   name: "finish_editor_upload",
   input: workspace.extend({ uploadId }).strict(),
-  output: z.strictObject({ key, bytes: z.number().int().min(0) }).strict(),
+  output: z
+    .strictObject({
+      key,
+      bytes: z.number().int().min(0),
+      /** Where a render landed on the workspace's computer. */
+      path: z.string().max(2_000).optional(),
+    })
+    .strict(),
 });
 
 export const readEditorChunk = defineRpc({

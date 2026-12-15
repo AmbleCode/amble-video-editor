@@ -1,7 +1,8 @@
 /* A narrow desktop window keeps all three panels in view; upstream holds them at 1024px wide. */
 @media (max-width: 1023px) {
   .editor-shell:not(.editor-compact) .editor-workspace {
-    min-width: 0;
+    /* Important: the editor's own stylesheet loads later, with the lazy editor chunk. */
+    min-width: 0 !important;
     grid-template-columns: 52px minmax(0, 30fr) 4px minmax(0, 40fr) 4px minmax(0, 30fr) !important;
   }
 }

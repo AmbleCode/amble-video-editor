@@ -122,6 +122,25 @@ async function flush(): Promise<void> {
   saving = null;
 }
 
+/**
+ * Upstream connects rendering to agent tools only in its desktop shell. Here the same runner is
+ * connected, and what it renders is saved on the workspace's computer.
+ */
+let exports_: Promise<void> | null = null;
+function connectExports(): Promise<void> {
+  exports_ ??= import("../../src/services/agent/export-job-runner").then((jobs) => {
+    (globalThis as { ambleSaveExport?: unknown }).ambleSaveExport = async (
+      name: string,
+      blob: Blob,
+    ) => {
+      const data = await blob.arrayBuffer();
+      return (await request("writeExport", { name, data }, [data])).path;
+    };
+    getLiveEditorHost().setJobRunner(jobs.createExportJobRunner());
+  });
+  return exports_;
+}
+
 /** The editor keeps undo history itself but offers no tool for it, so these two are added here. */
 const HISTORY_TOOLS = (["undo", "redo"] as const).map((name) => ({
   name,
@@ -157,6 +176,7 @@ async function answer(call: EditorAgentCall): Promise<unknown> {
   }
   if (call.tool === "undo" || call.tool === "redo") return stepHistory(call.tool);
   await loadEngineModules();
+  await connectExports();
   const result = await runExclusive(() =>
     Promise.resolve(executeTool(call.tool, call.args, getLiveEditorHost())),
   );

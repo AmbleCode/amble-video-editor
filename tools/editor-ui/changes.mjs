@@ -26,6 +26,26 @@ export const REMOVED_MODULES = [
 
 /** Text edits: file (relative to the checkout) -> [pattern, replacement][]. */
 export const REWRITES = {
+  // Agent renders: the runner saves through the panel to the workspace's computer, takes size and
+  // codec options without the desktop shell, and leaves the browser encoder in place afterwards.
+  "apps/web/src/services/agent/export-job-runner.ts": [
+    [
+      /const bridge = window\.openreel\?\.fs;\r?\n\s*if \(!bridge\) return \{ ok: false, error: "Local export storage is unavailable" \};\r?\n\s*const filename = `[^`]*`;/,
+      'const filename = `${sanitizeName(projectName)}-${Date.now()}.${ext}`;\n' +
+        "  const amble = (globalThis as { ambleSaveExport?: (name: string, data: Blob) => Promise<string> }).ambleSaveExport;\n" +
+        '  if (!amble) return { ok: false, error: "Export storage is unavailable" };\n' +
+        '  return { ok: true, data: { path: await amble(filename, blob), filename, bytes: blob.size, format: ext, contentType, storage: "workspace" } };\n' +
+        "  const bridge = window.openreel!.fs;",
+    ],
+    [/params\.extended === true\) \{/, 'params.extended === true && window.openreel?.platform === "desktop") {'],
+    [
+      /const videoCodec = settings\.codec === "h265" \? "hevc" : "avc";/,
+      "if (params.extended === true) {\n" +
+        "          Object.assign(settings, buildVideoExportSettings(params as VideoExportRequest, project.settings, project.timeline.duration).settings);\n" +
+        "        }\n        $&",
+    ],
+    [/setEncoderBackendFactory\(\(\) => nativeBackendFactory\(\)\);/, "setEncoderBackendFactory(null);"],
+  ],
   // No code is ever loaded from a public server: the bundled video reader is the only one.
   "packages/core/src/video/decode-worker.ts": [
     [

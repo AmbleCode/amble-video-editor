@@ -90,8 +90,13 @@ export function createEditorHost(input: {
   const { rpc, scope, post } = input;
   let ready = false;
 
-  async function upload(name: string, bytes: Uint8Array): Promise<string> {
-    const { uploadId, key } = await rpc.begin({ ...scope, name, bytes: bytes.byteLength });
+  async function upload(name: string, bytes: Uint8Array, render = false) {
+    const { uploadId, key } = await rpc.begin({
+      ...scope,
+      name,
+      bytes: bytes.byteLength,
+      ...(render ? { export: true } : {}),
+    });
     for (let at = 0; at < bytes.byteLength; at += UPLOAD_CHUNK) {
       await rpc.append({
         ...scope,
@@ -99,8 +104,8 @@ export function createEditorHost(input: {
         data: toBase64(bytes.subarray(at, at + UPLOAD_CHUNK)),
       });
     }
-    await rpc.finish({ ...scope, uploadId });
-    return key;
+    const done = await rpc.finish({ ...scope, uploadId });
+    return { key, path: done.path };
   }
 
   async function download(key: string): Promise<Uint8Array> {
@@ -158,7 +163,14 @@ export function createEditorHost(input: {
       });
     },
     readMedia: async ({ key }) => (await download(key)).buffer as ArrayBuffer,
-    writeMedia: async ({ name, data }) => ({ key: await upload(name, new Uint8Array(data)) }),
+    writeMedia: async ({ name, data }) => ({
+      key: (await upload(name, new Uint8Array(data))).key,
+    }),
+    writeExport: async ({ name, data }) => {
+      const { path } = await upload(name, new Uint8Array(data), true);
+      if (!path) throw new Error("VIDEO_EDITOR_EXPORT_NOT_SAVED");
+      return { path };
+    },
   };
 
   return {
