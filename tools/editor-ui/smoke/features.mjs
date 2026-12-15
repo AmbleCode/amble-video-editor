@@ -280,6 +280,12 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     const clipCount = (await clips()).length;
     await frame().getByRole("button", { name: "Audio", exact: true }).first().click();
     await frame().getByText("Sound FX", { exact: true }).first().click();
+    // They are made in the page, one by one.
+    await frame()
+      .getByText(/Generating sound effects/u)
+      .first()
+      .waitFor({ state: "hidden", timeout: 240_000 })
+      .catch(() => undefined);
     await frame().getByRole("button", { name: /^Add/u }).first().click();
     for (const end = Date.now() + 30_000; ; await page.waitForTimeout(1000)) {
       if ((await media()).length !== count || (await clips()).length !== clipCount) break;

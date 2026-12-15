@@ -268,6 +268,11 @@ try {
   async function openTab() {
     await page.getByRole("button", { name: "Editor run", exact: true }).first().click();
     await page.waitForURL((url) => url.pathname.endsWith(`/workspace/${workspace.workspaceId}`));
+    await page
+      .locator('iframe[title="Video editor"]')
+      .first()
+      .waitFor({ timeout: 15_000 })
+      .catch(() => undefined);
     if (!(await page.locator('iframe[title="Video editor"]').count())) {
       await page.getByTestId("workspace-new-tab-button").first().click();
       await page.getByText("Video editor", { exact: true }).last().click();
@@ -433,6 +438,12 @@ try {
       if (saved.length > taken) {
         const next = saved[taken++];
         if (next.state !== "completed") throw new Error(`download ${next.state}: ${next.file}`);
+        if (!existsSync(next.file)) {
+          const there = await electron.evaluate(() => globalThis.saved);
+          throw new Error(
+            `the download is not at ${next.file}; the app says ${JSON.stringify(there)}; the folder holds ${JSON.stringify(filesUnder(downloadsFolder).map((entry) => entry.file))}`,
+          );
+        }
         return next.file;
       }
       if (Date.now() > until) throw new Error("nothing was downloaded");
