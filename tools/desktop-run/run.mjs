@@ -31,7 +31,10 @@ const builds = path.join(app, "packages/desktop/release");
 function packaged() {
   if (process.platform === "darwin") {
     const folder = readdirSync(builds).find((name) => /^mac/u.test(name));
-    const bundle = path.join(builds, folder, "Amble.app", "Contents");
+    // The bundle keeps the name of the install it updates.
+    const output = path.join(builds, folder);
+    const appName = readdirSync(output).find((name) => name.endsWith(".app"));
+    const bundle = path.join(output, appName, "Contents");
     return {
       executable: path.join(bundle, "MacOS", "Lyre Foundation"),
       shim: path.join(bundle, "Resources", "bin", "paseo"),
