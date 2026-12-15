@@ -149,19 +149,29 @@ try {
           file: item.getSavePath() || file,
           state,
           bytes: item.getReceivedBytes(),
-          total: item.getTotalBytes(),
-          url: item.getURL().slice(0, 60),
           exists: fs.existsSync(item.getSavePath() || file),
-          folder: fs.existsSync(folder) ? fs.readdirSync(folder) : "no folder",
-          asked: file,
-          name: item.getFilename(),
-          elsewhere: (() => {
-            try {
-              const dir = app.getPath("downloads");
-              return [dir, fs.readdirSync(dir).filter((entry) => entry.includes("New Project"))];
-            } catch (error) {
-              return String(error);
-            }
+          found: (() => {
+            // Where a file of about this size appeared in the last few minutes.
+            const hits = [];
+            const look = (dir, depth) => {
+              if (depth > 3 || hits.length > 6) return;
+              let entries = [];
+              try {
+                entries = fs.readdirSync(dir, { withFileTypes: true });
+              } catch {
+                return;
+              }
+              for (const entry of entries) {
+                const full = dir + "/" + entry.name;
+                if (entry.isDirectory()) look(full, depth + 1);
+                else if (entry.isFile()) {
+                  const info = fs.statSync(full);
+                  if (Date.now() - info.mtimeMs < 300_000 && info.size > 500_000) hits.push(full + " " + info.size);
+                }
+              }
+            };
+            for (const dir of [app.getPath("downloads"), app.getPath("temp"), app.getPath("userData")]) look(dir, 0);
+            return hits;
           })(),
         }),
       );
