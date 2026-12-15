@@ -144,7 +144,14 @@ try {
       const file = `${folder}/${++count}-${item.getFilename()}`;
       item.setSavePath(file);
       item.once("done", (_done, state) =>
-        globalThis.saved.push({ file: item.getSavePath() || file, state }),
+        globalThis.saved.push({
+          file: item.getSavePath() || file,
+          state,
+          bytes: item.getReceivedBytes(),
+          total: item.getTotalBytes(),
+          url: item.getURL().slice(0, 60),
+          exists: require("node:fs").existsSync(item.getSavePath() || file),
+        }),
       );
     });
   }, downloadsFolder);
@@ -438,6 +445,9 @@ try {
       if (saved.length > taken) {
         const next = saved[taken++];
         if (next.state !== "completed") throw new Error(`download ${next.state}: ${next.file}`);
+        for (let waited = 0; waited < 20 && !existsSync(next.file); waited++) {
+          await page.waitForTimeout(500);
+        }
         if (!existsSync(next.file)) {
           const there = await electron.evaluate(() => globalThis.saved);
           throw new Error(
@@ -472,6 +482,12 @@ try {
   });
   await check("save: the project is there after the app reloads", async () => {
     const count = async () => (await run("get_editor_state")).result?.data?.clipCount;
+    // The editor says when everything is stored; a large file takes a while.
+    await frame()
+      .getByText(/^Saved/u)
+      .first()
+      .waitFor({ timeout: 120_000 })
+      .catch(() => undefined);
     await page.waitForTimeout(8000);
     const before = await count();
     await page.reload();
