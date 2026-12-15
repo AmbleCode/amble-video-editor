@@ -438,7 +438,12 @@ try {
       });
     });
     await page.mouse.click(1000, 500);
-    const fromApp = await page.evaluate(() => window.__top);
+    const fromApp = await page.evaluate(() =>
+      Promise.race([
+        window.__top,
+        new Promise((done) => setTimeout(() => done("no answer in 10 s"), 10_000)),
+      ]),
+    );
     expect(!got.allowed && (await asked()).length === 1, {
       got,
       fromApp,
