@@ -347,13 +347,13 @@ try {
     try {
       report(label, true, (await proof()) ?? "");
     } catch (error) {
-      report(label, false, String(error.message ?? error).slice(0, 1600));
+      report(label, false, String(error.message ?? error).slice(0, 4000));
       await page.screenshot({ path: path.join(out, `fail-${label.replace(/\W+/gu, "-")}.png`) });
       await page.keyboard.press("Escape");
     }
   }
   const expect = (passed, value) => {
-    if (!passed) throw new Error(JSON.stringify(value).slice(0, 1600));
+    if (!passed) throw new Error(JSON.stringify(value).slice(0, 4000));
   };
 
   const systemStatus = await electron.evaluate(({ systemPreferences }) =>
