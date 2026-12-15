@@ -571,6 +571,44 @@ try {
     });
     return `${after} clips`;
   });
+  // Last, because it replaces the app's own handlers: does a screen request reach the main process?
+  await check("diagnostic: a screen request reaches the main process", async () => {
+    await electron.evaluate(({ session }) => {
+      globalThis.probe = [];
+      const target = session.defaultSession;
+      target.setPermissionCheckHandler((_contents, permission, origin, details) => {
+        globalThis.probe.push(`check ${permission} ${origin} main=${details.isMainFrame}`);
+        return true;
+      });
+      target.setPermissionRequestHandler((_contents, permission, callback, details) => {
+        globalThis.probe.push(`request ${permission} ${details.requestingUrl} main=${details.isMainFrame}`);
+        callback(true);
+      });
+      target.setDisplayMediaRequestHandler((request, callback) => {
+        globalThis.probe.push(`display ${request.frame?.url} gesture=${request.userGesture}`);
+        callback({});
+      });
+    });
+    await page.evaluate(() => {
+      window.__probe = new Promise((done) => {
+        document.addEventListener(
+          "click",
+          () =>
+            navigator.mediaDevices.getDisplayMedia({ video: true }).then(
+              () => done("allowed"),
+              (error) => done(error.name + ": " + error.message),
+            ),
+          { once: true },
+        );
+      });
+    });
+    await page.mouse.click(200, 500);
+    const answer = await page.evaluate(() =>
+      Promise.race([window.__probe, new Promise((done) => setTimeout(() => done("no answer"), 10_000))]),
+    );
+    const seen = await electron.evaluate(() => globalThis.probe);
+    throw new Error(JSON.stringify({ answer, seen }));
+  });
   await check("narrow window: nothing in the editor is cut off", async () => {
     await resize(1100, 800);
     await page.waitForTimeout(2000);
