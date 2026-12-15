@@ -7,8 +7,9 @@ the panel; manual edits and agent edits share one project and one undo history.
 In the current Amble desktop app the panel is a full video editor: timeline, titles, captions,
 colour, audio mixing, motion graphics, keyframes, effects, transitions and local export. Your agent
 uses the same editor's tools while the panel is open. It has no account, provider key or AI chat of
-its own, and no network access, so features that need an online service or a model download are not
-available. Projects made with the previous editor are brought over when opened; anything that cannot
+its own, and no network access, so features that need an online service are not available. The models
+for automatic captions, background removal and face tracking come with the download. The desktop app
+asks before the editor records the camera, microphone or screen. Projects made with the previous editor are brought over when opened; anything that cannot
 be converted is listed, and the original stays unchanged.
 
 In a browser or an older desktop app you get the previous editor:

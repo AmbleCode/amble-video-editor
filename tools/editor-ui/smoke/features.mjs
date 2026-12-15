@@ -2,7 +2,7 @@
 // and the interface itself for what has no operation. Every check is separate and reported, so one
 // failure does not hide the rest.
 import { createHash } from "node:crypto";
-import { writeFile, stat } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 // Public-domain speech (J. F. Kennedy, 1961) as shipped in whisper.cpp; a test input only.
@@ -69,10 +69,11 @@ function wave(seconds) {
   return out;
 }
 
-export async function proveFeatures({ page, run, folder, report }) {
-  const frame = () => page.frames()[1];
-  const downloads = [];
-  page.on("download", (download) => downloads.push(download));
+/**
+ * `frame` returns the editor's frame. `takeDownload` waits for the next file the editor saves to
+ * this computer and returns where it landed.
+ */
+export async function proveFeatures({ page, frame, run, takeDownload, folder, report }) {
 
   async function feature(name, proof) {
     try {
@@ -250,16 +251,27 @@ export async function proveFeatures({ page, run, folder, report }) {
     await tool("redo");
     if ((await clips()).length !== before) throw new Error("redo did not restore the timeline");
   });
-  await feature("video export (WebM in this browser)", async () => {
-    const out = await tool("export_video", { format: "webm", width: 320, height: 180 });
-    await page.waitForTimeout(3000);
-    if (downloads.length) {
-      const file = path.join(folder, "export.webm");
-      await downloads.at(-1).saveAs(file);
-      return `downloaded ${(await stat(file)).size} bytes`;
-    }
-    return JSON.stringify(out).slice(0, 200);
-  });
+  /** Exports, checks the container, and imports the file again to prove it decodes. */
+  async function exported(tool_, args, magic) {
+    const waiting = takeDownload(600_000);
+    const [out, file] = await Promise.all([tool(tool_, args), waiting]);
+    const bytes = await readFile(file);
+    if (!magic(bytes)) throw new Error(`not the asked container: ${bytes.subarray(0, 16).toString("hex")}`);
+    const [item] = await importFiles([file]);
+    if (!(item.duration > 1)) throw new Error(`the exported file has duration ${item.duration}`);
+    await tool("delete_media", { mediaId: item.id }).catch(() => undefined);
+    return `${path.basename(file)}: ${bytes.length} bytes, ${item.duration.toFixed(1)} s${out?.format ? `, ${out.format}` : ""}`;
+  }
+  const isWebm = (bytes) => bytes.readUInt32BE(0) === 0x1a45dfa3;
+  const isMp4 = (bytes) => bytes.toString("latin1", 4, 8) === "ftyp";
+  const isWave = (bytes) => bytes.toString("latin1", 0, 4) === "RIFF";
+  await feature("video export: WebM", () =>
+    exported("export_video", { format: "webm", width: 320, height: 180 }, isWebm),
+  );
+  await feature("video export: MP4", () =>
+    exported("export_video", { format: "mp4", width: 640, height: 360 }, isMp4),
+  );
+  await feature("audio export: WAV", () => exported("export_audio", { format: "wav" }, isWave));
   await feature("large media: 200 MB audio is imported and saved", async () => {
     const file = path.join(folder, "long.wav");
     await writeFile(file, wave(18 * 60));

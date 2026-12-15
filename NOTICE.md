@@ -12,8 +12,9 @@ in `tools/editor-ui/changes.mjs`: the AI chat, provider and key settings, stock,
 collaboration, sharing and analytics screens are removed, and the Amble bridge is added. The build
 output is not committed. It carries its licence as `editor-web/LICENSE.txt` and the licences of the
 packages, fonts, emoji artwork and models it actually contains as
-`editor-web/THIRD-PARTY-NOTICES.txt`. Fonts without a recorded licence are left out (Fredoka One,
-one extra JetBrains Mono file, two Helvetiker typeface files). The desktop app serves this folder
+`editor-web/THIRD-PARTY-NOTICES.txt`. The models and their runtimes are pinned in
+`tools/editor-ui/models.json`. Fonts without a recorded licence are left out (one extra JetBrains
+Mono file and two Helvetiker typeface files). The desktop app serves this folder
 from its own origin with no network access.
 
 The sections below describe the previous editor, which this package still contains for the browser

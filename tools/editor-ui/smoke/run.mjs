@@ -252,8 +252,24 @@ try {
   check(offered.size === 0, `no chat or provider set-up offered ${[...offered].join(" | ")}`);
   await page.evaluate(() => (document.querySelector("iframe").style.width = "1400px"));
   const table = [];
+  const downloads = [];
+  page.on("download", (download) => downloads.push(download));
+  let saved = 0;
+  const takeDownload = async (timeout) => {
+    const end = Date.now() + timeout;
+    while (downloads.length <= saved) {
+      if (Date.now() > end) throw new Error("nothing was downloaded");
+      await page.waitForTimeout(500);
+    }
+    const download = downloads[saved++];
+    const file = path.join(shots, `${saved}-${download.suggestedFilename()}`);
+    await download.saveAs(file);
+    return file;
+  };
   await proveFeatures({
     page,
+    frame: () => page.frames()[1],
+    takeDownload,
     run,
     folder: shots,
     report: (name, passed, detail) => {

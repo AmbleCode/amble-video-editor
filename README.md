@@ -47,14 +47,27 @@ shows its earlier copy read-only (`VIDEO_EDITOR_MOVED`). Agents use `find_video_
 editor's own tools there are `undo` and `redo` for the steps of the current session. The editor's
 local recovery copies are never offered: the computer's saved project is the only source.
 
-Switched off, because each would download code or a model or needs a provider account: automatic
-captions, background removal, face-reaction multicam switching, stabilisation, the fallback decoder
-for less common formats, online fonts that are not bundled, AI generation, stock footage, online
-templates and collaboration. The editor's own chat panel, provider set-up, API-key screens and
-text to speech are removed. 3D text has no typeface here, and the desktop app refuses microphone,
-camera and screen recording from framed pages. Some of these controls are still visible and report
-an error when used. Undo history is not kept after a project is closed. The animation library gsap
-is not built in (its licence is not an open-source one); the motion-path panel works without it.
+The download carries the models the editor needs, each pinned by size and SHA-256 in
+`tools/editor-ui/models.json`: speech recognition for automatic captions (Whisper tiny), person
+segmentation for background removal, face landmarks for face-reaction multicam switching and voice
+activity detection. Stabilisation and 3D text work without any download. Nothing is fetched while the
+editor runs.
+
+The desktop app asks before the editor records: camera and microphone once per open editor, and for
+the screen the person chooses which screen or window each time.
+
+Not available:
+
+- The FFmpeg fallback for less common formats, and the jobs that depend on it (their import and
+  proxies, fallback audio extraction, probing several audio streams, Dolby encoding). The FFmpeg
+  build the editor uses is GPL-licensed and is not shipped.
+- The larger Whisper model. It is about 760 MB.
+- Helvetiker 3D typefaces (no recorded licence); Droid Sans is used instead.
+- AI generation and chat, provider and API-key set-up, stock footage, online templates,
+  collaboration and cloud text to speech.
+
+Undo history is not kept after a project is closed. The animation library gsap is not built in (its
+licence is not an open-source one); the motion-path panel works without it.
 
 ## Building and testing in this repository
 
