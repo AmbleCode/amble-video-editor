@@ -11,17 +11,22 @@ const SPEECH = {
   sha256: "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
 };
 
-/** Two short shots with a hard cut and a tone, recorded in the frame as WebM. */
-async function makeVideo(frame, colours) {
+/** Two short shots with a hard cut and a tone, or a stretch of speech, recorded in the frame as WebM. */
+async function makeVideo(frame, colours, voice) {
   return Buffer.from(
-    await frame.evaluate(async (shades) => {
+    await frame.evaluate(async ({ shades, voice }) => {
       const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 180 });
       const context = canvas.getContext("2d");
       const audio = new AudioContext();
-      const tone = audio.createOscillator();
       const sink = audio.createMediaStreamDestination();
-      tone.connect(sink);
-      tone.start();
+      let sound;
+      if (voice) {
+        sound = audio.createBufferSource();
+        sound.buffer = await audio.decodeAudioData(new Uint8Array(voice.bytes).buffer);
+      } else {
+        sound = audio.createOscillator();
+      }
+      sound.connect(sink);
       const stream = canvas.captureStream(30);
       stream.addTrack(sink.stream.getAudioTracks()[0]);
       const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8,opus" });
@@ -36,6 +41,8 @@ async function makeVideo(frame, colours) {
         context.fillRect(40 + second * 40, 60, 48, 48);
       }, 33);
       recorder.start();
+      if (voice) sound.start(audio.currentTime + voice.at, voice.from, voice.length);
+      else sound.start();
       await new Promise((done) => setTimeout(done, 4000));
       await new Promise((done) => {
         recorder.onstop = done;
@@ -44,7 +51,7 @@ async function makeVideo(frame, colours) {
       clearInterval(draw);
       await audio.close();
       return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
-    }, colours),
+    }, { shades: colours, voice: voice && { ...voice, bytes: [...voice.bytes] } }),
   );
 }
 
@@ -274,6 +281,17 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
       throw new Error("nothing was added");
     }
   });
+  await feature("music library", async () => {
+    const count = (await media()).length;
+    const clipCount = (await clips()).length;
+    await frame().getByRole("button", { name: "Audio", exact: true }).first().click();
+    await frame().getByText("Music", { exact: true }).first().click();
+    await frame().getByRole("button", { name: /^Add/u }).first().click();
+    await page.waitForTimeout(5000);
+    if ((await media()).length === count && (await clips()).length === clipCount) {
+      throw new Error("nothing was added");
+    }
+  });
   await feature("history: undo and redo", async () => {
     const before = (await clips()).length;
     await tool("undo");
@@ -318,6 +336,43 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await page.keyboard.press("Escape");
     if (!isMp4(bytes) && !isWebm(bytes)) throw new Error("not a video file");
     return `${path.basename(file)}: ${bytes.length} bytes`;
+  });
+  // The pictures hold no faces, so this proves the face model loads and runs inside the add-on,
+  // not the quality of the cues it finds.
+  await feature("multicam automatic edit with face reaction cues", async () => {
+    const speech = await readFile(files.speech);
+    const cameras = [
+      ["talk-1.webm", ["#333", "#555"], { bytes: speech, at: 0, from: 0, length: 2 }],
+      ["talk-2.webm", ["#642", "#864"], { bytes: speech, at: 2, from: 4, length: 2 }],
+    ];
+    const paths = [];
+    for (const [name, colours, voice] of cameras) {
+      paths.push(path.join(folder, name));
+      await writeFile(paths.at(-1), await makeVideo(frame(), colours, voice));
+    }
+    const added = await importFiles(paths);
+    await tool("create_multicam", {
+      mediaIds: ["talk-1", "talk-2"].map((name) => added.find((item) => item.name.startsWith(name))?.id),
+      syncMethod: "in-points",
+      startTime: 40,
+    });
+    await inspect("talk-1", "AI", /^Multi-Camera Editing/u);
+    const settings = frame().getByRole("button", { name: /^Automatic edit settings/u }).first();
+    await settings.scrollIntoViewIfNeeded();
+    await settings.click();
+    await frame().getByRole("checkbox", { name: "Sync cameras before Auto Edit" }).first().uncheck();
+    await frame().getByRole("checkbox", { name: "Add local MediaPipe face/reaction cues" }).first().check();
+    const auto = frame().getByRole("button", { name: "Auto Edit", exact: true }).last();
+    if (!(await auto.isVisible())) {
+      await frame().getByRole("button", { name: /^Multi-Cam/u }).last().click();
+    }
+    await auto.click();
+    const result = frame().getByText(/shots? created|Automatic edit failed/u).first();
+    await result.waitFor({ timeout: 180_000 });
+    const message = await frame().locator("body").innerText();
+    const failed = /Automatic edit failed\s*\n?([^\n]*)/u.exec(message);
+    if (failed) throw new Error(failed[0]);
+    return "an edit was made with the face model running";
   });
   await feature("large media: 200 MB audio is imported and saved", async () => {
     const file = path.join(folder, "long.wav");
