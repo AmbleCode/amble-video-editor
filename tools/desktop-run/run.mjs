@@ -1,13 +1,12 @@
-// Drives a packaged Amble desktop app with the built add-on installed in it: opens the editor's tab,
+// Drives a packaged Amble desktop app with the plugin installed from its release commit: opens the editor's tab,
 // answers the recording dialogs, records, saves, downloads, copies, and runs the editing proofs.
 //
-//   node tools/desktop-run/run.mjs --amble <built checkout> --archive <video-editor zip> --out <folder>
+//   node tools/desktop-run/run.mjs --amble <built checkout> --release <release repository> --out <folder>
 //
 // The app must be built with `-c.electronFuses.enableNodeCliInspectArguments=true`, which is the
 // only difference from the shipped build: it lets this script answer native dialogs and choose
 // where downloads land. Everything runs in temporary homes, away from any installed Amble.
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -20,26 +19,26 @@ import { launchApp } from "./app.mjs";
 import { proveFeatures } from "../editor-ui/smoke/features.mjs";
 
 const { values } = parseArgs({
-  options: { amble: { type: "string" }, archive: { type: "string" }, out: { type: "string" } },
+  options: { amble: { type: "string" }, release: { type: "string" }, out: { type: "string" } },
 });
 const app = path.join(path.resolve(values.amble), "app");
-const archivePath = path.resolve(values.archive);
+const releaseRepository = path.resolve(values.release);
 const out = path.resolve(values.out);
 mkdirSync(out, { recursive: true });
 const require = createRequire(path.join(app, "package.json"));
 
-const release = path.join(app, "packages/desktop/release");
+const builds = path.join(app, "packages/desktop/release");
 function packaged() {
   if (process.platform === "darwin") {
-    const folder = readdirSync(release).find((name) => /^mac/u.test(name));
-    const bundle = path.join(release, folder, "Amble.app", "Contents");
+    const folder = readdirSync(builds).find((name) => /^mac/u.test(name));
+    const bundle = path.join(builds, folder, "Amble.app", "Contents");
     return {
       executable: path.join(bundle, "MacOS", "Lyre Foundation"),
       shim: path.join(bundle, "Resources", "bin", "paseo"),
     };
   }
   const windows = process.platform === "win32";
-  const root = path.join(release, windows ? "win-unpacked" : "linux-unpacked");
+  const root = path.join(builds, windows ? "win-unpacked" : "linux-unpacked");
   return {
     executable: path.join(root, windows ? "Amble.exe" : "lyre"),
     shim: path.join(root, "resources", "bin", windows ? "paseo.cmd" : "paseo"),
@@ -179,48 +178,24 @@ try {
   }
   report("the packaged app starts its own computer service in a temporary home", true);
 
-  // The same installer a person's download goes through; only the network fetch is replaced.
-  const archive = await readFile(archivePath);
-  const sha256 = createHash("sha256").update(archive).digest("hex");
-  const version = /video-editor-(.+)\.zip$/u.exec(path.basename(archivePath))[1];
-  const name = `video-editor-${version}.zip`;
-  const base = `https://github.com/AmbleCode/amble-releases/releases/download/video-editor-v${version}`;
-  const { installAddonDownload } = await import(
-    pathToFileURL(
-      path.join(
-        app,
-        "packages/server/dist/server/features/plugin-inventory/addon-download/install.js",
-      ),
-    ).href
-  );
-  await installAddonDownload({
-    home,
-    request: {
-      id: "video-editor",
-      version,
-      url: `${base}/${name}`,
-      checksumsUrl: `${base}/SHA256SUMS-video-editor.txt`,
-      sha256,
-    },
-    fetcher: async (url) => {
-      const response = new Response(
-        String(url).endsWith(".zip") ? archive : `${sha256}  ${name}\n`,
-      );
-      Object.defineProperty(response, "url", { value: String(url) });
-      return response;
-    },
-    plugins: {
-      inspectDirectory: async (directory) => ({
-        id: JSON.parse(await readFile(path.join(directory, "amble-plugin.json"), "utf8")).id,
-      }),
-      installDirectory: async (input) => {
-        cli("plugin", "install", input.path);
-        return { id: "video-editor" };
-      },
-    },
-  });
+  // What a person runs, against a local copy of the repository that holds the release commit.
+  const commit = execFileSync("git", ["-C", releaseRepository, "rev-parse", "release"])
+    .toString()
+    .trim();
+  const started = Date.now();
+  console.log(cli("plugin", "install", pathToFileURL(releaseRepository).href, "--ref", commit));
+  const seconds = (Date.now() - started) / 1000;
   console.log(cli("plugin", "ls"));
-  report("the add-on installs from its built archive", true, `${archive.length} bytes`);
+  const installed = JSON.parse(await readFile(path.join(home, "config.json"), "utf8")).plugins[
+    "video-editor"
+  ].path;
+  const megabytes = (folder) =>
+    filesUnder(folder).reduce((sum, file) => sum + file.bytes, 0) / 1048576;
+  report(
+    "amble plugin install from the release commit",
+    existsSync(path.join(installed, "editor-web", "manifest.json")),
+    `${seconds.toFixed(0)} s, ${megabytes(installed).toFixed(0)} MB checked out, ${megabytes(path.join(home, "plugins")).toFixed(0)} MB with Git's copy`,
+  );
 
   const project = path.join(home, "project");
   mkdirSync(project);

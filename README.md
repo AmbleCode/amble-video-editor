@@ -1,6 +1,6 @@
 # Amble video editor extension
 
-An extension **downloaded on demand** from Settings > Plugins; the Amble installer does not include it. It can be disabled or removed,
+An Amble plugin installed from this repository; the Amble installer does not include it. It can be disabled or removed,
 and Amble works normally without it. The mobile app does not carry it. Everything below lives in this package only; Amble core
 keeps just the generic mechanism that advertises an installed, enabled extension's
 declared operations to agents (see
@@ -32,7 +32,26 @@ below.
 | Bringing over earlier projects                     | `shared/editor-import.ts`                                                              |
 | Building `editor-web/`                             | `tools/editor-ui/build.mjs`                                                            |
 
-Build before packaging (the output is never committed):
+## Installing
+
+```sh
+amble plugin install github:AmbleCode/amble-video-editor --ref <release commit>
+```
+
+A release commit is this repository's plugin files plus the built `editor-web/`, made by CI with
+`tools/package/git-release.mjs` and kept on the `release` branch. Installing needs only Git: nothing
+is built or downloaded from anywhere else. The commit holds about 150 MB (about 80 MB to download), mostly
+models; the largest file is about 30 MB.
+
+Building on each computer instead was rejected: it needs Node, pnpm, a second checkout of the
+editor with all its dependencies, several GB of memory and downloads from third parties.
+
+The default branch holds source only, so installing it is refused (the `build` entry in
+`amble-plugin.json` checks for the built interface). That also means `amble plugin update` on a
+direct install, which looks at the default branch, keeps the installed version; installing through
+Amble's plugin list follows the list's pinned commit.
+
+To build the interface by hand (the output is not committed to this branch):
 
 ```sh
 git -C <checkout> checkout <commit in tools/editor-ui/upstream.json>
@@ -47,7 +66,7 @@ shows its earlier copy read-only (`VIDEO_EDITOR_MOVED`). Agents use `find_video_
 editor's own tools there are `undo` and `redo` for the steps of the current session. The editor's
 local recovery copies are never offered: the computer's saved project is the only source.
 
-The download carries the models the editor needs, each pinned by size and SHA-256 in
+A release commit carries the models the editor needs, each pinned by size and SHA-256 in
 `tools/editor-ui/models.json`: speech recognition for automatic captions (Whisper tiny), person
 segmentation for background removal, face landmarks for face-reaction multicam switching and voice
 activity detection. Stabilisation and 3D text work without any download. Nothing is fetched while the
@@ -71,8 +90,8 @@ licence is not an open-source one); the motion-path panel works without it.
 
 ## Building and testing in this repository
 
-This repository does not build on its own: the plugin SDK, the packaging script, the installer and
-the desktop app's content policy come from AmbleCode/Amble. CI places it in an Amble checkout at the
+This repository does not build on its own: the plugin SDK and the desktop app's content policy come
+from AmbleCode/Amble. CI places it in an Amble checkout at the
 commit named in `.github/workflows/ci.yml` and works there. To do the same by hand:
 
 ```sh
@@ -82,7 +101,7 @@ cd extensions/video-editor && npx tsc --noEmit -p tsconfig.json && npx vitest ru
 ```
 
 The paths under `app/extensions/video-editor` in the commands below refer to that checkout.
-`tools/package/inventory-entry.json` is the list of files that ship; add new ones there.
+The `files` list in `package.json` says what a release commit holds.
 
 ## What is implemented
 

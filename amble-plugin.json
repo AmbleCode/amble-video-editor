@@ -7,6 +7,7 @@
   },
   "description": "Edit imported footage in the workspace panel, with Amble agents operating the same project.",
   "icon": "assets/icon.png",
+  "build": [["git", "cat-file", "-e", "HEAD:editor-web/manifest.json"]],
   "category": "addon",
   "demo": {
     "title": "Edit footage in the workspace",

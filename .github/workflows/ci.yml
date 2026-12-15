@@ -1,6 +1,6 @@
 name: CI
 
-# Builds, tests, packages and smoke-runs the editor against a pinned Amble checkout, which supplies
+# Builds, tests and smoke-runs the editor, and installs its release commit into the packaged app, against a pinned Amble checkout, which supplies
 # the plugin SDK, the packaging script, the installer and the desktop app's content policy.
 # Read-only: it uses no secrets and publishes no release. Do not add a pull_request_target trigger.
 on:
@@ -17,7 +17,7 @@ permissions:
 
 env:
   # The AmbleCode/Amble commit this add-on is built against.
-  AMBLE_COMMIT: ff2500b93b26e8fb2384de1ba897a8817f0ddf5f
+  AMBLE_COMMIT: 9d7bd092714db9d4fb15008c1134143c9309fcc0
   NPM_VERSION: "11.18.0"
 
 jobs:
@@ -85,51 +85,27 @@ jobs:
           set -euo pipefail
           (cd packages/app && npx --no-install vitest run src/sidebar-nav/use-sidebar-nav-items.phone extensions/public-addons.test extensions/release-downloads.test extensions/use-release-downloads.test --maxWorkers=1)
           (cd packages/server && npx --no-install vitest run src/features/plugin-inventory/addon-download --maxWorkers=1)
-      - name: Packaging script tests
-        working-directory: amble
-        run: |
-          set -euo pipefail
-          python3 -B scripts/built-extension-delivery/test_delivery.py
-          python3 -B scripts/built-extension-delivery/test_release.py
       - name: Build the editor interface
         working-directory: amble
         run: node app/extensions/video-editor/tools/editor-ui/release-build.mjs
-      - name: Package from the reviewed file list and inspect the archive
-        working-directory: amble
+      - name: Make the commit people install
         run: |
           set -euo pipefail
-          amble_version="$(node -p "require('./app/packages/desktop/package.json').version")"
-          status=0
-          python3 -B scripts/built-extension-delivery/delivery.py prepare --ids video-editor \
-            --amble-version "$amble_version" --output "$RUNNER_TEMP/delivery" || status=$?
-          # Exit 2 means some other product is held; this add-on must have no blocker and an archive.
-          [[ "$status" == 0 || "$status" == 2 ]] || exit "$status"
-          run="$(find "$RUNNER_TEMP/delivery" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
-          node -e '
-            const report = require(process.argv[1]);
-            const product = report.products.find((entry) => entry.id === "video-editor");
-            if (!product) throw new Error("video-editor is not in the delivery report");
-            if (product.blockers.length) {
-              console.error(JSON.stringify(product.blockers, null, 2));
-              throw new Error("video-editor is held");
-            }
-          ' "$run/inventory.json"
-          archive="$(find "$run" -maxdepth 1 -name 'video-editor-*.zip')"
-          test -f "$archive"
-          python3 -B scripts/built-extension-delivery/delivery.py inspect \
-            --archive "$archive" --receipt "$archive.receipt.json" --output "$RUNNER_TEMP/inspect"
-          sha256sum "$archive"
-          stat -c '%s bytes' "$archive"
-          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
-      - name: Keep the built archive for the desktop runs
+          git config --global user.name "amble-ci"
+          git config --global user.email "ci@invalid.example"
+          node addon/tools/package/git-release.mjs \
+            --interface amble/app/extensions/video-editor/editor-web --repo "$RUNNER_TEMP/release"
+          git -C "$RUNNER_TEMP/release" bundle create "$RUNNER_TEMP/release.bundle" release
+          stat -c '%s bytes to download' "$RUNNER_TEMP/release.bundle"
+      - name: Keep the release commit for the desktop runs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: archive-${{ github.run_attempt }}
-          path: ${{ env.ARCHIVE }}
+          name: release-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.bundle
           if-no-files-found: error
           retention-days: 3
-      - name: Install the archive with Amble's installer and serve its interface
-        run: node addon/tools/package/install-check.mjs amble "$ARCHIVE"
+      - name: Serve every file from a checkout of the release commit
+        run: node addon/tools/package/install-check.mjs amble "$RUNNER_TEMP/release"
       - name: Install the headless browser
         working-directory: amble/app
         run: npx --no-install playwright install --with-deps chromium
@@ -147,11 +123,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The real packaged app on each desktop system, with the built archive installed in it.
+  # The real packaged app on each desktop system, installing the release commit with `amble plugin install`.
   desktop:
     name: Packaged desktop app (${{ matrix.os }})
     needs: verify
-    # The archive is uploaded before the headless checks, so their failure does not hide this run.
+    # The release commit is uploaded before the headless checks, so their failure does not hide this run.
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
@@ -253,14 +229,15 @@ jobs:
           done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: archive-${{ github.run_attempt }}
-          path: archive
+          name: release-${{ github.run_attempt }}
+          path: bundle
       - name: Drive the app
         run: |
           set -euo pipefail
-          archive="$(find archive -name 'video-editor-*.zip' | head -n 1)"
-          test -n "$archive"
-          command=(node addon/tools/desktop-run/run.mjs --amble amble --archive "$archive" --out "$RUNNER_TEMP/desktop-run")
+          # As on a Windows computer with Git's defaults: the release must still arrive unchanged.
+          git config --global core.autocrlf true
+          git clone --quiet --bare bundle/release.bundle release.git
+          command=(node addon/tools/desktop-run/run.mjs --amble amble --release release.git --out "$RUNNER_TEMP/desktop-run")
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a --server-args="-screen 0 1920x1080x24" "${command[@]}"
           else
