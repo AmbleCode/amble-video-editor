@@ -129,7 +129,7 @@ try {
   mkdirSync(downloadsFolder, { recursive: true });
   // Native dialogs cannot be clicked from outside, so they are recorded and answered here. An
   // unanswered one takes its cancel button, as Escape would.
-  await electron.evaluate(({ dialog, session }, folder) => {
+  await electron.evaluate(({ app, dialog, session }, folder) => {
     globalThis.asked = [];
     globalThis.answers = [];
     globalThis.saved = [];
@@ -155,6 +155,14 @@ try {
           folder: fs.existsSync(folder) ? fs.readdirSync(folder) : "no folder",
           asked: file,
           name: item.getFilename(),
+          elsewhere: (() => {
+            try {
+              const dir = app.getPath("downloads");
+              return [dir, fs.readdirSync(dir).filter((entry) => entry.includes("New Project"))];
+            } catch (error) {
+              return String(error);
+            }
+          })(),
         }),
       );
     });
@@ -391,6 +399,7 @@ try {
   await check("recording: refusing the screen records nothing", async () => {
     await reloadEditor();
     await answer(0);
+    const logged = (await readFile(path.join(out, "app.log"), "utf8")).length;
     // Chromium wants a click behind a screen request, so the request is made from a real one.
     await frame().evaluate(() => {
       window.__screen = new Promise((done) => {
@@ -414,7 +423,11 @@ try {
     });
     await frame().locator("body").click({ position: { x: 5, y: 5 } });
     const got = await frame().evaluate(() => window.__screen);
-    expect(!got.allowed && (await asked()).length === 1, { got, asked: await asked() });
+    expect(!got.allowed && (await asked()).length === 1, {
+      got,
+      asked: await asked(),
+      log: (await readFile(path.join(out, "app.log"), "utf8")).slice(logged).slice(-600),
+    });
   });
   await check("recording: the editor records a chosen screen into the project", async () => {
     const media = async () => {
@@ -500,11 +513,30 @@ try {
       .waitFor({ timeout: 120_000 })
       .catch(() => undefined);
     await page.waitForTimeout(8000);
+    const state = async () => {
+      const data = (await run("get_editor_state")).result?.data ?? {};
+      return { clips: data.clipCount, name: data.projectName ?? data.name, id: data.projectId };
+    };
+    const stored = () =>
+      filesUnder(home)
+        .filter((item) => /video|editor|project/iu.test(item.file) && item.bytes < 100_000_000)
+        .map((item) => `${path.relative(home, item.file)} ${item.bytes}`)
+        .slice(-12);
     const before = await count();
+    const wasThen = await state();
+    const filesThen = stored();
     await page.reload();
     await openTab();
+    await page.waitForTimeout(5000);
     const after = await count();
-    expect(before > 0 && after === before, { before, after });
+    expect(before > 0 && after === before, {
+      before,
+      after,
+      wasThen,
+      now: await state(),
+      filesThen,
+      tabs: await page.locator('iframe[title="Video editor"]').count(),
+    });
     return `${after} clips`;
   });
   await check("narrow window: nothing in the editor is cut off", async () => {
