@@ -281,6 +281,10 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await frame().getByRole("button", { name: "Audio", exact: true }).first().click();
     await frame().getByText("Sound FX", { exact: true }).first().click();
     // They are made in the page, one by one.
+    await frame()
+      .getByTestId("sound-library-progress")
+      .waitFor({ timeout: 15_000 })
+      .catch(() => undefined);
     for (let last = "", since = Date.now(); ; await page.waitForTimeout(2000)) {
       const bar = frame().getByTestId("sound-library-progress");
       if (!(await bar.count())) break;
