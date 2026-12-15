@@ -20,7 +20,10 @@ for (const [key, data] of JSON.parse(sessionStorage.getItem("store") ?? "[]")) {
 }
 const savedText = () =>
   saved.current ? new TextDecoder().decode(store.get(saved.current.key)) : "";
+// Kept for the reload check. Later checks add media far larger than session storage holds, and
+// never reload, so the copy simply stops being refreshed then.
 const persist = () => {
+  if ([...store.values()].reduce((sum, bytes) => sum + bytes.length, 0) > 1_000_000) return;
   sessionStorage.setItem("saved", JSON.stringify(saved));
   sessionStorage.setItem(
     "store",
