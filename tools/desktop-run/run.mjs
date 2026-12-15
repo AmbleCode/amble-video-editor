@@ -337,13 +337,13 @@ try {
     try {
       report(label, true, (await proof()) ?? "");
     } catch (error) {
-      report(label, false, String(error.message ?? error).slice(0, 400));
+      report(label, false, String(error.message ?? error).slice(0, 1600));
       await page.screenshot({ path: path.join(out, `fail-${label.replace(/\W+/gu, "-")}.png`) });
       await page.keyboard.press("Escape");
     }
   }
   const expect = (passed, value) => {
-    if (!passed) throw new Error(JSON.stringify(value).slice(0, 400));
+    if (!passed) throw new Error(JSON.stringify(value).slice(0, 1600));
   };
 
   const systemStatus = await electron.evaluate(({ systemPreferences }) =>
@@ -423,8 +423,25 @@ try {
     });
     await frame().locator("body").click({ position: { x: 5, y: 5 } });
     const got = await frame().evaluate(() => window.__screen);
+    // The same request from the app's own page tells whether the handler is reached at all.
+    await page.evaluate(() => {
+      window.__top = new Promise((done) => {
+        document.addEventListener(
+          "click",
+          () =>
+            navigator.mediaDevices.getDisplayMedia({ video: true }).then(
+              () => done("allowed"),
+              (error) => done(error.message),
+            ),
+          { once: true },
+        );
+      });
+    });
+    await page.mouse.click(1000, 500);
+    const fromApp = await page.evaluate(() => window.__top);
     expect(!got.allowed && (await asked()).length === 1, {
       got,
+      fromApp,
       asked: await asked(),
       log: (await readFile(path.join(out, "app.log"), "utf8")).slice(logged).slice(-600),
     });
