@@ -152,6 +152,9 @@ try {
           total: item.getTotalBytes(),
           url: item.getURL().slice(0, 60),
           exists: fs.existsSync(item.getSavePath() || file),
+          folder: fs.existsSync(folder) ? fs.readdirSync(folder) : "no folder",
+          asked: file,
+          name: item.getFilename(),
         }),
       );
     });
@@ -396,7 +399,14 @@ try {
           () =>
             navigator.mediaDevices.getDisplayMedia({ video: true }).then(
               () => done({ allowed: true }),
-              (error) => done({ error: error.name }),
+              (error) =>
+                done({
+                  error: error.name,
+                  message: error.message,
+                  active: navigator.userActivation?.isActive,
+                  policy: document.featurePolicy?.allowsFeature("display-capture"),
+                  api: typeof navigator.mediaDevices.getDisplayMedia,
+                }),
             ),
           { once: true },
         );
