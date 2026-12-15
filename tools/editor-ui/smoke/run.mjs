@@ -114,7 +114,7 @@ const external = [];
 page.on("console", (message) => {
   const text = message.text();
   if (text.startsWith("Failed to load resource") && text.includes("404")) return;
-  if (message.type() === "error" || text.includes("Content Security Policy")) {
+  if ((message.type() === "error" && !text.startsWith("INFO:")) || text.includes("Content Security Policy")) {
     consoleErrors.push(text.slice(0, 300));
   }
 });

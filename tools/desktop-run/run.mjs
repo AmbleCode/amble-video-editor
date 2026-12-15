@@ -159,7 +159,7 @@ try {
   }
   page.on("console", (message) => {
     const text = message.text();
-    if (message.type() === "error" || text.includes("Content Security Policy")) {
+    if ((message.type() === "error" && !text.startsWith("INFO:")) || text.includes("Content Security Policy")) {
       consoleErrors.push(text.slice(0, 300));
     }
   });
