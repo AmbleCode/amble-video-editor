@@ -437,7 +437,7 @@ try {
         );
       });
     });
-    await page.mouse.click(1000, 500);
+    await page.mouse.click(200, 500);
     const fromApp = await page.evaluate(() =>
       Promise.race([
         window.__top,
