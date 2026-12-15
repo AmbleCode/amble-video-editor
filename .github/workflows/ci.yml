@@ -17,7 +17,7 @@ permissions:
 
 env:
   # The AmbleCode/Amble commit this add-on is built against.
-  AMBLE_COMMIT: 9d7bd092714db9d4fb15008c1134143c9309fcc0
+  AMBLE_COMMIT: 703452fc7a588c90e1a10f56029d435abee1390e
   NPM_VERSION: "11.18.0"
 
 jobs:
