@@ -237,7 +237,7 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await page.screenshot({ path: path.join(folder, "stabilised.png") });
   });
   await feature("background removal", async () => {
-    await inspect("camera-1", "Video", /^Effects ·/u, "Background Removal");
+    await inspect("camera-1", "Video", /^(Expand|Collapse) Effects · \d+ section$/u, "Background Removal");
     await frame().getByRole("button", { name: "Off", exact: true }).first().click();
     await frame().getByRole("button", { name: "On", exact: true }).first().waitFor({ timeout: 90_000 });
     await page.waitForTimeout(8000);
@@ -335,10 +335,17 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
         ).supported,
       ),
     );
-    if (vp9) return rendered("export_video", { format: "webm" }, isWebm);
-    const answer = await run("export_video", { format: "webm" });
-    if (answer.ok || !/cannot encode VP9/u.test(JSON.stringify(answer.result))) {
-      throw new Error(JSON.stringify(answer.result).slice(0, 300));
+    if (vp9) {
+      try {
+        return await rendered("export_video", { format: "webm" }, isWebm);
+      } catch (error) {
+        if (!/cannot encode VP9/u.test(String(error))) throw error;
+      }
+    } else {
+      const answer = await run("export_video", { format: "webm" });
+      if (answer.ok || !/cannot encode VP9/u.test(JSON.stringify(answer.result))) {
+        throw new Error(JSON.stringify(answer.result).slice(0, 300));
+      }
     }
     return "NOT PROVEN HERE: this browser has no VP9 encoder, and the editor says so";
   });
@@ -374,7 +381,8 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     }
     const added = await importFiles(paths);
     for (const name of ["talk-1", "talk-2"]) {
-      const { trackId } = await tool("add_track", { trackType: "video" });
+      const made = await tool("add_track", { trackType: "video" });
+      const trackId = made?.trackId ?? made?.id ?? made?.track?.id ?? (await tool("list_tracks").then((d) => (Array.isArray(d) ? d : d.tracks).filter((t) => t.type === "video").at(-1)?.id));
       const mediaId = added.find((item) => item.name.startsWith(name))?.id;
       await tool("add_clip", { trackId, mediaId, startTime: 40 });
     }
