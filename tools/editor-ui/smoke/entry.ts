@@ -41,6 +41,7 @@ const log = {
 const queue: unknown[] = [];
 page.log = log;
 page.queue = queue;
+page.exported = (path: string) => toBase64(store.get(path)!);
 let uploads = 0;
 
 async function picture(): Promise<Uint8Array> {
@@ -115,8 +116,8 @@ page.start = async (origin: string) => {
         media: (saved.current ? saved.media : imported.media) as never,
         projects: [],
       }),
-      begin: async ({ name }) => {
-        const key = `up/${++uploads}-${Date.now()}/${name}`;
+      begin: async ({ name, export: render }) => {
+        const key = `${render ? "exports" : "up"}/${++uploads}-${Date.now()}/${name}`;
         store.set(key, new Uint8Array());
         return { uploadId: key, key };
       },
@@ -128,7 +129,10 @@ page.start = async (origin: string) => {
         joined.set(added, before.length);
         store.set(uploadId, joined);
       },
-      finish: async ({ uploadId }) => ({ key: uploadId }),
+      finish: async ({ uploadId }) => ({
+        key: uploadId,
+        ...(uploadId.startsWith("exports/") ? { path: uploadId } : {}),
+      }),
       read: async ({ key, offset }) => {
         const all = store.get(key);
         if (!all) throw new Error(`missing ${key}`);

@@ -70,10 +70,11 @@ function wave(seconds) {
 }
 
 /**
- * `frame` returns the editor's frame. `takeDownload` waits for the next file the editor saves to
- * this computer and returns where it landed.
+ * `frame` returns the editor's frame. `takeDownload` waits for the next file the editor downloads
+ * to this computer, and `readExport` fetches a render saved on the workspace's computer; both
+ * return a local file.
  */
-export async function proveFeatures({ page, frame, run, takeDownload, folder, report }) {
+export async function proveFeatures({ page, frame, run, takeDownload, readExport, folder, report }) {
 
   async function feature(name, proof) {
     try {
@@ -191,30 +192,53 @@ export async function proveFeatures({ page, frame, run, takeDownload, folder, re
   await feature("multicam", async () => {
     await tool("create_multicam", {
       mediaIds: [idOf("camera-1"), idOf("camera-2")],
-      syncMethod: "start",
+      syncMethod: "in-points",
       startTime: 20,
     });
     await tool("switch_angle", { atTime: 21, angle: 2 });
   });
+  /** Selects a clip on the timeline, then opens one of the inspector's tabs and sections. */
+  async function inspect(clipName, tab, ...sections) {
+    await frame().getByText(clipName, { exact: false }).last().click();
+    if (tab) {
+      await frame()
+        .getByRole("tab", { name: tab, exact: true })
+        .or(frame().getByRole("button", { name: tab, exact: true }))
+        .last()
+        .click();
+    }
+    for (const section of sections) {
+      const header = frame().getByRole("button", { name: section }).first();
+      await header.scrollIntoViewIfNeeded();
+      if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
+    }
+  }
   await feature("stabilisation (Warp Stabilizer)", async () => {
-    await frame().getByText("camera-1", { exact: false }).last().click();
-    await frame().getByText("Stabiliz", { exact: false }).first().click();
+    await inspect("camera-1", "Speed", /^Stabilization/u);
     await frame().getByRole("switch", { name: "Enable Warp Stabilizer" }).click();
-    await page.waitForTimeout(15_000);
-    const clip = await tool("get_clip", { clipId: videoClip.id });
-    if (!JSON.stringify(clip).includes('"analyzed":true')) throw new Error("analysis did not finish");
+    // The other controls appear only once the clip has been analysed.
+    await frame()
+      .getByTestId("warp-stabilizer")
+      .getByText("Framing", { exact: false })
+      .first()
+      .waitFor({ timeout: 120_000 });
+    await page.screenshot({ path: path.join(folder, "stabilised.png") });
   });
   await feature("background removal", async () => {
-    await frame().getByText("Background Removal", { exact: false }).first().click();
+    await inspect("camera-1", "Video", /^Effects/u, /^Background Removal/u);
     await frame().getByRole("button", { name: "Off", exact: true }).first().click();
     await frame().getByRole("button", { name: "On", exact: true }).first().waitFor({ timeout: 90_000 });
     await page.waitForTimeout(8000);
     await page.screenshot({ path: path.join(folder, "background-removal.png") });
   });
   await feature("3D text", async () => {
-    await frame().getByText("Hello from the agent", { exact: false }).last().click();
-    await frame().getByRole("switch", { name: /3D/u }).first().click();
+    // Placed clear of the marker, which would otherwise sit over the clip.
+    await tool("create_text_clip", { clip: { text: "Depth", startTime: 6, duration: 3 } });
+    await inspect("Depth", "Style", /^Advanced text properties/u);
+    const toggle = frame().getByRole("switch", { name: "3D Text" }).first();
+    await toggle.click();
     await page.waitForTimeout(4000);
+    if ((await toggle.getAttribute("aria-checked")) !== "true") throw new Error("3D is not on");
     await page.screenshot({ path: path.join(folder, "text-3d.png") });
   });
   await feature("automatic captions (bundled Whisper tiny)", async () => {
@@ -222,17 +246,16 @@ export async function proveFeatures({ page, frame, run, takeDownload, folder, re
     let audio = (Array.isArray(tracks) ? tracks : tracks.tracks).find((t) => t.type === "audio");
     if (!audio) audio = { id: (await tool("add_track", { trackType: "audio" })).trackId };
     await tool("add_clip", { trackId: audio.id, mediaId: idOf("speech"), startTime: 40 });
-    await frame().getByText("speech", { exact: false }).last().click();
-    await frame().getByRole("button", { name: "Text", exact: true }).first().click();
-    await frame().getByText("Captions", { exact: true }).first().click();
-    await frame().getByRole("button", { name: /Generate|Transcribe|Auto caption/iu }).first().click();
-    const end = Date.now() + 300_000;
-    for (;;) {
-      const out = JSON.stringify(await tool("export_captions", { format: "srt" }));
-      if (/country/iu.test(out)) return "recognised the sample's words";
-      if (Date.now() > end) throw new Error(`no recognised words: ${out.slice(0, 200)}`);
-      await page.waitForTimeout(5000);
-    }
+    await inspect("speech", "AI", /^Local Auto-Captions/u);
+    const load = frame().getByRole("button", { name: /^(Load|Download)/u }).first();
+    if (await load.isVisible()) await load.click();
+    const transcribe = frame().getByRole("button", { name: /^Transcribe/u }).first();
+    await transcribe.click({ timeout: 180_000 });
+    const words = frame().getByRole("list", { name: "Transcript segments" });
+    await words.getByText(/country/iu).first().waitFor({ timeout: 300_000 });
+    await frame().getByRole("button", { name: /as Editable Text/u }).click();
+    await page.screenshot({ path: path.join(folder, "captions.png") });
+    return "recognised the sample's words";
   });
   await feature("sound effects library", async () => {
     const count = (await media()).length;
@@ -251,27 +274,45 @@ export async function proveFeatures({ page, frame, run, takeDownload, folder, re
     await tool("redo");
     if ((await clips()).length !== before) throw new Error("redo did not restore the timeline");
   });
-  /** Exports, checks the container, and imports the file again to prove it decodes. */
-  async function exported(tool_, args, magic) {
-    const waiting = takeDownload(600_000);
-    const [out, file] = await Promise.all([tool(tool_, args), waiting]);
+  /** Checks a rendered file's container, and imports it again to prove it decodes. */
+  async function checked(file, magic) {
     const bytes = await readFile(file);
-    if (!magic(bytes)) throw new Error(`not the asked container: ${bytes.subarray(0, 16).toString("hex")}`);
+    if (!magic(bytes)) {
+      throw new Error(`not the asked container: ${bytes.subarray(0, 16).toString("hex")}`);
+    }
     const [item] = await importFiles([file]);
     if (!(item.duration > 1)) throw new Error(`the exported file has duration ${item.duration}`);
     await tool("delete_media", { mediaId: item.id }).catch(() => undefined);
-    return `${path.basename(file)}: ${bytes.length} bytes, ${item.duration.toFixed(1)} s${out?.format ? `, ${out.format}` : ""}`;
+    return `${path.basename(file)}: ${bytes.length} bytes, ${item.duration.toFixed(1)} s`;
+  }
+  async function rendered(name, args, magic) {
+    const out = await tool(name, args);
+    if (!out?.path) throw new Error(`no file: ${JSON.stringify(out).slice(0, 200)}`);
+    return checked(await readExport(out.path), magic);
   }
   const isWebm = (bytes) => bytes.readUInt32BE(0) === 0x1a45dfa3;
   const isMp4 = (bytes) => bytes.toString("latin1", 4, 8) === "ftyp";
   const isWave = (bytes) => bytes.toString("latin1", 0, 4) === "RIFF";
-  await feature("video export: WebM", () =>
-    exported("export_video", { format: "webm", width: 320, height: 180 }, isWebm),
+  await feature("agent video export: WebM", () =>
+    rendered("export_video", { format: "webm" }, isWebm),
   );
-  await feature("video export: MP4", () =>
-    exported("export_video", { format: "mp4", width: 640, height: 360 }, isMp4),
+  await feature("agent video export: MP4", () => rendered("export_video", { format: "mp4" }, isMp4));
+  await feature("agent video export: chosen size", () =>
+    rendered("export_video", { format: "mp4", width: 640, height: 360 }, isMp4),
   );
-  await feature("audio export: WAV", () => exported("export_audio", { format: "wav" }, isWave));
+  await feature("agent audio export: WAV", () =>
+    rendered("export_audio", { format: "wav" }, isWave),
+  );
+  await feature("export from the Export button downloads a file", async () => {
+    await frame().getByRole("button", { name: "Export", exact: true }).first().click();
+    const dialog = frame().getByRole("dialog");
+    await dialog.getByRole("button", { name: /^Export/u }).last().click();
+    const file = await takeDownload(600_000);
+    const bytes = await readFile(file);
+    await page.keyboard.press("Escape");
+    if (!isMp4(bytes) && !isWebm(bytes)) throw new Error("not a video file");
+    return `${path.basename(file)}: ${bytes.length} bytes`;
+  });
   await feature("large media: 200 MB audio is imported and saved", async () => {
     const file = path.join(folder, "long.wav");
     await writeFile(file, wave(18 * 60));

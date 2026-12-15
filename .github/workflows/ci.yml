@@ -171,6 +171,8 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
+      # The release payload audit runs from the repository root and reads the app's modules.
+      NODE_PATH: ${{ github.workspace }}/amble/app/node_modules
     steps:
       - name: Keep the checkout's links and line endings
         run: |
@@ -214,6 +216,8 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then node node_modules/node-pty/scripts/post-install.js; fi
           target="$(node -p 'process.platform+"-"+process.arch')"
           if node -e 'const d=require("./packages/server/src/server/speech/providers/local/sherpa/native-runtime/source.json");process.exit(d.targets?.[process.argv[1]]?.qualification==="qualified"?0:1)' "$target"; then
+            # Git's tar reads "C:" as a remote host; Windows' own tar does not.
+            if [[ "$RUNNER_OS" == Windows ]]; then export PATH="/c/Windows/System32:$PATH"; fi
             node packages/server/scripts/prepare-speech-runtime.mjs --target "$target" --download
           fi
       - name: Build the unpacked desktop app

@@ -270,6 +270,11 @@ try {
     page,
     frame: () => page.frames()[1],
     takeDownload,
+    readExport: async (key) => {
+      const file = path.join(shots, `export-${path.basename(key)}`);
+      await writeFile(file, Buffer.from(await page.evaluate((k) => window.exported(k), key), "base64"));
+      return file;
+    },
     run,
     folder: shots,
     report: (name, passed, detail) => {

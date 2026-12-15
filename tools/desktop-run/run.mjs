@@ -8,7 +8,7 @@
 // where downloads land. Everything runs in temporary homes, away from any installed Amble.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import net from "node:net";
@@ -16,6 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
+import { launchApp } from "./app.mjs";
 import { proveFeatures } from "../editor-ui/smoke/features.mjs";
 
 const { values } = parseArgs({
@@ -26,7 +27,6 @@ const archivePath = path.resolve(values.archive);
 const out = path.resolve(values.out);
 mkdirSync(out, { recursive: true });
 const require = createRequire(path.join(app, "package.json"));
-const { _electron } = require("playwright");
 
 const release = path.join(app, "packages/desktop/release");
 function packaged() {
@@ -49,13 +49,16 @@ const { executable, shim } = packaged();
 
 const home = await mkdtemp(path.join(os.tmpdir(), "amble-editor-home-"));
 const userData = await mkdtemp(path.join(os.tmpdir(), "amble-editor-profile-"));
-const port = await new Promise((done) => {
-  const server = net.createServer();
-  server.listen(0, "127.0.0.1", () => {
-    const { port: free } = server.address();
-    server.close(() => done(free));
+const freePort = () =>
+  new Promise((done) => {
+    const server = net.createServer();
+    server.listen(0, "127.0.0.1", () => {
+      const { port: free } = server.address();
+      server.close(() => done(free));
+    });
   });
-});
+const port = await freePort();
+const debugPort = await freePort();
 const listen = `127.0.0.1:${port}`;
 await writeFile(
   path.join(home, "config.json"),
@@ -75,7 +78,7 @@ const env = {
   PASEO_LISTEN: listen,
   PASEO_ELECTRON_USER_DATA_DIR: userData,
   // A made-up camera and microphone: runners have none.
-  PASEO_ELECTRON_FLAGS: "--use-fake-device-for-media-stream",
+  PASEO_ELECTRON_FLAGS: `--use-fake-device-for-media-stream --remote-debugging-address=127.0.0.1 --remote-debugging-port=${debugPort}`,
 };
 
 const results = [];
@@ -109,10 +112,13 @@ function filesUnder(folder) {
   });
 }
 
-const electron = await _electron.launch({ executablePath: executable, env, timeout: 180_000 });
-const log = path.join(out, "app.log");
-electron.process().stdout?.on("data", (data) => appendFileSync(log, data));
-electron.process().stderr?.on("data", (data) => appendFileSync(log, data));
+const electron = await launchApp({
+  executable,
+  env,
+  log: path.join(out, "app.log"),
+  require,
+  debugPort,
+});
 
 let page;
 const consoleErrors = [];
@@ -444,7 +450,9 @@ try {
   await run("create_text_clip", {
     clip: { text: "Hello from the agent", startTime: 0, duration: 3 },
   });
-  await proveFeatures({ page, frame, run, takeDownload, folder: out, report });
+  // The workspace's computer is this one, so a render is read where the editor says it is.
+  const readExport = async (file) => file;
+  await proveFeatures({ page, frame, run, takeDownload, readExport, folder: out, report });
 
   await check("save: the large media reaches the computer's storage", async () => {
     const large = () =>
