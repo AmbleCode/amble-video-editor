@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { MediaClip, SingleEditorOperation } from "../../shared/editor";
 import {
@@ -45,8 +46,10 @@ function AudioControls({
   const audio = editableAudio(clip);
   const fadeIn = clip.fadeIn ?? 0;
   const fadeOut = clip.fadeOut ?? 0;
-  const setAudio = (patch: AudioPatch) =>
-    api.apply({ type: "set_clip_audio", clipId: clip.id, ...patch });
+  const setAudio = useCallback(
+    (patch: AudioPatch) => api.apply({ type: "set_clip_audio", clipId: clip.id, ...patch }),
+    [api, clip.id],
+  );
   const setFade = (patch: { fadeIn?: number; fadeOut?: number }) =>
     api.apply({ type: "set_clip_fade", clipId: clip.id, ...patch });
   const setVolume = (volume: number) => {
@@ -71,20 +74,44 @@ function AudioControls({
   const settle = busy;
   const processed = hasAudioProcessing(clip) || clip.volume !== 1;
   const section = [styles.section, { gap: 6 }];
+  const muteToggle = useMemo(
+    () => (
+      <Toggle
+        label={clip.muted ? "Unmute clip" : "Mute clip"}
+        text={clip.muted ? "Muted" : "Mute"}
+        on={clip.muted}
+        onChange={(muted) => api.apply({ type: "set_clip", clipId: clip.id, muted })}
+      />
+    ),
+    [clip.muted, clip.id, api],
+  );
+  const compressorToggle = useMemo(
+    () => (
+      <Toggle
+        label="Compressor"
+        on={audio.compressorOn}
+        onChange={(enabled) => setAudio({ compressor: { enabled } })}
+      />
+    ),
+    [audio.compressorOn, setAudio],
+  );
+  const duckingToggle = useMemo(
+    () => (
+      <Toggle
+        label="Ducking"
+        on={audio.duck.enabled}
+        onChange={(enabled) => setAudio({ duck: { enabled } })}
+      />
+    ),
+    [audio.duck.enabled, setAudio],
+  );
   return (
     <View style={{ gap: 10 }}>
       <View style={section}>
         <SectionHeader
           title="Level"
           onReset={clip.volume !== 1 ? () => setVolume(1) : undefined}
-          right={
-            <Toggle
-              label={clip.muted ? "Unmute clip" : "Mute clip"}
-              text={clip.muted ? "Muted" : "Mute"}
-              on={clip.muted}
-              onChange={(muted) => api.apply({ type: "set_clip", clipId: clip.id, muted })}
-            />
-          }
+          right={muteToggle}
         />
         <Slider
           label="Volume"
@@ -187,13 +214,7 @@ function AudioControls({
               ? () => setAudio({ compressor: null })
               : undefined
           }
-          right={
-            <Toggle
-              label="Compressor"
-              on={audio.compressorOn}
-              onChange={(enabled) => setAudio({ compressor: { enabled } })}
-            />
-          }
+          right={compressorToggle}
         />
         {audio.compressorOn ? (
           <>
@@ -337,13 +358,7 @@ function AudioControls({
         <SectionHeader
           title="Ducking"
           onReset={clip.audio?.duck ? () => setAudio({ duck: null }) : undefined}
-          right={
-            <Toggle
-              label="Ducking"
-              on={audio.duck.enabled}
-              onChange={(enabled) => setAudio({ duck: { enabled } })}
-            />
-          }
+          right={duckingToggle}
         />
         {audio.duck.enabled ? (
           <>

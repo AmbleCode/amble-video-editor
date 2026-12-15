@@ -38,10 +38,10 @@ export function computeScopes(
 ): ScopeFrame {
   const total = Math.min(width * height, Math.floor(data.length / 4));
   const stride = Math.max(1, Math.ceil(total / maxPixels));
-  const bins = () => new Array<number>(SCOPE_BINS).fill(0);
+  const bins = () => Array<number>(SCOPE_BINS).fill(0);
   const histogram = { luma: bins(), r: bins(), g: bins(), b: bins() };
   const waveform = Array.from({ length: WAVEFORM_ROWS }, () =>
-    new Array<number>(WAVEFORM_COLUMNS).fill(0),
+    Array<number>(WAVEFORM_COLUMNS).fill(0),
   );
   let count = 0;
   let sumLuma = 0;

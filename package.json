@@ -12,6 +12,7 @@
     "server",
     "shared",
     "vendor",
+    "editor-web",
     "!server/**/*.test.ts",
     "!shared/**/*.test.ts",
     "!client/**/*.test.ts",

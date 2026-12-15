@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from "react";
 import { Text, View } from "react-native";
 import {
   LOUDNESS_TARGETS,
@@ -26,10 +27,35 @@ export function MasterAudioSection({ api, busy }: { api: EditorApi; busy: boolea
   const target = master.normalize?.targetLufs ?? null;
   const ceiling = master.limiter?.ceilingDb ?? null;
   const settle = busy;
-  const set = (patch: {
-    normalize?: { targetLufs?: number } | null;
-    limiter?: { ceilingDb?: number } | null;
-  }) => api.apply({ type: "set_master_audio", ...patch });
+  const set = useCallback(
+    (patch: {
+      normalize?: { targetLufs?: number } | null;
+      limiter?: { ceilingDb?: number } | null;
+    }) => api.apply({ type: "set_master_audio", ...patch }),
+    [api],
+  );
+  const normalizeToggle = useMemo(
+    () => (
+      <Toggle
+        label="Normalize loudness"
+        on={target !== null}
+        disabled={busy}
+        onChange={(on) => set({ normalize: on ? {} : null })}
+      />
+    ),
+    [target, busy, set],
+  );
+  const limiterToggle = useMemo(
+    () => (
+      <Toggle
+        label="Master limiter"
+        on={ceiling !== null}
+        disabled={busy}
+        onChange={(on) => set({ limiter: on ? {} : null })}
+      />
+    ),
+    [ceiling, busy, set],
+  );
   return (
     <View style={[styles.section, { gap: 8 }]}>
       <SectionHeader
@@ -41,17 +67,7 @@ export function MasterAudioSection({ api, busy }: { api: EditorApi; busy: boolea
         }
         resetLabel="Turn off master audio"
       />
-      <SectionHeader
-        title="Normalize loudness"
-        right={
-          <Toggle
-            label="Normalize loudness"
-            on={target !== null}
-            disabled={busy}
-            onChange={(on) => set({ normalize: on ? {} : null })}
-          />
-        }
-      />
+      <SectionHeader title="Normalize loudness" right={normalizeToggle} />
       {target !== null ? (
         <>
           <ChipRow>
@@ -78,17 +94,7 @@ export function MasterAudioSection({ api, busy }: { api: EditorApi; busy: boolea
           />
         </>
       ) : null}
-      <SectionHeader
-        title="Limiter"
-        right={
-          <Toggle
-            label="Master limiter"
-            on={ceiling !== null}
-            disabled={busy}
-            onChange={(on) => set({ limiter: on ? {} : null })}
-          />
-        }
-      />
+      <SectionHeader title="Limiter" right={limiterToggle} />
       {ceiling !== null ? (
         <Slider
           label="Ceiling"

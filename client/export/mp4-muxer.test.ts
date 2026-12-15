@@ -7,6 +7,7 @@ import { boxes, join, parseTracks } from "./mp4-parse.test-support";
 // not just that the muxer returns something.
 
 const bytesOf = (value: number, length: number) => new Uint8Array(length).fill(value);
+const everyByteEquals = (bytes: Uint8Array, value: number) => bytes.every((byte) => byte === value);
 const AVCC = Uint8Array.from([
   1, 0x64, 0, 0x28, 0xff, 0xe1, 0, 4, 0x67, 0x64, 0, 0x28, 1, 0, 2, 0x68, 0xee,
 ]);
@@ -70,11 +71,9 @@ describe("Mp4Muxer", () => {
     expect(video!.syncs).toEqual([1, 11, 21, 31, 41]);
     video!.offsets.forEach((offset, index) => {
       expect(video!.sizes[index]).toBe(100 + index);
-      expect(
-        Array.from(file.subarray(offset, offset + video!.sizes[index]!)).every(
-          (byte) => byte === index + 1,
-        ),
-      ).toBe(true);
+      expect(everyByteEquals(file.subarray(offset, offset + video!.sizes[index]!), index + 1)).toBe(
+        true,
+      );
     });
   });
 
@@ -115,9 +114,7 @@ describe("Mp4Muxer", () => {
     );
     audio!.offsets.forEach((offset, index) => {
       expect(
-        Array.from(file.subarray(offset, offset + audio!.sizes[index]!)).every(
-          (byte) => byte === 200 + (index % 50),
-        ),
+        everyByteEquals(file.subarray(offset, offset + audio!.sizes[index]!), 200 + (index % 50)),
       ).toBe(true);
     });
     video!.offsets.forEach((offset, index) => {

@@ -98,7 +98,10 @@ export function chunksToCues(
   return out;
 }
 
-export type AddSubtitleOperation = { type: "add_subtitle"; cues: CaptionCue[] };
+export interface AddSubtitleOperation {
+  type: "add_subtitle";
+  cues: CaptionCue[];
+}
 
 /** The edit for these cues: one add_subtitle, or a batch of them past 200 cues. One history step either way. */
 export function captionOperation(

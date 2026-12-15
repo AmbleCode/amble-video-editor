@@ -1,0 +1,283 @@
+// Exercises the editor's features in the built interface: agent operations for the editing tools,
+// and the interface itself for what has no operation. Every check is separate and reported, so one
+// failure does not hide the rest.
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+// Public-domain speech (J. F. Kennedy, 1961) as shipped in whisper.cpp; a test input only.
+const SPEECH = {
+  url: "https://github.com/ggml-org/whisper.cpp/raw/v1.7.4/samples/jfk.wav",
+  sha256: "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+};
+
+/** Two short shots with a hard cut and a tone, recorded in the frame as WebM. */
+async function makeVideo(frame, colours) {
+  return Buffer.from(
+    await frame.evaluate(async (shades) => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 180 });
+      const context = canvas.getContext("2d");
+      const audio = new AudioContext();
+      const tone = audio.createOscillator();
+      const sink = audio.createMediaStreamDestination();
+      tone.connect(sink);
+      tone.start();
+      const stream = canvas.captureStream(30);
+      stream.addTrack(sink.stream.getAudioTracks()[0]);
+      const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8,opus" });
+      const parts = [];
+      recorder.ondataavailable = (event) => parts.push(event.data);
+      const started = performance.now();
+      const draw = setInterval(() => {
+        const second = (performance.now() - started) / 1000;
+        context.fillStyle = shades[second < 2 ? 0 : 1];
+        context.fillRect(0, 0, 320, 180);
+        context.fillStyle = "#fff";
+        context.fillRect(40 + second * 40, 60, 48, 48);
+      }, 33);
+      recorder.start();
+      await new Promise((done) => setTimeout(done, 4000));
+      await new Promise((done) => {
+        recorder.onstop = done;
+        recorder.stop();
+      });
+      clearInterval(draw);
+      await audio.close();
+      return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
+    }, colours),
+  );
+}
+
+/** Silence-free stereo PCM of the given length, for the large-media check. */
+function wave(seconds) {
+  const rate = 48_000;
+  const data = seconds * rate * 4;
+  const out = Buffer.alloc(44 + data);
+  out.write("RIFF", 0);
+  out.writeUInt32LE(36 + data, 4);
+  out.write("WAVEfmt ", 8);
+  out.writeUInt32LE(16, 16);
+  out.writeUInt16LE(1, 20);
+  out.writeUInt16LE(2, 22);
+  out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(rate * 4, 28);
+  out.writeUInt16LE(4, 32);
+  out.writeUInt16LE(16, 34);
+  out.write("data", 36);
+  out.writeUInt32LE(data, 40);
+  for (let at = 44; at < out.length; at += 2) out.writeInt16LE(((at >> 2) % 100) * 100, at);
+  return out;
+}
+
+/**
+ * `frame` returns the editor's frame. `takeDownload` waits for the next file the editor saves to
+ * this computer and returns where it landed.
+ */
+export async function proveFeatures({ page, frame, run, takeDownload, folder, report }) {
+
+  async function feature(name, proof) {
+    try {
+      const detail = await proof();
+      report(name, true, detail ?? "");
+    } catch (error) {
+      report(name, false, String(error.message ?? error).slice(0, 400));
+      await page.screenshot({ path: path.join(folder, `fail-${name.replace(/\W+/gu, "-")}.png`) });
+      await page.keyboard.press("Escape");
+    }
+  }
+  async function tool(name, args = {}) {
+    const answer = await run(name, args);
+    if (!answer.ok) throw new Error(`${name}: ${JSON.stringify(answer.result).slice(0, 300)}`);
+    return answer.result?.data;
+  }
+  const clips = async () => {
+    const data = await tool("list_clips");
+    return Array.isArray(data) ? data : (data?.clips ?? []);
+  };
+  const media = async () => {
+    const data = await tool("list_media");
+    return Array.isArray(data) ? data : (data?.media ?? data?.items ?? []);
+  };
+
+  /** Imports files the way a person does, and returns the new media items. */
+  async function importFiles(paths) {
+    const before = new Set((await media()).map((item) => item.id));
+    await frame().getByRole("button", { name: "Media", exact: true }).first().click();
+    await frame().locator('input[type=file][aria-label="Import media"]').first().setInputFiles(paths);
+    const end = Date.now() + 180_000;
+    for (;;) {
+      const added = (await media()).filter((item) => !before.has(item.id));
+      if (added.length >= paths.length) return added;
+      if (Date.now() > end) throw new Error(`imported ${added.length} of ${paths.length}`);
+      await page.waitForTimeout(1000);
+    }
+  }
+
+  const files = {};
+  let video = [];
+  await feature("import video and audio", async () => {
+    files.first = path.join(folder, "camera-1.webm");
+    files.second = path.join(folder, "camera-2.webm");
+    await writeFile(files.first, await makeVideo(frame(), ["#1a6", "#a61"]));
+    await writeFile(files.second, await makeVideo(frame(), ["#16a", "#61a"]));
+    const speech = Buffer.from(await (await fetch(SPEECH.url)).arrayBuffer());
+    if (createHash("sha256").update(speech).digest("hex") !== SPEECH.sha256) {
+      throw new Error("the speech sample is not the pinned file");
+    }
+    files.speech = path.join(folder, "speech.wav");
+    await writeFile(files.speech, speech);
+    video = await importFiles([files.first, files.second, files.speech]);
+  });
+  const idOf = (name) => video.find((item) => item.name.startsWith(name))?.id;
+  const clipOf = async (mediaId) => (await clips()).find((clip) => clip.mediaId === mediaId);
+
+  let videoClip;
+  await feature("timeline: add, split, trim, slip, ripple delete", async () => {
+    const { trackId } = (await tool("add_track", { trackType: "video" })) ?? {};
+    const tracks = await tool("list_tracks");
+    const track =
+      trackId ?? (Array.isArray(tracks) ? tracks : tracks.tracks).find((t) => t.type === "video").id;
+    await tool("add_clip", { trackId: track, mediaId: idOf("camera-1"), startTime: 10 });
+    videoClip = await clipOf(idOf("camera-1"));
+    await tool("split_clip", { clipId: videoClip.id, time: 12 });
+    const parts = (await clips()).filter((clip) => clip.mediaId === idOf("camera-1"));
+    if (parts.length !== 2) throw new Error(`split gave ${parts.length} clips`);
+    await tool("add_transition", {
+      clipAId: parts[0].id,
+      clipBId: parts[1].id,
+      transitionType: "crossfade",
+      duration: 0.5,
+    });
+    await tool("slip_clip", { clipId: parts[0].id, delta: 0.2 });
+    await tool("ripple_delete_clip", { clipId: parts[1].id });
+    videoClip = await clipOf(idOf("camera-1"));
+  });
+  await feature("effects, transform and speed ramp", async () => {
+    await tool("add_video_effect", { clipId: videoClip.id, effectType: "blur" });
+    await tool("set_clip_transform", { clipId: videoClip.id, transform: { scale: { x: 0.8, y: 0.8 } } });
+    await tool("set_clip_speed", { clipId: videoClip.id, speed: 1.25 });
+    await tool("set_clip_speed", { clipId: videoClip.id, speed: 1 });
+  });
+  await feature("colour grading and LUT export", async () => {
+    await tool("set_color_grading", { clipId: videoClip.id, colorGrading: { temperature: 0.3 } });
+    await tool("open_scopes");
+    await tool("close_scopes");
+  });
+  await feature("mixer: bus, track effect, loudness", async () => {
+    const bus = await tool("create_bus", { name: "Dialogue" });
+    await tool("add_track_audio_effect", { target: bus.busId, effectType: "compressor" });
+    await tool("measure_loudness");
+  });
+  await feature("captions: SRT import and export", async () => {
+    await tool("import_srt", { srtContent: "1\n00:00:00,000 --> 00:00:02,000\nParity check\n" });
+    const out = await tool("export_captions", { format: "vtt" });
+    if (!JSON.stringify(out).includes("Parity check")) throw new Error("the caption is missing");
+  });
+  for (const format of ["xmeml", "fcpxml", "edl", "otio"]) {
+    await feature(`interchange export: ${format}`, async () => {
+      const out = await tool("export_timeline_xml", { format });
+      if (JSON.stringify(out).length < 100) throw new Error("nothing was written");
+    });
+  }
+  await feature("scene detection", async () => {
+    const found = await tool("detect_scenes", { clipId: videoClip.id });
+    return JSON.stringify(found).slice(0, 120);
+  });
+  await feature("motion tracking", async () => {
+    await tool("track_motion", { clipId: videoClip.id });
+    const track = await tool("get_motion_track", { clipId: videoClip.id });
+    if (!track) throw new Error("no track was saved");
+  });
+  await feature("multicam", async () => {
+    await tool("create_multicam", {
+      mediaIds: [idOf("camera-1"), idOf("camera-2")],
+      syncMethod: "start",
+      startTime: 20,
+    });
+    await tool("switch_angle", { atTime: 21, angle: 2 });
+  });
+  await feature("stabilisation (Warp Stabilizer)", async () => {
+    await frame().getByText("camera-1", { exact: false }).last().click();
+    await frame().getByText("Stabiliz", { exact: false }).first().click();
+    await frame().getByRole("switch", { name: "Enable Warp Stabilizer" }).click();
+    await page.waitForTimeout(15_000);
+    const clip = await tool("get_clip", { clipId: videoClip.id });
+    if (!JSON.stringify(clip).includes('"analyzed":true')) throw new Error("analysis did not finish");
+  });
+  await feature("background removal", async () => {
+    await frame().getByText("Background Removal", { exact: false }).first().click();
+    await frame().getByRole("button", { name: "Off", exact: true }).first().click();
+    await frame().getByRole("button", { name: "On", exact: true }).first().waitFor({ timeout: 90_000 });
+    await page.waitForTimeout(8000);
+    await page.screenshot({ path: path.join(folder, "background-removal.png") });
+  });
+  await feature("3D text", async () => {
+    await frame().getByText("Hello from the agent", { exact: false }).last().click();
+    await frame().getByRole("switch", { name: /3D/u }).first().click();
+    await page.waitForTimeout(4000);
+    await page.screenshot({ path: path.join(folder, "text-3d.png") });
+  });
+  await feature("automatic captions (bundled Whisper tiny)", async () => {
+    const tracks = await tool("list_tracks");
+    let audio = (Array.isArray(tracks) ? tracks : tracks.tracks).find((t) => t.type === "audio");
+    if (!audio) audio = { id: (await tool("add_track", { trackType: "audio" })).trackId };
+    await tool("add_clip", { trackId: audio.id, mediaId: idOf("speech"), startTime: 40 });
+    await frame().getByText("speech", { exact: false }).last().click();
+    await frame().getByRole("button", { name: "Text", exact: true }).first().click();
+    await frame().getByText("Captions", { exact: true }).first().click();
+    await frame().getByRole("button", { name: /Generate|Transcribe|Auto caption/iu }).first().click();
+    const end = Date.now() + 300_000;
+    for (;;) {
+      const out = JSON.stringify(await tool("export_captions", { format: "srt" }));
+      if (/country/iu.test(out)) return "recognised the sample's words";
+      if (Date.now() > end) throw new Error(`no recognised words: ${out.slice(0, 200)}`);
+      await page.waitForTimeout(5000);
+    }
+  });
+  await feature("sound effects library", async () => {
+    const count = (await media()).length;
+    const clipCount = (await clips()).length;
+    await frame().getByRole("button", { name: "Audio", exact: true }).first().click();
+    await frame().getByText("Sound FX", { exact: true }).first().click();
+    await frame().getByRole("button", { name: /^Add/u }).first().click();
+    await page.waitForTimeout(5000);
+    if ((await media()).length === count && (await clips()).length === clipCount) {
+      throw new Error("nothing was added");
+    }
+  });
+  await feature("history: undo and redo", async () => {
+    const before = (await clips()).length;
+    await tool("undo");
+    await tool("redo");
+    if ((await clips()).length !== before) throw new Error("redo did not restore the timeline");
+  });
+  /** Exports, checks the container, and imports the file again to prove it decodes. */
+  async function exported(tool_, args, magic) {
+    const waiting = takeDownload(600_000);
+    const [out, file] = await Promise.all([tool(tool_, args), waiting]);
+    const bytes = await readFile(file);
+    if (!magic(bytes)) throw new Error(`not the asked container: ${bytes.subarray(0, 16).toString("hex")}`);
+    const [item] = await importFiles([file]);
+    if (!(item.duration > 1)) throw new Error(`the exported file has duration ${item.duration}`);
+    await tool("delete_media", { mediaId: item.id }).catch(() => undefined);
+    return `${path.basename(file)}: ${bytes.length} bytes, ${item.duration.toFixed(1)} s${out?.format ? `, ${out.format}` : ""}`;
+  }
+  const isWebm = (bytes) => bytes.readUInt32BE(0) === 0x1a45dfa3;
+  const isMp4 = (bytes) => bytes.toString("latin1", 4, 8) === "ftyp";
+  const isWave = (bytes) => bytes.toString("latin1", 0, 4) === "RIFF";
+  await feature("video export: WebM", () =>
+    exported("export_video", { format: "webm", width: 320, height: 180 }, isWebm),
+  );
+  await feature("video export: MP4", () =>
+    exported("export_video", { format: "mp4", width: 640, height: 360 }, isMp4),
+  );
+  await feature("audio export: WAV", () => exported("export_audio", { format: "wav" }, isWave));
+  await feature("large media: 200 MB audio is imported and saved", async () => {
+    const file = path.join(folder, "long.wav");
+    await writeFile(file, wave(18 * 60));
+    const [item] = await importFiles([file]);
+    const tracks = await tool("list_tracks");
+    const audio = (Array.isArray(tracks) ? tracks : tracks.tracks).find((t) => t.type === "audio");
+    await tool("add_clip", { trackId: audio.id, mediaId: item.id, startTime: 100 });
+  });
+}

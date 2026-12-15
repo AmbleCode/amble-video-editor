@@ -146,6 +146,99 @@ function splitType(type: string): [string, string] {
   return dash < 0 ? [type, ""] : [type.slice(0, dash), type.slice(dash + 1)];
 }
 
+interface PoseContext {
+  p: number;
+  entering: boolean;
+  cross: boolean;
+  direction: string;
+  dx: number;
+  dy: number;
+}
+
+function fadePose(pose: TransitionPose, { p, entering, cross }: PoseContext) {
+  if (entering) pose.alpha = p;
+  else if (!cross) pose.alpha = 1 - p;
+}
+
+function dissolvePose(pose: TransitionPose, { p, entering, cross }: PoseContext) {
+  if (entering) pose.reveal = { kind: "dither", amount: p };
+  else if (!cross) pose.reveal = { kind: "dither", amount: 1 - p };
+}
+
+function wipePose(pose: TransitionPose, { p, entering, cross, dx, dy }: PoseContext) {
+  if (!entering && cross) return;
+  const rect = { kind: "rect" as const, x0: 0, x1: 1, y0: 0, y1: 1 };
+  if (entering) {
+    if (dx < 0) rect.x0 = 1 - p;
+    else if (dx > 0) rect.x1 = p;
+    if (dy < 0) rect.y0 = 1 - p;
+    else if (dy > 0) rect.y1 = p;
+  } else {
+    if (dx < 0) rect.x1 = 1 - p;
+    else if (dx > 0) rect.x0 = p;
+    if (dy < 0) rect.y1 = 1 - p;
+    else if (dy > 0) rect.y0 = p;
+  }
+  pose.reveal = rect;
+}
+
+// A slide only moves the layer that is entering or leaving against black; a push also moves
+// the outgoing tail so the two travel together.
+function slidePose(skipCoveredTail: boolean) {
+  return (pose: TransitionPose, { p, entering, cross, dx, dy }: PoseContext) => {
+    if (!entering && cross && skipCoveredTail) return;
+    const travel = entering ? 1 - p : p;
+    const sign = entering ? -1 : 1;
+    pose.offsetX = sign * dx * travel + 0; // + 0 turns -0 into 0
+    pose.offsetY = sign * dy * travel + 0;
+  };
+}
+
+function zoomPose(pose: TransitionPose, { p, entering, cross, direction }: PoseContext) {
+  if (entering) {
+    pose.alpha = p;
+    pose.scale = direction === "in" ? 0.3 + 0.7 * p : 1.7 - 0.7 * p;
+  } else if (!cross) {
+    pose.alpha = 1 - p;
+    pose.scale = direction === "in" ? 1 + 0.7 * p : 1 - 0.7 * p;
+  }
+}
+
+function irisPose(pose: TransitionPose, { p, entering, cross }: PoseContext) {
+  if (entering) pose.reveal = { kind: "circle", radius: p };
+  else if (!cross) pose.reveal = { kind: "circle", radius: 1 - p };
+}
+
+function dipPose(pose: TransitionPose, { p, entering, cross, direction }: PoseContext) {
+  const color = direction === "white" ? "#ffffff" : "#000000";
+  if (entering) {
+    if (cross) {
+      // First half: the incoming clip stays hidden while the tail tints to the colour.
+      if (p < 0.5) pose.alpha = 0;
+      else pose.tint = { color, amount: clamp01(1 - (p - 0.5) * 2) };
+    } else {
+      pose.alpha = p;
+      pose.tint = { color, amount: 1 - p };
+    }
+  } else if (cross) {
+    pose.tint = { color, amount: clamp01(p * 2) };
+  } else {
+    pose.tint = { color, amount: clamp01(p * 2) };
+    pose.alpha = p <= 0.5 ? 1 : clamp01(2 * (1 - p));
+  }
+}
+
+const POSE_BY_FAMILY: Record<string, (pose: TransitionPose, context: PoseContext) => void> = {
+  fade: fadePose,
+  dissolve: dissolvePose,
+  wipe: wipePose,
+  slide: slidePose(true),
+  push: slidePose(false),
+  zoom: zoomPose,
+  iris: irisPose,
+  dip: dipPose,
+};
+
 /**
  * The pose of a layer. `progress` is eased 0..1: for "in" 0 is hidden and 1 settled; for "out"
  * 0 is settled and 1 gone. For a cross out-phase (the tail under an incoming clip) only the
@@ -162,80 +255,14 @@ export function transitionPose(
   const pose = neutralPose();
   const [family, direction] = splitType(type);
   const [dx, dy] = DIRECTIONS[direction] ?? [0, 0];
-  const entering = phase === "in";
-  const cross = mode === "cross";
-  switch (family) {
-    case "fade":
-      if (entering) pose.alpha = p;
-      else if (!cross) pose.alpha = 1 - p;
-      break;
-    case "dissolve":
-      if (entering) pose.reveal = { kind: "dither", amount: p };
-      else if (!cross) pose.reveal = { kind: "dither", amount: 1 - p };
-      break;
-    case "wipe": {
-      if (!entering && cross) break;
-      const rect = { kind: "rect" as const, x0: 0, x1: 1, y0: 0, y1: 1 };
-      if (entering) {
-        if (dx < 0) rect.x0 = 1 - p;
-        else if (dx > 0) rect.x1 = p;
-        if (dy < 0) rect.y0 = 1 - p;
-        else if (dy > 0) rect.y1 = p;
-      } else {
-        if (dx < 0) rect.x1 = 1 - p;
-        else if (dx > 0) rect.x0 = p;
-        if (dy < 0) rect.y1 = 1 - p;
-        else if (dy > 0) rect.y0 = p;
-      }
-      pose.reveal = rect;
-      break;
-    }
-    case "slide":
-    case "push": {
-      // A slide only moves the layer that is entering or leaving against black; a push
-      // also moves the outgoing tail so the two travel together.
-      if (!entering && cross && family === "slide") break;
-      const travel = entering ? 1 - p : p;
-      const sign = entering ? -1 : 1;
-      pose.offsetX = sign * dx * travel + 0; // + 0 turns -0 into 0
-      pose.offsetY = sign * dy * travel + 0;
-      break;
-    }
-    case "zoom":
-      if (entering) {
-        pose.alpha = p;
-        pose.scale = direction === "in" ? 0.3 + 0.7 * p : 1.7 - 0.7 * p;
-      } else if (!cross) {
-        pose.alpha = 1 - p;
-        pose.scale = direction === "in" ? 1 + 0.7 * p : 1 - 0.7 * p;
-      }
-      break;
-    case "iris":
-      if (entering) pose.reveal = { kind: "circle", radius: p };
-      else if (!cross) pose.reveal = { kind: "circle", radius: 1 - p };
-      break;
-    case "dip": {
-      const color = direction === "white" ? "#ffffff" : "#000000";
-      if (entering) {
-        if (cross) {
-          // First half: the incoming clip stays hidden while the tail tints to the colour.
-          if (p < 0.5) pose.alpha = 0;
-          else pose.tint = { color, amount: clamp01(1 - (p - 0.5) * 2) };
-        } else {
-          pose.alpha = p;
-          pose.tint = { color, amount: 1 - p };
-        }
-      } else if (cross) {
-        pose.tint = { color, amount: clamp01(p * 2) };
-      } else {
-        pose.tint = { color, amount: clamp01(p * 2) };
-        pose.alpha = p <= 0.5 ? 1 : clamp01(2 * (1 - p));
-      }
-      break;
-    }
-    default:
-      break;
-  }
+  POSE_BY_FAMILY[family]?.(pose, {
+    p,
+    entering: phase === "in",
+    cross: mode === "cross",
+    direction,
+    dx,
+    dy,
+  });
   return pose;
 }
 

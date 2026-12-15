@@ -1,7 +1,24 @@
 # Notice
 
-Video editor is an Amble extension bundled with the Amble desktop app. It is not part
+Video editor is an Amble extension downloaded on demand from Settings > Plugins. It is not part
 of the mobile app, and it can be disabled or removed.
+
+## The desktop editor interface (`editor-web/`, 2026-12-14)
+
+The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, tag `v2.0.1`,
+commit `d6bbac4ff99ed810877aaaea314d58042a3733c8`, Copyright (c) 2024-2026 Augustus Otu and
+Contributors), built by `tools/editor-ui/build.mjs` from that pinned source with the changes listed
+in `tools/editor-ui/changes.mjs`: the AI chat, provider and key settings, stock, cloud templates,
+collaboration, sharing and analytics screens are removed, and the Amble bridge is added. The build
+output is not committed. It carries its licence as `editor-web/LICENSE.txt` and the licences of the
+packages, fonts, emoji artwork and models it actually contains as
+`editor-web/THIRD-PARTY-NOTICES.txt`. The models and their runtimes are pinned in
+`tools/editor-ui/models.json`. Fonts without a recorded licence are left out (one extra JetBrains
+Mono file and two Helvetiker typeface files). The desktop app serves this folder
+from its own origin with no network access.
+
+The sections below describe the previous editor, which this package still contains for the browser
+app, older desktop apps and reopening earlier projects.
 
 ## Original code and the OpenReel UI port
 
@@ -53,6 +70,23 @@ so that light mode is readable; this package already takes its panel colours fro
 The new 1.2.0 editing, audio, picture and delivery features are engine behaviour and are not ported.
 This was a comparison of source and tokens, not of rendered screens. Licence unchanged (MIT,
 `LICENSE-openreel`).
+
+**2026-12-03 review through OpenReel 1.2.5** (commit
+`b8f00fd2f1aa3b40baaf5730eb34ca7ca1cd396f`, upstream HEAD; tracked as `vendor/openreel-b8f00fd`
+with `docs/architecture/upstreams/openreel/`). Nothing was copied or imported. 1.2.2 was a
+domain/web-editor notice release; 1.2.4 and 1.2.5 add editor languages (French, Czech, Turkish,
+Vietnamese over a 7,221-message catalogue shared by OpenReel Video, Image, Studio and the desktop
+app). The translations are not ported: the extension's strings are its own and stay English for
+now. 1.2.1's light-mode contrast fix (`--fg-3`, `--fg-muted`) needs no action because every panel
+colour comes from the host `PluginTheme`.
+
+The 1.2.5 stylesheet has the 1.0 layout numbers again (`--topbar-h` 40/36, `--inspector-w` 360,
+`--tl-rail` 196/168, `--tl-track` 46/56); the 1.1.0 reference-workspace numbers were not carried
+forward upstream. Amble keeps the 1.1 values it adopted in the review above (44 / 320 / 169 / 48):
+they are now this package's settled layout, the difference is small, and shrinking the inspector
+and top bar would be a visible change with no benefit. Other upstream changes in this range are
+engine behaviour, the i18n catalogue, e2e suites and desktop packaging, none of which is ported.
+Licence unchanged (MIT, `LICENSE-openreel`, same text and hash at both revisions).
 
 Field names, ranges and enumerations (blend modes, easing names and similar) are common
 graphics terms chosen independently. The candidate review, licence texts and hashes are in

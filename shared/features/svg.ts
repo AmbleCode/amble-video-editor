@@ -213,9 +213,19 @@ interface SvgNode {
   children: SvgNode[];
 }
 
+function squashUnsafeCharacters(value: string): string {
+  let output = "";
+  for (const character of value) {
+    const code = character.codePointAt(0) ?? 0;
+    if (code <= 0x1f || code === 0x7f || /\s/u.test(character)) continue;
+    output += character;
+  }
+  return output;
+}
+
 /** True when a raw value could smuggle code or a remote reference. */
 function hostileValue(value: string): boolean {
-  const squashed = value.replace(/[\s\u0000-\u001f\u007f]+/g, "").toLowerCase();
+  const squashed = squashUnsafeCharacters(value).toLowerCase();
   if (/javascript:|vbscript:|data:|expression\(|@import|&|\\/.test(squashed)) return true;
   const urls = squashed.match(/url\(/g)?.length ?? 0;
   if (urls === 0) return false;
@@ -231,49 +241,53 @@ function validColorOrPaint(value: string, allowUrl: boolean): boolean {
   return COLOR_NAME.test(value) && value.toLowerCase() !== "url";
 }
 
+const isPercentOrNumber = (value: string) =>
+  PLAIN_NUMBER.test(value) || /^\d+(?:\.\d+)?%$/.test(value);
+
+type AttributeCheck = (value: string, bad: () => never) => string;
+
+function validViewBox(value: string, bad: () => never): string {
+  if (!NUMBER_LIST.test(value)) return bad();
+  const parts = value
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(Number);
+  if (
+    parts.length !== 4 ||
+    parts.some((part) => !Number.isFinite(part)) ||
+    parts[2]! <= 0 ||
+    parts[3]! <= 0
+  )
+    return bad();
+  return parts.join(" ");
+}
+
+const ATTRIBUTE_CHECKS: Record<string, AttributeCheck> = {
+  id: (value, bad) => (ID.test(value) ? value : bad()),
+  d: (value, bad) => (PATH_DATA.test(value) ? value : bad()),
+  points: (value, bad) => (NUMBER_LIST.test(value) ? value : bad()),
+  "stroke-dasharray": (value, bad) => (value === "none" || NUMBER_LIST.test(value) ? value : bad()),
+  transform: (value, bad) => (TRANSFORM.test(value) ? value : bad()),
+  gradientTransform: (value, bad) => (TRANSFORM.test(value) ? value : bad()),
+  "clip-path": (value, bad) => (value === "none" || URL_REF.test(value) ? value : bad()),
+  viewBox: validViewBox,
+  preserveAspectRatio: (value, bad) =>
+    /^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max))(?: (?:meet|slice))?$/.test(value) ? value : bad(),
+  offset: (value, bad) => (isPercentOrNumber(value) ? value : bad()),
+};
+
 /** Validates one allow-listed attribute value; returns the value to store. */
 function checkAttribute(element: string, name: string, raw: string): string {
   const value = raw.trim();
   if (value.length > MAX_SVG_ATTRIBUTE_CHARS) tooLarge(`Attribute ${name} is too long.`);
   const bad = (): never => invalid(`Attribute ${name} on <${element}> has an unsupported value.`);
-  if (name === "id") return ID.test(value) ? value : bad();
-  if (name === "d") return PATH_DATA.test(value) ? value : bad();
-  if (name === "points") return NUMBER_LIST.test(value) ? value : bad();
-  if (name === "stroke-dasharray")
-    return value === "none" || NUMBER_LIST.test(value) ? value : bad();
-  if (name === "transform" || name === "gradientTransform")
-    return TRANSFORM.test(value) ? value : bad();
-  if (name === "clip-path") return value === "none" || URL_REF.test(value) ? value : bad();
-  if (name === "viewBox") {
-    if (!NUMBER_LIST.test(value)) return bad();
-    const parts = value
-      .split(/[\s,]+/)
-      .filter(Boolean)
-      .map(Number);
-    if (
-      parts.length !== 4 ||
-      parts.some((part) => !Number.isFinite(part)) ||
-      parts[2]! <= 0 ||
-      parts[3]! <= 0
-    )
-      return bad();
-    return parts.join(" ");
-  }
-  if (name === "preserveAspectRatio") {
-    return /^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max))(?: (?:meet|slice))?$/.test(value)
-      ? value
-      : bad();
-  }
-  if (name === "offset") {
-    return PLAIN_NUMBER.test(value) || /^\d+(?:\.\d+)?%$/.test(value) ? value : bad();
-  }
+  const check = ATTRIBUTE_CHECKS[name];
+  if (check) return check(value, bad);
   const enumeration = ENUMS[name];
   if (enumeration) return enumeration.includes(value) ? value : bad();
   if (PAINT_ATTRIBUTES.has(name))
     return validColorOrPaint(value, name !== "stop-color") ? value : bad();
-  if (OPACITY_ATTRIBUTES.has(name)) {
-    return PLAIN_NUMBER.test(value) || /^\d+(?:\.\d+)?%$/.test(value) ? value : bad();
-  }
+  if (OPACITY_ATTRIBUTES.has(name)) return isPercentOrNumber(value) ? value : bad();
   if (LENGTH_ATTRIBUTES.has(name)) return LENGTH.test(value) ? value : bad();
   return bad();
 }
@@ -401,23 +415,26 @@ function parseTree(source: string): { root: SvgNode; nodes: number } {
       node = { name: CANONICAL[local] ?? local, attributes: [], children: [] };
       const kept = new Map<string, string>();
       const allow = (allowed ?? []) as readonly string[];
+      const collectStyle = (value: string) => {
+        for (const declaration of value.split(";")) {
+          const colon = declaration.indexOf(":");
+          if (colon === -1) continue;
+          const property = declaration.slice(0, colon).trim().toLowerCase();
+          if (!STYLE_PROPS.has(property)) continue;
+          if (
+            allow.includes(property) ||
+            (property === "stop-color" && allow.includes("stop-color"))
+          )
+            kept.set(property, checkAttribute(local, property, declaration.slice(colon + 1)));
+        }
+      };
+      const addId = (value: string) => {
+        if (ids.has(value)) invalid("Duplicate id.");
+        ids.add(value);
+      };
       // Inline style first so explicit attributes... lose to it as in CSS.
       for (const [attributeName, value] of attributes) {
-        if (attributeName.toLowerCase() === "style" && local !== "svg") {
-          for (const declaration of value.split(";")) {
-            const colon = declaration.indexOf(":");
-            if (colon === -1) continue;
-            const property = declaration.slice(0, colon).trim().toLowerCase();
-            if (!STYLE_PROPS.has(property)) continue;
-            const mapped = property;
-            if (
-              allow.includes(mapped) ||
-              (mapped === "stop-color" && allow.includes("stop-color"))
-            ) {
-              kept.set(mapped, checkAttribute(local, mapped, declaration.slice(colon + 1)));
-            }
-          }
-        }
+        if (attributeName.toLowerCase() === "style" && local !== "svg") collectStyle(value);
       }
       for (const [attributeName, value] of attributes) {
         if (!allow.includes(attributeName)) continue;
@@ -425,10 +442,7 @@ function parseTree(source: string): { root: SvgNode; nodes: number } {
         kept.set(attributeName, checkAttribute(local, attributeName, value));
       }
       for (const [attributeName, value] of kept) {
-        if (attributeName === "id") {
-          if (ids.has(value)) invalid("Duplicate id.");
-          ids.add(value);
-        }
+        if (attributeName === "id") addId(value);
         const reference = URL_REF.exec(value);
         if (reference) refs.push(reference[1]!);
         node.attributes.push([attributeName, value]);

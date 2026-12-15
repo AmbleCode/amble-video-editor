@@ -149,33 +149,36 @@ export function patchWebmDuration(prefix: Uint8Array, seconds: number): WebmPatc
   // Everything between the Segment start and Info stays; anything after Info shifts by
   // `delta`, so absolute positions recorded in a SeekHead must follow.
   const before = prefix.slice(0, info.start);
-  for (const head of seekHeads) {
+  const patchSeekPosition = (part: { dataStart: number; end: number }): boolean => {
+    const width = part.end - part.dataStart;
+    const absolute = readUint(before, part.dataStart, part.end) + segment.dataStart;
+    if (absolute < info.end) return true;
+    const moved = readUint(before, part.dataStart, part.end) + delta;
+    if (moved >= 2 ** (8 * width)) return false;
+    let rest = moved;
+    for (let index = part.end - 1; index >= part.dataStart; index -= 1) {
+      before[index] = rest % 256;
+      rest = Math.floor(rest / 256);
+    }
+    return true;
+  };
+  const patchSeekHead = (head: { dataStart: number; end: number }): boolean => {
     for (let seek = head.dataStart; seek < head.end; ) {
       const entry = readElement(before, seek);
-      if (!entry || entry.end < 0) return null;
+      if (!entry || entry.end < 0) return false;
       if (entry.id === ID_SEEK) {
         for (let field = entry.dataStart; field < entry.end; ) {
           const part = readElement(before, field);
-          if (!part || part.end < 0) return null;
-          if (part.id === ID_SEEK_POSITION) {
-            const width = part.end - part.dataStart;
-            const absolute = readUint(before, part.dataStart, part.end) + segment.dataStart;
-            if (absolute >= info.end) {
-              const moved = readUint(before, part.dataStart, part.end) + delta;
-              if (moved >= 2 ** (8 * width)) return null;
-              let rest = moved;
-              for (let index = part.end - 1; index >= part.dataStart; index -= 1) {
-                before[index] = rest % 256;
-                rest = Math.floor(rest / 256);
-              }
-            }
-          }
+          if (!part || part.end < 0) return false;
+          if (part.id === ID_SEEK_POSITION && !patchSeekPosition(part)) return false;
           field = part.end;
         }
       }
       seek = entry.end;
     }
-  }
+    return true;
+  };
+  for (const head of seekHeads) if (!patchSeekHead(head)) return null;
   // A Segment with a stated size has to grow with it.
   if (segment.end >= 0) {
     const sizeStart = segment.start + idBytes(ID_SEGMENT).length;

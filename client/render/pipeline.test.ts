@@ -300,6 +300,6 @@ describe("clip drawing", () => {
     await runClipStages(CLIP_STAGES, input);
     expect(applied).toEqual(["probe"]);
     expect(scratchCalls.calls.map((call) => call.name)).toEqual(["clearRect", "drawImage"]);
-    expect(calls.filter((call) => call.name === "drawImage")[0]!.args[0]).toBe(scratchCanvas);
+    expect(calls.find((call) => call.name === "drawImage")!.args[0]).toBe(scratchCanvas);
   });
 });

@@ -270,7 +270,9 @@ describe("v2 optional fields", () => {
       markers: [{ id: "m1", time: 3, label: "Beat" }],
       range: { in: 1, out: 5 },
       subtitles: [{ id: "c1", start: 0, end: 2, text: "Hello" }],
-      tracks: document.tracks.map((track) => ({ ...track, locked: false, solo: true })),
+      tracks: document.tracks.map((track) =>
+        Object.assign({}, track, { locked: false, solo: true }),
+      ),
     };
     expect(editorDocumentSchema.safeParse(next).success).toBe(true);
     expect(editorDocumentSchema.safeParse({ ...next, range: null }).success).toBe(true);

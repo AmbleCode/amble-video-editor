@@ -46,6 +46,19 @@ function expectCode(run: () => unknown, code: string) {
 
 const base = defaultEditorDocument(NOW);
 
+function withoutShapeSvg(document: EditorDocument): EditorDocument {
+  return {
+    ...document,
+    clips: document.clips.map((clip) =>
+      clip.kind === "shape"
+        ? Object.assign({}, clip, {
+            shape: Object.assign({}, clip.shape, { svg: undefined }),
+          })
+        : clip,
+    ),
+  } as EditorDocument;
+}
+
 describe("text: add_styled_title and set_title_style", () => {
   test("every preset creates a valid titled clip and the registry parses it", () => {
     for (const preset of TITLE_PRESETS) {
@@ -454,13 +467,7 @@ describe("shapes: add_shape, add_svg, update_shape", () => {
     );
     expectCode(() => validateEditorDocument(forge(SVG)), "VIDEO_EDITOR_SVG_UNSAFE");
     expectCode(
-      () =>
-        validateEditorDocument({
-          ...document,
-          clips: document.clips.map((clip) =>
-            clip.kind === "shape" ? { ...clip, shape: { ...clip.shape, svg: undefined } } : clip,
-          ),
-        } as EditorDocument),
+      () => validateEditorDocument(withoutShapeSvg(document)),
       "VIDEO_EDITOR_SHAPE_INVALID",
     );
   });

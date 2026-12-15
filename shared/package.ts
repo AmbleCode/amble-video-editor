@@ -163,7 +163,7 @@ export async function parseProjectPackage(source: ZipSource): Promise<ParsedPack
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code.startsWith("VIDEO_EDITOR_PACKAGE_")) throw error;
-    throw new Error(ZIP_ERROR_INVALID);
+    throw new Error(ZIP_ERROR_INVALID, { cause: error });
   }
   const project = packageProjectSchema.safeParse(parsedJson);
   if (!project.success) throw new Error(ZIP_ERROR_INVALID);

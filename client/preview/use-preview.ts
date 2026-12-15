@@ -5,7 +5,9 @@ import { CompositionEngine } from "../composition";
 import type { BrowserWindow, DomCanvas } from "../dom";
 import type { AssetUrls } from "../media";
 
-export type PreviewHost = { appendChild(child: unknown): void };
+export interface PreviewHost {
+  appendChild(child: unknown): void;
+}
 
 /**
  * Owns the preview canvas and the composition engine: attaches a canvas to the host

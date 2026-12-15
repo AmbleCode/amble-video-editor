@@ -64,6 +64,35 @@ export function hasMasterProcessing(document: { masterAudio?: MasterAudio | unde
   return settings.normalize !== null || settings.limiter !== null;
 }
 
+function resolveMasterNormalize(
+  patch:
+    | { targetLufs?: number | undefined; target?: keyof typeof LOUDNESS_TARGETS | undefined }
+    | null
+    | undefined,
+  current: MasterAudio["normalize"],
+): MasterAudio["normalize"] {
+  if (patch === undefined) return current;
+  if (patch === null) return undefined;
+  const { targetLufs, target } = patch;
+  if (targetLufs !== undefined && target !== undefined) fail("VIDEO_EDITOR_MASTER_TARGET");
+  return {
+    targetLufs:
+      targetLufs ??
+      (target ? LOUDNESS_TARGETS[target] : (current?.targetLufs ?? MASTER_DEFAULTS.targetLufs)),
+  };
+}
+
+function resolveMasterLimiter(
+  patch: { ceilingDb?: number | undefined } | null | undefined,
+  current: MasterAudio["limiter"],
+): MasterAudio["limiter"] {
+  if (patch === undefined) return current;
+  if (patch === null) return undefined;
+  return {
+    ceilingDb: patch.ceilingDb ?? current?.ceilingDb ?? MASTER_DEFAULTS.ceilingDb,
+  };
+}
+
 const setMasterAudio = defineFeatureOperation(
   z
     .strictObject({
@@ -89,27 +118,10 @@ const setMasterAudio = defineFeatureOperation(
       fail("VIDEO_EDITOR_MASTER_EMPTY");
     const current = document.masterAudio ?? {};
     const next: MasterAudio = {};
-    if (operation.normalize === undefined) {
-      if (current.normalize) next.normalize = current.normalize;
-    } else if (operation.normalize !== null) {
-      const { targetLufs, target } = operation.normalize;
-      if (targetLufs !== undefined && target !== undefined) fail("VIDEO_EDITOR_MASTER_TARGET");
-      next.normalize = {
-        targetLufs:
-          targetLufs ??
-          (target
-            ? LOUDNESS_TARGETS[target]
-            : (current.normalize?.targetLufs ?? MASTER_DEFAULTS.targetLufs)),
-      };
-    }
-    if (operation.limiter === undefined) {
-      if (current.limiter) next.limiter = current.limiter;
-    } else if (operation.limiter !== null) {
-      next.limiter = {
-        ceilingDb:
-          operation.limiter.ceilingDb ?? current.limiter?.ceilingDb ?? MASTER_DEFAULTS.ceilingDb,
-      };
-    }
+    const normalize = resolveMasterNormalize(operation.normalize, current.normalize);
+    if (normalize) next.normalize = normalize;
+    const limiter = resolveMasterLimiter(operation.limiter, current.limiter);
+    if (limiter) next.limiter = limiter;
     if (JSON.stringify(next) === JSON.stringify(current)) return null;
     const { masterAudio: _previous, ...rest } = document;
     const empty = !next.normalize && !next.limiter;

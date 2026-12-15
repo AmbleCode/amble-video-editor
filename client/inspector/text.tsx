@@ -50,8 +50,8 @@ const RESET_STYLE: TitleStylePatch = {
 function TitleStyleControls({ api, clip }: { api: EditorApi; clip: TitleClip }) {
   const theme = useEditorTheme();
   const style = resolveTextStyle(clip.title);
-  const patch = (style: TitleStylePatch) =>
-    api.apply({ type: "set_title_style", clipId: clip.id, style });
+  const patch = (nextStyle: TitleStylePatch) =>
+    api.apply({ type: "set_title_style", clipId: clip.id, style: nextStyle });
   const animation = style.animation;
   const withAnimation = (
     next: Partial<{ preset: string; duration: number; out: string | undefined }>,

@@ -219,9 +219,9 @@ export function AutoCaptions({ api }: { api: EditorApi }) {
         <Action
           label="Cancel download"
           onPress={() => {
-            void cancelDownload(scope).then((next) => {
-              setStatus(next);
-              return next;
+            void cancelDownload(scope).then((result) => {
+              setStatus(result);
+              return result;
             });
           }}
         />
@@ -250,9 +250,9 @@ export function AutoCaptions({ api }: { api: EditorApi }) {
           }
           onPress={() => {
             void startDownload({ ...scope, consent: true })
-              .then((next) => {
-                setStatus(next);
-                return next;
+              .then((result) => {
+                setStatus(result);
+                return result;
               })
               .catch((failure: unknown) => setStatusError(errorCode(failure)));
           }}
@@ -285,7 +285,7 @@ export function AutoCaptions({ api }: { api: EditorApi }) {
           </>
         ) : null}
         {run.kind === "decoding" ? (
-          <Text style={styles.muted}>Reading the clip's audio...</Text>
+          <Text style={styles.muted}>Reading the clip&apos;s audio...</Text>
         ) : null}
         {run.kind === "recognising" ? (
           <>
@@ -356,9 +356,9 @@ export function AutoCaptions({ api }: { api: EditorApi }) {
             onPress={() => {
               engineRef.current?.dispose();
               engineRef.current = null;
-              void removeModel(scope).then((next) => {
-                setStatus(next);
-                return next;
+              void removeModel(scope).then((result) => {
+                setStatus(result);
+                return result;
               });
             }}
           />

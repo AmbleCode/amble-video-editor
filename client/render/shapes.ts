@@ -48,14 +48,14 @@ export const loadSvgImage: SvgImageLoader = (svg) => {
     const image = new browser.Image();
     pending = new Promise<DomImage | null>((resolve) => {
       const timer = browser.setTimeout(() => resolve(null), IMAGE_TIMEOUT_MS);
-      image.onload = () => {
+      image.addEventListener("load", () => {
         browser.clearTimeout(timer);
         resolve(image);
-      };
-      image.onerror = () => {
+      });
+      image.addEventListener("error", () => {
         browser.clearTimeout(timer);
         resolve(null);
-      };
+      });
       image.src = svgDataUrl(result.svg);
     });
   }

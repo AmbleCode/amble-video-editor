@@ -24,6 +24,8 @@ vi.mock("../audio/offline", () => ({
   }),
 }));
 
+const mentionsFastEncoderFailure = (message: string) => message.includes("fast encoder failed");
+
 const { exportComposition } = await import("./render-export");
 const { aacConfig, planFastExport } = await import("./fast-export");
 const { withFastFormats, probeExportSupport } = await import("./formats");
@@ -175,7 +177,7 @@ describe("MP4 on the fast path", () => {
           onWarning: (message) => warnings.push(message),
         }),
       ).rejects.toThrow("VIDEO_EDITOR_EXPORT_FORMAT");
-      expect(warnings.some((message) => message.includes("fast encoder failed"))).toBe(true);
+      expect(warnings.some(mentionsFastEncoderFailure)).toBe(true);
     });
 
     test("frames come back out of presentation order (B-frames)", async () => {

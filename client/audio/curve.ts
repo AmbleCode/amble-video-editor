@@ -108,7 +108,7 @@ export interface Interval {
 export function mergeIntervals(intervals: readonly Interval[], gap = 0): Interval[] {
   const sorted = intervals
     .filter((interval) => interval.end > interval.start)
-    .map((interval) => ({ ...interval }))
+    .map((interval) => Object.assign({}, interval))
     .sort((left, right) => left.start - right.start);
   const merged: Interval[] = [];
   for (const interval of sorted) {

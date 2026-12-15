@@ -219,7 +219,11 @@ const pasteClips = defineFeatureOperation(
     const copies = pasted.map((clip) => {
       const start = checkedStart(operation.start + (clip.start - earliest));
       if (start + clip.duration > VIDEO_EDITOR_MAX_DURATION) fail("VIDEO_EDITOR_TIME");
-      return { ...clip, id: context.id(), trackId: targetFor(clip), start } as VideoClip;
+      return Object.assign({}, clip, {
+        id: context.id(),
+        trackId: targetFor(clip),
+        start,
+      }) as VideoClip;
     });
     return {
       document: { ...document, clips: [...document.clips, ...copies] },

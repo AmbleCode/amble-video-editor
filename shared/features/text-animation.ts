@@ -107,6 +107,45 @@ function frame(patch: Partial<TextAnimationFrame>): TextAnimationFrame {
   return { ...NEUTRAL_TEXT_FRAME, ...patch };
 }
 
+type FrameBuilder = (p: number, e: number, info: TextAnimationInfo) => TextAnimationFrame;
+
+const FRAME_BY_PRESET: Record<TextAnimationPresetId, FrameBuilder> = {
+  none: () => NEUTRAL_TEXT_FRAME,
+  fade: (p) => frame({ alpha: p }),
+  "slide-up": (p, e) => frame({ alpha: e, dy: (1 - e) * 1.2 }),
+  "slide-down": (p, e) => frame({ alpha: e, dy: -(1 - e) * 1.2 }),
+  "slide-left": (p, e) => frame({ alpha: e, dx: (1 - e) * 2.5 }),
+  "slide-right": (p, e) => frame({ alpha: e, dx: -(1 - e) * 2.5 }),
+  pop: (p) => {
+    const scale = Math.max(0, easeOutBack(p));
+    return frame({ alpha: clamp01(p * 4), scaleX: scale, scaleY: scale });
+  },
+  typewriter: (p, _e, info) => frame({ visibleChars: Math.floor(p * info.chars + 1e-9) }),
+  "word-by-word": (p, _e, info) => {
+    const words = info.wordEnds.length;
+    const shown = Math.min(words, Math.ceil(p * words - 1e-9));
+    return frame({ visibleChars: shown <= 0 ? 0 : (info.wordEnds[shown - 1] ?? info.chars) });
+  },
+  bounce: (p) => frame({ alpha: clamp01(p * 5), dy: -(1 - easeOutBounce(p)) * 3 }),
+  "blur-in": (p, e) => frame({ alpha: e, blur: (1 - e) * 0.45 }),
+  "zoom-in": (p, e) => frame({ alpha: e, scaleX: 0.3 + 0.7 * e, scaleY: 0.3 + 0.7 * e }),
+  "zoom-out": (p, e) => frame({ alpha: e, scaleX: 1 + (1 - e) * 1.2, scaleY: 1 + (1 - e) * 1.2 }),
+  drop: (p) => frame({ alpha: clamp01(p * 8), dy: -(1 - p * p) * 3 }),
+  elastic: (p) => {
+    const scale = Math.max(0, easeOutElastic(p));
+    return frame({ alpha: clamp01(p * 8), scaleX: scale, scaleY: scale });
+  },
+  "spin-in": (p, e) => {
+    const scale = 0.4 + 0.6 * e;
+    return frame({ alpha: e, rotate: -(1 - e) * 180, scaleX: scale, scaleY: scale });
+  },
+  flip: (p, e) => frame({ alpha: clamp01(p * 3), scaleY: Math.max(0.001, e) }),
+  wipe: (p) => frame({ wipe: easeInOutSine(p) }),
+  shake: (p) => frame({ alpha: clamp01(p * 6), dx: Math.sin(p * Math.PI * 10) * (1 - p) * 0.3 }),
+  tracking: (p, e) => frame({ alpha: e, spacing: (1 - easeOutQuart(p)) * 0.45 }),
+  "skew-in": (p, e) => frame({ alpha: e, skew: (1 - e) * 0.6, dx: -(1 - e) * 1.5 }),
+};
+
 /** Pure curve for one preset at `progress` in [0, 1]. Progress 1 is always the settled look. */
 export function textAnimationFrame(
   preset: TextAnimationPresetId,
@@ -115,62 +154,7 @@ export function textAnimationFrame(
 ): TextAnimationFrame {
   const p = clamp01(progressInput);
   if (preset === "none" || p >= 1) return NEUTRAL_TEXT_FRAME;
-  const e = easeOutCubic(p);
-  switch (preset) {
-    case "fade":
-      return frame({ alpha: p });
-    case "slide-up":
-      return frame({ alpha: e, dy: (1 - e) * 1.2 });
-    case "slide-down":
-      return frame({ alpha: e, dy: -(1 - e) * 1.2 });
-    case "slide-left":
-      return frame({ alpha: e, dx: (1 - e) * 2.5 });
-    case "slide-right":
-      return frame({ alpha: e, dx: -(1 - e) * 2.5 });
-    case "pop": {
-      const scale = Math.max(0, easeOutBack(p));
-      return frame({ alpha: clamp01(p * 4), scaleX: scale, scaleY: scale });
-    }
-    case "typewriter":
-      return frame({ visibleChars: Math.floor(p * info.chars + 1e-9) });
-    case "word-by-word": {
-      const words = info.wordEnds.length;
-      const shown = Math.min(words, Math.ceil(p * words - 1e-9));
-      return frame({ visibleChars: shown <= 0 ? 0 : (info.wordEnds[shown - 1] ?? info.chars) });
-    }
-    case "bounce":
-      return frame({ alpha: clamp01(p * 5), dy: -(1 - easeOutBounce(p)) * 3 });
-    case "blur-in":
-      return frame({ alpha: e, blur: (1 - e) * 0.45 });
-    case "zoom-in": {
-      const scale = 0.3 + 0.7 * e;
-      return frame({ alpha: e, scaleX: scale, scaleY: scale });
-    }
-    case "zoom-out": {
-      const scale = 1 + (1 - e) * 1.2;
-      return frame({ alpha: e, scaleX: scale, scaleY: scale });
-    }
-    case "drop":
-      return frame({ alpha: clamp01(p * 8), dy: -(1 - p * p) * 3 });
-    case "elastic": {
-      const scale = Math.max(0, easeOutElastic(p));
-      return frame({ alpha: clamp01(p * 8), scaleX: scale, scaleY: scale });
-    }
-    case "spin-in": {
-      const scale = 0.4 + 0.6 * e;
-      return frame({ alpha: e, rotate: -(1 - e) * 180, scaleX: scale, scaleY: scale });
-    }
-    case "flip":
-      return frame({ alpha: clamp01(p * 3), scaleY: Math.max(0.001, e) });
-    case "wipe":
-      return frame({ wipe: easeInOutSine(p) });
-    case "shake":
-      return frame({ alpha: clamp01(p * 6), dx: Math.sin(p * Math.PI * 10) * (1 - p) * 0.3 });
-    case "tracking":
-      return frame({ alpha: e, spacing: (1 - easeOutQuart(p)) * 0.45 });
-    case "skew-in":
-      return frame({ alpha: e, skew: (1 - e) * 0.6, dx: -(1 - e) * 1.5 });
-  }
+  return FRAME_BY_PRESET[preset](p, easeOutCubic(p), info);
 }
 
 export interface TextAnimationSetting {

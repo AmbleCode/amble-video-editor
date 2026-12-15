@@ -1,10 +1,10 @@
-# Amble (formerly Amble) video editor extension
+# Amble video editor extension
 
-An extension **bundled with the Amble desktop app**. It can be disabled or removed,
+An extension **downloaded on demand** from Settings > Plugins; the Amble installer does not include it. It can be disabled or removed,
 and Amble works normally without it. The mobile app does not carry it. Everything below lives in this package only; Amble core
 keeps just the generic mechanism that advertises an installed, enabled extension's
 declared operations to agents (see
-[`agent-extension-tools`](../../packages/server/src/features/agent-tools/agent-extension-tools/README.md)).
+[`agent-extension-tools`](https://github.com/AmbleCode/Amble/blob/main/app/packages/server/src/features/agent-tools/agent-extension-tools/README.md)).
 
 It edits imported footage in a main workspace panel while the workspace's existing Amble
 agent edits the same project through native tools. It does not add an AI chat, model
@@ -13,9 +13,76 @@ picker, provider key or second orchestration loop.
 The engine, document model, history and agent tools are original Amble code. The editor's UI
 structure and styling include MIT-licensed work (see `NOTICE.md` and `LICENSE-openreel`)
 and recoloured to the host palette; no third-party editor runtime, FFmpeg/Fabric/model dependency or
-codec binary is imported. See [the research
-record](../../../docs/research/agent-video-editing-20261024/README.md) and _OpenReel UI port_
+codec binary is imported. See the research
+record and _OpenReel UI port_
 below.
+
+## The desktop editor
+
+`index.client.tsx` registers `client/editor-panel.tsx`. When the desktop app answers
+`/addon-web-status/video-editor`, the panel frames `editor-web/` (served by the app from
+`paseo://addon-video-editor`, no network). Otherwise it shows the previous editor described below.
+
+| Part                                               | Where                                                                                  |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Serving the built files (size and SHA-256 checked) | Amble: `app/packages/desktop/src/features/plugin-inventory/addon-web`                  |
+| Panel side: files, saving, agent calls             | `client/editor-frame.tsx`, `client/editor-host.ts`                                     |
+| Frame side, compiled into the editor               | `editor-ui-src/`                                                                       |
+| Storage and agent operations                       | `server/actions/editor.ts`, `server/editor-project-store.ts`, `server/editor-calls.ts` |
+| Bringing over earlier projects                     | `shared/editor-import.ts`                                                              |
+| Building `editor-web/`                             | `tools/editor-ui/build.mjs`                                                            |
+
+Build before packaging (the output is never committed):
+
+```sh
+git -C <checkout> checkout <commit in tools/editor-ui/upstream.json>
+pnpm --dir <checkout> install --frozen-lockfile --ignore-scripts
+node tools/editor-ui/build.mjs --upstream <checkout>
+```
+
+Saved editor projects live in `<data>/editor/`, keyed by workspace; the previous editor's files in
+`<data>/projects/` are only read. Once the desktop editor has saved a project, the previous editor
+shows its earlier copy read-only (`VIDEO_EDITOR_MOVED`). Agents use `find_video_editor_tools`,
+`run_video_editor_tool` and `get_video_editor_result`; they need the panel open. Besides the
+editor's own tools there are `undo` and `redo` for the steps of the current session. The editor's
+local recovery copies are never offered: the computer's saved project is the only source.
+
+The download carries the models the editor needs, each pinned by size and SHA-256 in
+`tools/editor-ui/models.json`: speech recognition for automatic captions (Whisper tiny), person
+segmentation for background removal, face landmarks for face-reaction multicam switching and voice
+activity detection. Stabilisation and 3D text work without any download. Nothing is fetched while the
+editor runs.
+
+The desktop app asks before the editor records: camera and microphone once per open editor, and for
+the screen the person chooses which screen or window each time.
+
+Not available:
+
+- The FFmpeg fallback for less common formats, and the jobs that depend on it (their import and
+  proxies, fallback audio extraction, probing several audio streams, Dolby encoding). The FFmpeg
+  build the editor uses is GPL-licensed and is not shipped.
+- The larger Whisper model. It is about 760 MB.
+- Helvetiker 3D typefaces (no recorded licence); Droid Sans is used instead.
+- AI generation and chat, provider and API-key set-up, stock footage, online templates,
+  collaboration and cloud text to speech.
+
+Undo history is not kept after a project is closed. The animation library gsap is not built in (its
+licence is not an open-source one); the motion-path panel works without it.
+
+## Building and testing in this repository
+
+This repository does not build on its own: the plugin SDK, the packaging script, the installer and
+the desktop app's content policy come from AmbleCode/Amble. CI places it in an Amble checkout at the
+commit named in `.github/workflows/ci.yml` and works there. To do the same by hand:
+
+```sh
+node tools/package/overlay.mjs <Amble checkout at that commit>
+cd <Amble checkout>/app && npm ci --ignore-scripts && npm run postinstall && npm run build:server
+cd extensions/video-editor && npx tsc --noEmit -p tsconfig.json && npx vitest run
+```
+
+The paths under `app/extensions/video-editor` in the commands below refer to that checkout.
+`tools/package/inventory-entry.json` is the list of files that ship; add new ones there.
 
 ## What is implemented
 
@@ -714,6 +781,6 @@ per-extension MCP server.
 
 Owner-chosen, watch-only sharing of an edited video through the existing Share app flow
 is designed but not built; it needs host-side changes outside this package. See
-[the design and release gates](../../../docs/implementation/video-share-20261025.md).
+the design and release gates.
 Extension agent tools stay owner-only. Nothing in this extension creates a URL or
 invitation.

@@ -1,7 +1,7 @@
 # Contributing to the Amble Video Editor
 
-Thank you for helping. The Amble Video Editor is maintained by the Amble team; changes made here are
-carried into the copy that ships with the Amble desktop app.
+Thank you for helping. The Amble Video Editor is maintained by the Amble team, and this repository is
+its source.
 
 ## Before you start
 

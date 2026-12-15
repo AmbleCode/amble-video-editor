@@ -1,0 +1,506 @@
+// Drives a packaged Amble desktop app with the built add-on installed in it: opens the editor's tab,
+// answers the recording dialogs, records, saves, downloads, copies, and runs the editing proofs.
+//
+//   node tools/desktop-run/run.mjs --amble <built checkout> --archive <video-editor zip> --out <folder>
+//
+// The app must be built with `-c.electronFuses.enableNodeCliInspectArguments=true`, which is the
+// only difference from the shipped build: it lets this script answer native dialogs and choose
+// where downloads land. Everything runs in temporary homes, away from any installed Amble.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { pathToFileURL } from "node:url";
+import { proveFeatures } from "../editor-ui/smoke/features.mjs";
+
+const { values } = parseArgs({
+  options: { amble: { type: "string" }, archive: { type: "string" }, out: { type: "string" } },
+});
+const app = path.join(path.resolve(values.amble), "app");
+const archivePath = path.resolve(values.archive);
+const out = path.resolve(values.out);
+mkdirSync(out, { recursive: true });
+const require = createRequire(path.join(app, "package.json"));
+const { _electron } = require("playwright");
+
+const release = path.join(app, "packages/desktop/release");
+function packaged() {
+  if (process.platform === "darwin") {
+    const folder = readdirSync(release).find((name) => /^mac/u.test(name));
+    const bundle = path.join(release, folder, "Amble.app", "Contents");
+    return {
+      executable: path.join(bundle, "MacOS", "Lyre Foundation"),
+      shim: path.join(bundle, "Resources", "bin", "paseo"),
+    };
+  }
+  const windows = process.platform === "win32";
+  const root = path.join(release, windows ? "win-unpacked" : "linux-unpacked");
+  return {
+    executable: path.join(root, windows ? "Amble.exe" : "lyre"),
+    shim: path.join(root, "resources", "bin", windows ? "paseo.cmd" : "paseo"),
+  };
+}
+const { executable, shim } = packaged();
+
+const home = await mkdtemp(path.join(os.tmpdir(), "amble-editor-home-"));
+const userData = await mkdtemp(path.join(os.tmpdir(), "amble-editor-profile-"));
+const port = await new Promise((done) => {
+  const server = net.createServer();
+  server.listen(0, "127.0.0.1", () => {
+    const { port: free } = server.address();
+    server.close(() => done(free));
+  });
+});
+const listen = `127.0.0.1:${port}`;
+await writeFile(
+  path.join(home, "config.json"),
+  JSON.stringify({
+    version: 1,
+    daemon: { listen, relay: { enabled: false }, mcp: { enabled: false, injectIntoAgents: false } },
+  }),
+);
+const env = {
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !/^(PASEO|LYRE|AMBLE)_/u.test(key)),
+  ),
+  HOME: home,
+  USERPROFILE: home,
+  AMBLE_HOME: home,
+  PASEO_HOME: home,
+  PASEO_LISTEN: listen,
+  PASEO_ELECTRON_USER_DATA_DIR: userData,
+  // A made-up camera and microphone: runners have none.
+  PASEO_ELECTRON_FLAGS: "--use-fake-device-for-media-stream",
+};
+
+const results = [];
+function report(name, passed, detail = "") {
+  results.push({ name, passed, detail });
+  console.log(`${passed ? "ok  " : "FAIL"} ${name}${detail ? `: ${detail}` : ""}`);
+}
+
+function cli(...args) {
+  const answer =
+    process.platform === "win32"
+      ? spawnSync(
+          "cmd.exe",
+          ["/d", "/s", "/c", `""${shim}" ${args.map((arg) => `"${arg}"`).join(" ")}"`],
+          { env, encoding: "utf8", timeout: 180_000, windowsVerbatimArguments: true },
+        )
+      : spawnSync(shim, args, { env, encoding: "utf8", timeout: 180_000 });
+  if (answer.status !== 0) {
+    throw new Error(`amble ${args.join(" ")}: ${answer.stderr || answer.stdout || answer.error}`);
+  }
+  return answer.stdout.trim();
+}
+
+/** Every file under a folder, for looking at what reached the computer's storage. */
+function filesUnder(folder) {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(folder, entry.name);
+    if (entry.isDirectory()) return filesUnder(full);
+    return entry.isFile() ? [{ file: full, bytes: statSync(full).size }] : [];
+  });
+}
+
+const electron = await _electron.launch({ executablePath: executable, env, timeout: 180_000 });
+const log = path.join(out, "app.log");
+electron.process().stdout?.on("data", (data) => appendFileSync(log, data));
+electron.process().stderr?.on("data", (data) => appendFileSync(log, data));
+
+let page;
+const consoleErrors = [];
+try {
+  const downloadsFolder = path.join(out, "downloads");
+  mkdirSync(downloadsFolder, { recursive: true });
+  // Native dialogs cannot be clicked from outside, so they are recorded and answered here. An
+  // unanswered one takes its cancel button, as Escape would.
+  await electron.evaluate(({ dialog, session }, folder) => {
+    globalThis.asked = [];
+    globalThis.answers = [];
+    globalThis.saved = [];
+    dialog.showMessageBox = async (...args) => {
+      const options = args.at(-1);
+      const response = globalThis.answers.shift() ?? options.cancelId ?? 0;
+      globalThis.asked.push({ ...options, response });
+      return { response, checkboxChecked: false };
+    };
+    let count = 0;
+    session.defaultSession.on("will-download", (_event, item) => {
+      const file = `${folder}/${++count}-${item.getFilename()}`;
+      item.setSavePath(file);
+      item.once("done", (_done, state) => globalThis.saved.push({ file, state }));
+    });
+  }, downloadsFolder);
+
+  const end = Date.now() + 180_000;
+  while (!page) {
+    page = electron.windows().find((window) => window.url().startsWith("paseo://app/"));
+    if (!page) {
+      if (Date.now() > end) throw new Error("the app window did not load");
+      await new Promise((done) => setTimeout(done, 500));
+    }
+  }
+  page.on("console", (message) => {
+    const text = message.text();
+    if (message.type() === "error" || text.includes("Content Security Policy")) {
+      consoleErrors.push(text.slice(0, 300));
+    }
+  });
+  const resize = (width, height) =>
+    electron.evaluate(
+      ({ BrowserWindow }, size) => {
+        const window = BrowserWindow.getAllWindows()[0];
+        window.setSize(size[0], size[1]);
+      },
+      [width, height],
+    );
+  await resize(1600, 950);
+  await page.waitForFunction(() => document.querySelector("#root")?.childElementCount > 0);
+  for (;;) {
+    const status = await page
+      .evaluate(() => window.paseoDesktop.invoke("desktop_daemon_status"))
+      .catch(() => null);
+    if (status?.status === "running" && status.listen === listen) break;
+    if (Date.now() > end) throw new Error(`no daemon: ${JSON.stringify(status)}`);
+    await page.waitForTimeout(1000);
+  }
+  report("the packaged app starts its own computer service in a temporary home", true);
+
+  // The same installer a person's download goes through; only the network fetch is replaced.
+  const archive = await readFile(archivePath);
+  const sha256 = createHash("sha256").update(archive).digest("hex");
+  const version = /video-editor-(.+)\.zip$/u.exec(path.basename(archivePath))[1];
+  const name = `video-editor-${version}.zip`;
+  const base = `https://github.com/AmbleCode/amble-releases/releases/download/video-editor-v${version}`;
+  const { installAddonDownload } = await import(
+    pathToFileURL(
+      path.join(
+        app,
+        "packages/server/dist/server/features/plugin-inventory/addon-download/install.js",
+      ),
+    ).href
+  );
+  await installAddonDownload({
+    home,
+    request: {
+      id: "video-editor",
+      version,
+      url: `${base}/${name}`,
+      checksumsUrl: `${base}/SHA256SUMS-video-editor.txt`,
+      sha256,
+    },
+    fetcher: async (url) => {
+      const response = new Response(
+        String(url).endsWith(".zip") ? archive : `${sha256}  ${name}\n`,
+      );
+      Object.defineProperty(response, "url", { value: String(url) });
+      return response;
+    },
+    plugins: {
+      inspectDirectory: async (directory) => ({
+        id: JSON.parse(await readFile(path.join(directory, "amble-plugin.json"), "utf8")).id,
+      }),
+      installDirectory: async (input) => {
+        cli("plugin", "install", input.path);
+        return { id: "video-editor" };
+      },
+    },
+  });
+  console.log(cli("plugin", "ls"));
+  report("the add-on installs from its built archive", true, `${archive.length} bytes`);
+
+  const project = path.join(home, "project");
+  mkdirSync(project);
+  await writeFile(path.join(project, "README.md"), "Video editor desktop run\n");
+  const workspace = JSON.parse(
+    cli(
+      "workspace",
+      "create",
+      "--isolation",
+      "local",
+      "--path",
+      project,
+      "--title",
+      "Editor run",
+      "--json",
+    ),
+  );
+  await page.evaluate(() =>
+    localStorage.setItem("@paseo:onboarding", JSON.stringify({ completedAt: "1970-01-01" })),
+  );
+
+  const frame = () =>
+    page.frames().find((item) => item.url().startsWith("paseo://addon-video-editor"));
+  let calls = 0;
+  async function run(tool, args = {}, patience = 600_000) {
+    const id = `desktop-${++calls}`;
+    const answer = await page.evaluate(
+      ({ id, call, patience }) =>
+        new Promise((done) => {
+          const target = document.querySelector('iframe[title="Video editor"]');
+          const finish = (value) => {
+            clearTimeout(timer);
+            removeEventListener("message", listen);
+            done(value);
+          };
+          const timer = setTimeout(() => finish({ ok: false, error: "no answer" }), patience);
+          function listen(event) {
+            if (event.source !== target.contentWindow) return;
+            if (event.data?.type !== "answer" || event.data.id !== id) return;
+            finish({ ok: event.data.ok, result: event.data.result, error: event.data.error });
+          }
+          addEventListener("message", listen);
+          target.contentWindow.postMessage(
+            { channel: "amble-video-editor", type: "call", id, call },
+            "*",
+          );
+        }),
+      { id, call: { kind: "run", tool, args }, patience },
+    );
+    const result = typeof answer.result === "string" ? JSON.parse(answer.result) : answer.result;
+    return { ok: answer.ok && result?.ok !== false, result: result ?? answer.error };
+  }
+
+  async function ready() {
+    const until = Date.now() + 180_000;
+    await page.locator('iframe[title="Video editor"]').first().waitFor({ timeout: 180_000 });
+    for (;;) {
+      if (frame() && (await run("get_editor_state", {}, 5000)).ok) break;
+      if (Date.now() > until) throw new Error("the editor did not become ready");
+      await page.waitForTimeout(1000);
+    }
+    await page.waitForTimeout(2000);
+  }
+
+  async function openTab() {
+    await page.getByRole("button", { name: "Editor run", exact: true }).first().click();
+    await page.waitForURL((url) => url.pathname.endsWith(`/workspace/${workspace.workspaceId}`));
+    if (!(await page.locator('iframe[title="Video editor"]').count())) {
+      await page.getByTestId("workspace-new-tab-button").first().click();
+      await page.getByText("Video editor", { exact: true }).last().click();
+    }
+    await ready();
+  }
+
+  await page.reload();
+  await openTab();
+  await page.screenshot({ path: path.join(out, "tab.png") });
+  report("the editor opens in a workspace tab, framed from its own origin", true, frame().url());
+
+  const reloadEditor = async () => {
+    await frame()
+      .evaluate(() => location.reload())
+      .catch(() => undefined);
+    await page.waitForTimeout(3000);
+    await ready();
+  };
+  const answer = (...list) =>
+    electron.evaluate((_electronModules, next) => {
+      globalThis.answers = next;
+      globalThis.asked = [];
+    }, list);
+  const asked = () => electron.evaluate(() => globalThis.asked);
+  const capture = (constraints) =>
+    frame().evaluate(async (wanted) => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(wanted);
+        const kinds = stream.getTracks().map((track) => track.kind);
+        for (const track of stream.getTracks()) track.stop();
+        return { kinds };
+      } catch (error) {
+        return { error: error.name };
+      }
+    }, constraints);
+  async function check(label, proof) {
+    try {
+      report(label, true, (await proof()) ?? "");
+    } catch (error) {
+      report(label, false, String(error.message ?? error).slice(0, 400));
+      await page.screenshot({ path: path.join(out, `fail-${label.replace(/\W+/gu, "-")}.png`) });
+      await page.keyboard.press("Escape");
+    }
+  }
+  const expect = (passed, value) => {
+    if (!passed) throw new Error(JSON.stringify(value).slice(0, 400));
+  };
+
+  const systemStatus = await electron.evaluate(({ systemPreferences }) =>
+    typeof systemPreferences.getMediaAccessStatus === "function"
+      ? Object.fromEntries(
+          ["camera", "microphone", "screen"].map((kind) => [
+            kind,
+            systemPreferences.getMediaAccessStatus(kind),
+          ]),
+        )
+      : null,
+  );
+  console.log(`operating system media access on this runner: ${JSON.stringify(systemStatus)}`);
+  // Runners cannot answer the system's own prompt, so its answer is set here.
+  const system = (status) =>
+    electron.evaluate(({ systemPreferences }, value) => {
+      systemPreferences.getMediaAccessStatus = () => value;
+      systemPreferences.askForMediaAccess = async () => value === "granted";
+    }, status);
+  await system("granted");
+
+  await check("recording: refusing the dialog refuses the microphone", async () => {
+    await answer(0);
+    const got = await capture({ audio: true });
+    const dialogs = await asked();
+    expect(got.error === "NotAllowedError", got);
+    expect(dialogs.length === 1 && dialogs[0].defaultId === 0 && dialogs[0].cancelId === 0, dialogs);
+    expect(dialogs[0].buttons[0] === "Don't allow", dialogs);
+  });
+  await check("recording: allowing gives the camera and microphone", async () => {
+    await answer(1);
+    const got = await capture({ audio: true, video: true });
+    expect(got.kinds?.includes("audio") && got.kinds.includes("video"), {
+      got,
+      asked: await asked(),
+    });
+  });
+  if (process.platform !== "linux") {
+    await check("recording: a system refusal is explained", async () => {
+      await reloadEditor();
+      await system("denied");
+      await answer(1, 0);
+      const got = await capture({ audio: true });
+      const dialogs = await asked();
+      await system("granted");
+      expect(got.error && JSON.stringify(dialogs).includes("ADDON_CAPTURE_OS_DENIED"), {
+        got,
+        dialogs,
+      });
+    });
+  }
+  await check("recording: refusing the screen records nothing", async () => {
+    await reloadEditor();
+    await answer(0);
+    const got = await frame().evaluate(async () => {
+      try {
+        await navigator.mediaDevices.getDisplayMedia({ video: true });
+        return { allowed: true };
+      } catch (error) {
+        return { error: error.name };
+      }
+    });
+    expect(!got.allowed && (await asked()).length === 1, { got, asked: await asked() });
+  });
+  await check("recording: the editor records a chosen screen into the project", async () => {
+    const media = async () => {
+      const data = (await run("list_media")).result?.data;
+      return Array.isArray(data) ? data : (data?.media ?? data?.items ?? []);
+    };
+    const before = (await media()).length;
+    await answer(1, 1);
+    await frame().getByRole("button", { name: "Media", exact: true }).first().click();
+    await frame()
+      .getByRole("button", { name: /Record screen or camera/u })
+      .first()
+      .click();
+    await frame().getByRole("button", { name: "Start Recording" }).click();
+    await page.waitForTimeout(9000);
+    await page.screenshot({ path: path.join(out, "recording.png") });
+    await frame().getByRole("button", { name: /Stop/u }).first().click();
+    const until = Date.now() + 60_000;
+    while ((await media()).length === before) {
+      expect(Date.now() < until, { asked: await asked() });
+      await page.waitForTimeout(1000);
+    }
+    const dialogs = await asked();
+    expect(dialogs.length === 2 && dialogs[0].buttons.includes("Choose a screen"), dialogs);
+    await page.keyboard.press("Escape");
+  });
+
+  await check("clipboard: the editor can copy to this computer", async () => {
+    await frame().locator("body").click({ position: { x: 5, y: 5 } });
+    await frame().evaluate(() => navigator.clipboard.writeText("amble-clipboard-proof"));
+    const text = await electron.evaluate(({ clipboard }) => clipboard.readText());
+    expect(text === "amble-clipboard-proof", text);
+  });
+
+  let taken = 0;
+  const takeDownload = async (timeout) => {
+    const until = Date.now() + timeout;
+    for (;;) {
+      const saved = await electron.evaluate(() => globalThis.saved);
+      if (saved.length > taken) {
+        const next = saved[taken++];
+        if (next.state !== "completed") throw new Error(`download ${next.state}: ${next.file}`);
+        return next.file;
+      }
+      if (Date.now() > until) throw new Error("nothing was downloaded");
+      await page.waitForTimeout(500);
+    }
+  };
+  await reloadEditor();
+  await run("create_text_clip", {
+    clip: { text: "Hello from the agent", startTime: 0, duration: 3 },
+  });
+  await proveFeatures({ page, frame, run, takeDownload, folder: out, report });
+
+  await check("save: the large media reaches the computer's storage", async () => {
+    const large = () =>
+      filesUnder(home).filter(
+        (item) => item.bytes >= 200_000_000 && !item.file.startsWith(path.join(home, "project")),
+      );
+    const until = Date.now() + 180_000;
+    while (!large().length) {
+      expect(Date.now() < until, "no file of 200 MB was saved");
+      await page.waitForTimeout(2000);
+    }
+    return path.relative(home, large()[0].file);
+  });
+  await check("save: the project is there after the app reloads", async () => {
+    const count = async () => (await run("get_editor_state")).result?.data?.clipCount;
+    await page.waitForTimeout(8000);
+    const before = await count();
+    await page.reload();
+    await openTab();
+    const after = await count();
+    expect(before > 0 && after === before, { before, after });
+    return `${after} clips`;
+  });
+  await check("narrow window: nothing in the editor is cut off", async () => {
+    await resize(1100, 800);
+    await page.waitForTimeout(2000);
+    const cut = await frame().evaluate(() =>
+      [...document.querySelectorAll(".editor-workspace > *")]
+        .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1)
+        .map((element) => element.className.toString().slice(0, 60)),
+    );
+    await page.screenshot({ path: path.join(out, "narrow.png") });
+    expect(cut.length === 0, cut);
+    return `the editor frame is ${await frame().evaluate(() => innerWidth)} px wide`;
+  });
+  await page.screenshot({ path: path.join(out, "end.png") });
+} catch (error) {
+  report("desktop run", false, String(error.stack ?? error).slice(0, 2000));
+  await page?.screenshot({ path: path.join(out, "failure.png") }).catch(() => undefined);
+} finally {
+  await writeFile(
+    path.join(out, "desktop.json"),
+    JSON.stringify({ platform: process.platform, results, consoleErrors }, null, 1),
+  );
+  try {
+    cli("daemon", "stop", "--force");
+  } catch (error) {
+    console.log(String(error.message));
+  }
+  await electron.close().catch(() => undefined);
+  for (const file of filesUnder(home).filter((item) => /daemon\.log$/u.test(item.file))) {
+    await writeFile(path.join(out, "daemon.log"), await readFile(file.file));
+  }
+  await rm(home, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined);
+  await rm(userData, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined);
+}
+const failed = results.filter((item) => !item.passed);
+console.log(`${results.length - failed.length} passed, ${failed.length} failed`);
+process.exit(failed.length ? 1 : 0);
