@@ -80,7 +80,7 @@ const env = {
   PASEO_LISTEN: listen,
   PASEO_ELECTRON_USER_DATA_DIR: userData,
   // A made-up camera and microphone: runners have none.
-  PASEO_ELECTRON_FLAGS: `--use-fake-device-for-media-stream --remote-debugging-address=127.0.0.1 --remote-debugging-port=${debugPort}`,
+  PASEO_ELECTRON_FLAGS: `${process.platform === "linux" ? "--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist " : ""}--use-fake-device-for-media-stream --remote-debugging-address=127.0.0.1 --remote-debugging-port=${debugPort}`,
 };
 
 const results = [];
@@ -143,7 +143,9 @@ try {
     session.defaultSession.on("will-download", (_event, item) => {
       const file = `${folder}/${++count}-${item.getFilename()}`;
       item.setSavePath(file);
-      item.once("done", (_done, state) => globalThis.saved.push({ file, state }));
+      item.once("done", (_done, state) =>
+        globalThis.saved.push({ file: item.getSavePath() || file, state }),
+      );
     });
   }, downloadsFolder);
 
@@ -348,6 +350,7 @@ try {
     expect(dialogs[0].buttons[0] === "Don't allow", dialogs);
   });
   await check("recording: allowing gives the camera and microphone", async () => {
+    await reloadEditor();
     await answer(1);
     const got = await capture({ audio: true, video: true });
     expect(got.kinds?.includes("audio") && got.kinds.includes("video"), {
@@ -372,14 +375,22 @@ try {
   await check("recording: refusing the screen records nothing", async () => {
     await reloadEditor();
     await answer(0);
-    const got = await frame().evaluate(async () => {
-      try {
-        await navigator.mediaDevices.getDisplayMedia({ video: true });
-        return { allowed: true };
-      } catch (error) {
-        return { error: error.name };
-      }
+    // Chromium wants a click behind a screen request, so the request is made from a real one.
+    await frame().evaluate(() => {
+      window.__screen = new Promise((done) => {
+        document.addEventListener(
+          "click",
+          () =>
+            navigator.mediaDevices.getDisplayMedia({ video: true }).then(
+              () => done({ allowed: true }),
+              (error) => done({ error: error.name }),
+            ),
+          { once: true },
+        );
+      });
     });
+    await frame().locator("body").click({ position: { x: 5, y: 5 } });
+    const got = await frame().evaluate(() => window.__screen);
     expect(!got.allowed && (await asked()).length === 1, { got, asked: await asked() });
   });
   await check("recording: the editor records a chosen screen into the project", async () => {
@@ -389,11 +400,10 @@ try {
     };
     const before = (await media()).length;
     await answer(1, 1);
+    await reloadEditor();
     await frame().getByRole("button", { name: "Media", exact: true }).first().click();
-    await frame()
-      .getByRole("button", { name: /Record screen or camera/u })
-      .first()
-      .click();
+    await frame().getByRole("button", { name: "Record", exact: true }).first().click();
+    await frame().getByRole("menuitem", { name: /Record screen or camera/u }).first().click();
     await frame().getByRole("button", { name: "Start Recording" }).click();
     await page.waitForTimeout(9000);
     await page.screenshot({ path: path.join(out, "recording.png") });

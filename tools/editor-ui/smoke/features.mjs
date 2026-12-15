@@ -281,9 +281,9 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await frame().getByRole("button", { name: "Audio", exact: true }).first().click();
     await frame().getByText("Sound FX", { exact: true }).first().click();
     await frame().getByRole("button", { name: /^Add/u }).first().click();
-    await page.waitForTimeout(5000);
-    if ((await media()).length === count && (await clips()).length === clipCount) {
-      throw new Error("nothing was added");
+    for (const end = Date.now() + 30_000; ; await page.waitForTimeout(1000)) {
+      if ((await media()).length !== count || (await clips()).length !== clipCount) break;
+      if (Date.now() > end) throw new Error("nothing was added");
     }
   });
   await feature("music library", async () => {
@@ -406,9 +406,37 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     return "an edit was made with the face model running";
   });
   await feature("large media: 200 MB audio is imported and saved", async () => {
-    const file = path.join(folder, "long.wav");
-    await writeFile(file, wave(18 * 60));
-    const [item] = await importFiles([file]);
+    // Built inside the editor: a browser that is not beside the test cannot be sent 200 MB.
+    const before = new Set((await media()).map((entry) => entry.id));
+    await frame().getByRole("button", { name: "Media", exact: true }).first().click();
+    await frame().evaluate(async (seconds) => {
+      const rate = 48_000;
+      const data = seconds * rate * 4;
+      const header = new DataView(new ArrayBuffer(44));
+      const text = (at, value) => [...value].forEach((c, i) => header.setUint8(at + i, c.charCodeAt(0)));
+      text(0, "RIFF"); header.setUint32(4, 36 + data, true); text(8, "WAVEfmt ");
+      header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 2, true);
+      header.setUint32(24, rate, true); header.setUint32(28, rate * 4, true);
+      header.setUint16(32, 4, true); header.setUint16(34, 16, true); text(36, "data");
+      header.setUint32(40, data, true);
+      const chunk = new Int16Array(rate * 2);
+      for (let i = 0; i < chunk.length; i++) chunk[i] = (i % 100) * 100;
+      const parts = [header.buffer];
+      for (let left = data; left > 0; left -= chunk.byteLength) {
+        parts.push(left >= chunk.byteLength ? chunk : chunk.slice(0, left / 2));
+      }
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(parts, "long.wav", { type: "audio/wav" }));
+      const input = document.querySelector('input[type=file][aria-label="Import media"]');
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, 18 * 60);
+    let item;
+    for (const end = Date.now() + 180_000; !item; ) {
+      item = (await media()).find((entry) => !before.has(entry.id));
+      if (!item && Date.now() > end) throw new Error("the large file was not imported");
+      if (!item) await page.waitForTimeout(1000);
+    }
     const tracks = await tool("list_tracks");
     const audio = (Array.isArray(tracks) ? tracks : tracks.tracks).find((t) => t.type === "audio");
     await tool("add_clip", { trackId: audio.id, mediaId: item.id, startTime: 100 });
