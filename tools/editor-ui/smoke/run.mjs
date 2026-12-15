@@ -6,12 +6,13 @@
 //
 // Needs the app workspace installed and Playwright's Chromium.
 import { mkdirSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { proveFeatures } from "./features.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const addon = path.resolve(here, "../../..");
@@ -249,6 +250,18 @@ try {
   check(cut.length === 0, `nothing is cut off at 820 px ${cut.join(" | ")}`);
   await page.screenshot({ path: path.join(shots, "narrow.png") });
   check(offered.size === 0, `no chat or provider set-up offered ${[...offered].join(" | ")}`);
+  await page.evaluate(() => (document.querySelector("iframe").style.width = "1400px"));
+  const table = [];
+  await proveFeatures({
+    page,
+    run,
+    folder: shots,
+    report: (name, passed, detail) => {
+      table.push({ name, passed, detail });
+      check(passed, `${name}${detail ? `: ${detail}` : ""}`);
+    },
+  });
+  await writeFile(path.join(shots, "features.json"), JSON.stringify(table, null, 1));
 } catch (error) {
   check(false, error.message);
 } finally {

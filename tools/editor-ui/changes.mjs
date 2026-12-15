@@ -137,6 +137,8 @@ export const REWRITES = {
   ],
   "apps/web/src/components/editor/inspector/AutoCaptionPanel.tsx": [
     [/t\("Download \{shortLabel\}"/, 't("Load {shortLabel}"'],
+    [/Stored in this browser after the first download\./, "Included with the editor."],
+    [/t\("Not downloaded yet"\)/, 't("Not loaded yet")'],
     [/`Download \$\{/, "`Load ${"],
   ],
   "packages/core/src/ai/person-segmentation-worker.ts": [
