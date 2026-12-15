@@ -220,6 +220,16 @@ jobs:
             if [[ "$RUNNER_OS" == Windows ]]; then export PATH="/c/Windows/System32:$PATH"; fi
             node packages/server/scripts/prepare-speech-runtime.mjs --target "$target" --download
           fi
+      # The same reviewed, committed driver files and hosted compiler that Amble's Windows lane uses. Nothing is installed.
+      - name: Point the Windows build at its driver files and compiler
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+          installation="$("$vswhere" -latest -products "*" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | tr -d "\r")"
+          test -n "$installation"
+          echo "LYRE_VDD_VCVARS=$installation\\VC\\Auxiliary\\Build\\vcvars64.bat" >> "$GITHUB_ENV"
+          echo "LYRE_VDD_PACKAGE_ROOT=$(cygpath -w "$GITHUB_WORKSPACE/amble/.github/inputs/windows-vdd-25.7.23")" >> "$GITHUB_ENV"
       - name: Build the unpacked desktop app
         working-directory: amble/app
         env:
