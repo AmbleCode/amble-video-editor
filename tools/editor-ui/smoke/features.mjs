@@ -281,11 +281,12 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await frame().getByRole("button", { name: "Audio", exact: true }).first().click();
     await frame().getByText("Sound FX", { exact: true }).first().click();
     // They are made in the page, one by one.
-    for (const end = Date.now() + 240_000; ; await page.waitForTimeout(2000)) {
-      const text = await frame().locator("body").innerText();
-      const progress = /Generating sound effects (\d+) of (\d+)/u.exec(text);
-      if (!progress) break;
-      if (Date.now() > end) throw new Error(`sound effects stopped at ${progress[1]} of ${progress[2]}`);
+    for (let last = "", since = Date.now(); ; await page.waitForTimeout(2000)) {
+      const bar = frame().getByTestId("sound-library-progress");
+      if (!(await bar.count())) break;
+      const now = (await bar.getAttribute("aria-valuenow")) ?? "?";
+      if (now !== last) [last, since] = [now, Date.now()];
+      if (Date.now() - since > 180_000) throw new Error(`sound effects stalled at ${now}`);
     }
     await frame().getByRole("button", { name: /^Add/u }).first().click();
     for (const end = Date.now() + 30_000; ; await page.waitForTimeout(1000)) {

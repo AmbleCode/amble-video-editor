@@ -232,6 +232,7 @@ jobs:
           name: release-${{ github.run_attempt }}
           path: bundle
       - name: Drive the app
+        timeout-minutes: 45
         run: |
           set -euo pipefail
           # As on a Windows computer with Git's defaults: the release must still arrive unchanged.

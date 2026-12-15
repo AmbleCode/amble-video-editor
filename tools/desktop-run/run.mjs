@@ -133,6 +133,7 @@ try {
     globalThis.asked = [];
     globalThis.answers = [];
     globalThis.saved = [];
+    const fs = require("node:fs");
     dialog.showMessageBox = async (...args) => {
       const options = args.at(-1);
       const response = globalThis.answers.shift() ?? options.cancelId ?? 0;
@@ -150,7 +151,7 @@ try {
           bytes: item.getReceivedBytes(),
           total: item.getTotalBytes(),
           url: item.getURL().slice(0, 60),
-          exists: require("node:fs").existsSync(item.getSavePath() || file),
+          exists: fs.existsSync(item.getSavePath() || file),
         }),
       );
     });
