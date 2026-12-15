@@ -17,7 +17,7 @@ permissions:
 
 env:
   # The AmbleCode/Amble commit this add-on is built against.
-  AMBLE_COMMIT: 2fec13aa19675c2f6a6e7a240fdc5f9fddc9d960
+  AMBLE_COMMIT: 10abbef92545ee1bc92c0601344a9bec72ba8b70
   NPM_VERSION: "11.18.0"
 
 jobs:
@@ -74,7 +74,16 @@ jobs:
           npx --no-install vitest run
           src/features/plugin-inventory/addon-web
           src/features/safety/renderer-security
+          src/features/plugin-inventory/addon-capture
+          src/features/browser-access/website-permissions
+          src/features/session-permissions
           --maxWorkers=1
+      - name: App and server tests for hiding it on phones and accepting its download
+        working-directory: amble/app
+        run: |
+          set -euo pipefail
+          (cd packages/app && npx --no-install vitest run src/sidebar-nav/use-sidebar-nav-items.phone src/features/plugin-inventory/extensions --maxWorkers=1)
+          (cd packages/server && npx --no-install vitest run src/features/plugin-inventory/addon-download --maxWorkers=1)
       - name: Packaging script tests
         working-directory: amble
         run: |
