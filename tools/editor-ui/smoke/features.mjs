@@ -257,6 +257,12 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await page.screenshot({ path: path.join(folder, "captions.png") });
     return "recognised the sample's words";
   });
+  await feature("speech enhancement (bundled model)", async () => {
+    const speech = await clipOf(idOf("speech"));
+    await tool("enhance_speech", { clipId: speech.id });
+    // Computed in the background; the audio export below waits for it and fails if it cannot run.
+    await page.waitForTimeout(20_000);
+  });
   await feature("sound effects library", async () => {
     const count = (await media()).length;
     const clipCount = (await clips()).length;

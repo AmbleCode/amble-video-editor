@@ -27,10 +27,10 @@ export interface EditorRpc {
     projects: { id: string; name: string }[];
   }>;
   begin(
-    input: EditorScope & { name: string; bytes: number },
+    input: EditorScope & { name: string; bytes: number; export?: boolean },
   ): Promise<{ uploadId: string; key: string }>;
   append(input: EditorScope & { uploadId: string; data: string }): Promise<unknown>;
-  finish(input: EditorScope & { uploadId: string }): Promise<{ key: string }>;
+  finish(input: EditorScope & { uploadId: string }): Promise<{ key: string; path?: string }>;
   read(
     input: EditorScope & { key: string; offset: number },
   ): Promise<{ data: string; eof: boolean }>;
@@ -152,7 +152,10 @@ export function createEditorHost(input: {
       };
       const project = (saved.project ?? saved) as { id?: unknown; name?: unknown };
       if (typeof project.id !== "string") throw new Error("VIDEO_EDITOR_PROJECT_CORRUPT");
-      const projectKey = await upload("project.json", new TextEncoder().encode(params.project));
+      const { key: projectKey } = await upload(
+        "project.json",
+        new TextEncoder().encode(params.project),
+      );
       return rpc.save({
         ...scope,
         expectedRevision: params.expectedRevision,

@@ -95,6 +95,7 @@
     "MediaPipe Selfie Segmentation and Multiclass Selfie Segmentation models (Google) | Apache-2.0",
     "MediaPipe Face Landmarker model (Google) | Apache-2.0",
     "MediaPipe Tasks Vision runtime 0.10.35 (Google) | Apache-2.0",
+    "DeepFilterNet3 speech enhancement model (Hendrik Schroeter), shipped with the editor source | MIT OR Apache-2.0",
     "Silero VAD 6.2.1 | MIT | Copyright (c) 2020-present Silero Team (the MIT text is above)",
     "Droid Sans typefaces for 3D text | Apache-2.0 | Copyright (C) 2008 The Android Open Source Project"
   ]

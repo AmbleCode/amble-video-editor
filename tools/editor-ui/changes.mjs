@@ -46,6 +46,10 @@ export const REWRITES = {
     ],
     [/setEncoderBackendFactory\(\(\) => nativeBackendFactory\(\)\);/, "setEncoderBackendFactory(null);"],
   ],
+  // The speech model is part of the add-on, so nothing is downloaded on first use.
+  "apps/web/src/components/editor/inspector/EnhanceSpeechSection.tsx": [
+    [/the first use downloads a 9 MB model\./, "the model is included."],
+  ],
   // No code is ever loaded from a public server: the bundled video reader is the only one.
   "packages/core/src/video/decode-worker.ts": [
     [

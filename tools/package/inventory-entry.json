@@ -1,7 +1,7 @@
 {
   "id": "video-editor",
   "directory": "app/extensions/video-editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "delivery": "candidate",
   "requiredNotices": [
     "LICENSE",
