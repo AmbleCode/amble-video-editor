@@ -40,6 +40,8 @@ let revision = 0;
 let lastSaved = "";
 let saving: Promise<void> | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
+/** Settles once the saved project is in the editor, or could not be brought in. */
+let opening: Promise<void> | null = null;
 
 async function open(): Promise<void> {
   const reply = await request("open", {});
@@ -48,6 +50,9 @@ async function open(): Promise<void> {
     useProjectStore.getState().createNewProject("New Project");
   } else {
     const project = await projectManager.parseProjectContent(reply.project);
+    // The store puts a project off until these are loaded, and would still hold the empty one
+    // when this returns.
+    await loadEngineModules();
     const items = await Promise.all(
       project.mediaLibrary.items.map(async (item) => {
         const ref = reply.media.find((media) => media.mediaId === item.id);
@@ -174,6 +179,9 @@ async function answer(call: EditorAgentCall): Promise<unknown> {
           })),
         };
   }
+  // Until the saved project is in, the store holds an empty one: a tool would describe that, or
+  // change and save it, in place of the person's project.
+  await opening;
   if (call.tool === "undo" || call.tool === "redo") return stepHistory(call.tool);
   await loadEngineModules();
   await connectExports();
@@ -182,6 +190,29 @@ async function answer(call: EditorAgentCall): Promise<unknown> {
   );
   await flush();
   return result;
+}
+
+/**
+ * Covers the editor until the saved project is in. What is underneath is an empty project that is
+ * never saved: uncovered, it looks like lost work, and anything started in it would be dropped.
+ */
+function coverUntil(opened: Promise<void>): void {
+  const cover = document.createElement("div");
+  cover.className = "amble-opening";
+  cover.setAttribute("role", "status");
+  cover.textContent = "Opening the project…";
+  document.body.append(cover);
+  opened.then(
+    () => cover.remove(),
+    (error: unknown) => {
+      const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+      cover.setAttribute("role", "alert");
+      cover.textContent =
+        "VIDEO_EDITOR_OPEN_FAILED: The saved project could not be opened, so nothing can be " +
+        "edited here. It is unchanged on the computer. Close this tab and open the Video editor " +
+        `again. (${reason})`;
+    },
+  );
 }
 
 export async function connectHost(): Promise<void> {
@@ -207,7 +238,9 @@ export async function connectHost(): Promise<void> {
     );
   });
   useUIStore.setState({ skipWelcomeScreen: true });
-  await open();
+  opening = open();
+  coverUntil(opening);
+  await opening;
   useProjectStore.subscribe((state, previous) => {
     if (state.project !== previous.project) scheduleSave();
   });

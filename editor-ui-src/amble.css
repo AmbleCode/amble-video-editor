@@ -6,3 +6,24 @@
     grid-template-columns: 52px minmax(0, 30fr) 4px minmax(0, 40fr) 4px minmax(0, 30fr) !important;
   }
 }
+
+/* Over the editor while its saved project is fetched; see coverUntil in host.ts. It takes clicks at
+   once and shows after a moment, so a project that opens quickly does not flash. */
+.amble-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: #0d0d0f;
+  color: #d4d4d8;
+  font: 14px/1.5 system-ui, sans-serif;
+  animation: amble-opening 0.2s 0.4s both;
+}
+@keyframes amble-opening {
+  from {
+    opacity: 0;
+  }
+}
