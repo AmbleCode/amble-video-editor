@@ -129,11 +129,9 @@ try {
   mkdirSync(downloadsFolder, { recursive: true });
   // Native dialogs cannot be clicked from outside, so they are recorded and answered here. An
   // unanswered one takes its cancel button, as Escape would.
-  await electron.evaluate(({ app, dialog, session }, folder) => {
+  await electron.evaluate(({ dialog, session }, folder) => {
     globalThis.asked = [];
     globalThis.answers = [];
-    globalThis.saved = [];
-    const fs = require("node:fs");
     dialog.showMessageBox = async (...args) => {
       const options = args.at(-1);
       const response = globalThis.answers.shift() ?? options.cancelId ?? 0;
@@ -141,40 +139,10 @@ try {
       return { response, checkboxChecked: false };
     };
     let count = 0;
+    // Keep this trivial: an exception in the main process opens a modal error box, which freezes
+    // the app and leaves every later call into it waiting until the job times out.
     session.defaultSession.on("will-download", (_event, item) => {
-      const file = `${folder}/${++count}-${item.getFilename()}`;
-      item.setSavePath(file);
-      item.once("done", (_done, state) =>
-        globalThis.saved.push({
-          file: item.getSavePath() || file,
-          state,
-          bytes: item.getReceivedBytes(),
-          exists: fs.existsSync(item.getSavePath() || file),
-          found: (() => {
-            // Where a file of about this size appeared in the last few minutes.
-            const hits = [];
-            const look = (dir, depth) => {
-              if (depth > 3 || hits.length > 6) return;
-              let entries = [];
-              try {
-                entries = fs.readdirSync(dir, { withFileTypes: true });
-              } catch {
-                return;
-              }
-              for (const entry of entries) {
-                const full = dir + "/" + entry.name;
-                if (entry.isDirectory()) look(full, depth + 1);
-                else if (entry.isFile()) {
-                  const info = fs.statSync(full);
-                  if (Date.now() - info.mtimeMs < 300_000 && info.size > 500_000) hits.push(full + " " + info.size);
-                }
-              }
-            };
-            for (const dir of [app.getPath("downloads"), app.getPath("temp"), app.getPath("userData")]) look(dir, 0);
-            return hits;
-          })(),
-        }),
-      );
+      item.setSavePath(`${folder}/${++count}-${item.getFilename()}`);
     });
   }, downloadsFolder);
 
@@ -511,7 +479,14 @@ try {
       await page.waitForTimeout(500);
     }
     const item = downloads[taken++];
-    const failure = await item.failure();
+    // failure() has no timeout of its own.
+    let timer;
+    const failure = await Promise.race([
+      item.failure(),
+      new Promise((_, fail) => {
+        timer = setTimeout(() => fail(new Error("the download did not finish")), 120_000);
+      }),
+    ]).finally(() => clearTimeout(timer));
     if (failure) throw new Error(`download failed: ${failure}`);
     return await item.path();
   };
