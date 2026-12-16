@@ -25,7 +25,8 @@ its source.
 Do not copy code, text, images or media engines from another project without checking its licence
 first. Only MIT, Apache-2.0 or similarly permissive material is accepted, and the pull request
 must update [NOTICE](NOTICE) and [NOTICE.md](NOTICE.md). Do not add FFmpeg or any GPL or LGPL
-runtime.
+runtime. The only exceptions are the two the owner approved, listed under _Copyleft components_ in
+[NOTICE.md](NOTICE.md); the editor build fails on any other.
 
 ## Licence of contributions
 

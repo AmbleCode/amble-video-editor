@@ -1,6 +1,7 @@
 // Builds the editor interface the add-on ships in editor-web/, from a pinned checkout of the editor.
 //
 //   node tools/editor-ui/build.mjs --upstream <checkout with dependencies installed> [--out <dir>]
+//     [--aac-encoder <your own build of @mediabunny/aac-encoder>]
 //
 // The checkout is used as scratch space (a folder is added under apps/web); its source is not edited.
 // Install its dependencies with scripts off: pnpm install --frozen-lockfile --ignore-scripts
@@ -20,6 +21,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { EXCLUDED_FILES, EXCLUDED_FONTS } from "./changes.mjs";
 import { writeNotices } from "./licences.mjs";
+import { stagePackages, writeSources } from "./replacements.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
@@ -38,6 +40,9 @@ if (execFileSync("git", ["-C", upstream, "diff", "--stat", "HEAD"]).toString().t
   throw new Error("The checkout has local changes; build from a clean one.");
 }
 
+const pins = JSON.parse(readFileSync(path.join(here, "replacements.json"), "utf8"));
+const ownEncoder = option("--aac-encoder");
+
 const app = path.join(upstream, "apps/web");
 const staging = path.join(app, "amble");
 rmSync(staging, { recursive: true, force: true });
@@ -45,7 +50,10 @@ mkdirSync(staging, { recursive: true });
 cpSync(path.join(root, "editor-ui-src"), path.join(staging, "src"), { recursive: true });
 cpSync(path.join(root, "shared/editor-bridge.ts"), path.join(staging, "src/editor-bridge.ts"));
 cpSync(path.join(here, "changes.mjs"), path.join(staging, "changes.mjs"));
-cpSync(path.join(here, "vite.config.mjs"), path.join(staging, "vite.config.mjs"));
+for (const name of ["vite.config.mjs", "replacements.json", "mediabunny-compat.mjs"]) {
+  cpSync(path.join(here, name), path.join(staging, name));
+}
+await stagePackages({ pins, staging, ownEncoder });
 
 const vite = path.join(app, "node_modules/vite/bin/vite.js");
 const built = path.join(staging, "dist");
@@ -110,6 +118,7 @@ for (const name of urls(faces.filter(excluded).join(""))) {
 writeFileSync(fontCss, kept);
 
 cpSync(path.join(upstream, pin.licenceFile), path.join(built, "LICENSE.txt"));
+await writeSources({ pins, built, ownEncoder });
 const notices = writeNotices({
   out: built,
   moduleIds: readFileSync(modules, "utf8").split("\n").filter(Boolean),
@@ -117,10 +126,15 @@ const notices = writeNotices({
   checkout: upstream,
   apache: path.join(root, "LICENSE"),
   models: extra.notices,
+  encoder: path.join(staging, "replaced/node_modules/@mediabunny/aac-encoder"),
+  vendored: [path.join(root, "vendor")],
 });
 console.log(
-  `${notices.count} bundled packages; to check: ${notices.attention.join("; ") || "none"}`,
+  `${notices.count} bundled packages; no licence file: ${notices.attention.join("; ") || "none"}`,
 );
+if (notices.refused.length) {
+  throw new Error(`Not approved for the add-on:\n  ${notices.refused.join("\n  ")}`);
+}
 
 rmSync(out, { recursive: true, force: true });
 cpSync(built, out, { recursive: true });

@@ -1,6 +1,6 @@
 // Run by build.mjs from apps/web/amble inside the editor checkout: the editor's own Vite config,
 // with Amble's entry point and the changes listed in changes.mjs.
-import { appendFileSync, existsSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig } from "vite";
@@ -16,6 +16,16 @@ const removed = slashed(path.join(staging, "src/removed.tsx"));
 const toolGroups = slashed(path.join(checkout, "packages/agent/src/tool-groups.desktop.ts"));
 const noGsap = slashed(path.join(staging, "src/no-gsap.ts"));
 
+const replaced = slashed(path.join(staging, "replaced/node_modules"));
+const replacements = JSON.parse(
+  readFileSync(path.join(staging, "replacements.json"), "utf8"),
+).packages;
+const compat = slashed(path.join(staging, "mediabunny-compat.mjs"));
+/** A file of the editor's that imports mediabunny, so both resolve to the one copy it installed. */
+const mediabunnyUser = slashed(
+  path.join(checkout, "packages/core/src/export/browser-audio-codec.ts"),
+);
+
 // Shared by the main and worker builds; workers are bundled while the main build runs.
 const applied = new Set();
 
@@ -25,6 +35,16 @@ function ambleChanges({ worker = false } = {}) {
     enforce: "pre",
     async resolveId(specifier, importer, options) {
       if (!importer || specifier.startsWith("\0")) return null;
+      if (Object.hasOwn(replacements, specifier)) {
+        return `${replaced}/${specifier}/${replacements[specifier].entry}`;
+      }
+      if (specifier === "mediabunny") {
+        const from = slashed(importer);
+        if (from.startsWith(`${replaced}/@mediabunny/aac-encoder/`)) return compat;
+        if (from === compat) {
+          return this.resolve(specifier, mediabunnyUser, { ...options, skipSelf: true });
+        }
+      }
       if (specifier === "gsap" || specifier === "gsap/MotionPathPlugin") return noGsap;
       // The editor's own variant for native bundles: tool groups are imported plainly. Loading them
       // on demand makes their files wait on the entry script while it waits on them.

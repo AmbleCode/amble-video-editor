@@ -1,0 +1,49 @@
+Two components in this add-on are copyleft. The owner of Amble approved them for the Video editor
+add-on only, on 2026-12-16. Neither is part of the Amble app or its installers. Amble's own code
+stays under the Apache License 2.0; the licences below apply only to the files they cover.
+
+### mediabunny 1.25.3 (Mozilla Public License 2.0)
+
+Reads and writes media files inside the editor. Unmodified. The MPL-2.0 text is printed above
+under this package's name.
+Source: source/mediabunny-1.25.3.tgz in this folder, the same file as
+https://registry.npmjs.org/mediabunny/-/mediabunny-1.25.3.tgz
+(https://github.com/Vanilagy/mediabunny, commit dbb4150718f7ddb1b2ada12cafe98eb7b16677b3).
+
+### @mediabunny/aac-encoder 1.66.8 (Mozilla Public License 2.0, containing FFmpeg under the LGPL 2.1 or later)
+
+The AAC audio encoder used when the system has none. Unmodified; a small Apache-2.0 adapter,
+tools/editor-ui/mediabunny-compat.mjs, connects it to mediabunny 1.25.3. Its JavaScript and C bridge
+are MPL-2.0 (text above). Its WebAssembly, inlined in assets/mediabunny-aac-encoder-*.js, contains the
+AAC encoder of FFmpeg's libavcodec and libavutil, which are Copyright (c) the FFmpeg developers and
+licensed under the GNU Lesser General Public License version 2.1 or later. The LGPL text and
+FFmpeg's licence summary follow. No GPL, LGPL version 3 or nonfree FFmpeg part is enabled.
+
+Exact corresponding source, all in this folder:
+
+- source/ffmpeg-60a2818f76dc.tar.gz: FFmpeg commit 60a2818f76dcd1fee3155b1791304af104a0fc1b
+  (n9.1-dev-2902-g60a2818f76d), unmodified, from https://github.com/FFmpeg/FFmpeg
+- source/mediabunny-aac-encoder-1.66.8.tgz: src/bridge.c, the JavaScript sources, and in README.md
+  the exact configure and emcc commands that build the WebAssembly
+- Built with Emscripten 4.0.21 (d6f42310010ddec0753a69bab01a4b33aae255b7),
+  https://github.com/emscripten-core/emsdk
+- SHA-256 of the resulting WASM binary, as published with the package:
+  023cd419e4cf6d95ca3342f0d5b5e0ee3678bef3c393bc1bf7a8fa94f2a33b0f
+
+Replacing the LGPL part with your own version:
+
+1. Unpack both archives, install Emscripten 4.0.21, change FFmpeg as you wish, and run the commands
+   in the encoder's README to make build/aac.js; then build the encoder package as described there.
+2. Clone https://github.com/AmbleCode/amble-video-editor and the editor it pins
+   (tools/editor-ui/upstream.json), install the editor's dependencies, and run
+   node tools/editor-ui/build.mjs --upstream <editor> --aac-encoder <your encoder package folder>
+3. Install that folder in Amble: amble plugin install <folder>
+
+You may modify these libraries for your own use and reverse engineer them to debug your changes.
+No term of this add-on restricts that.
+
+## Other copyleft code inside runtimes
+
+ONNX Runtime (ort/ and the add-on's vendor/) and the MediaPipe Tasks Vision runtime
+(vendor/mediapipe/) are WebAssembly builds that contain Eigen, a C++ linear algebra library under
+the Mozilla Public License 2.0, unmodified. Source: https://gitlab.com/libeigen/eigen

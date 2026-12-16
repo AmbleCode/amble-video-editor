@@ -9,7 +9,8 @@
     "assets/ICONS-LICENSE.txt",
     "LICENSE-openreel",
     "editor-web/LICENSE.txt",
-    "editor-web/THIRD-PARTY-NOTICES.txt"
+    "editor-web/THIRD-PARTY-NOTICES.txt",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "compression": "deflate",
   "generatedFolders": ["editor-web"],
@@ -19,6 +20,7 @@
     "NOTICE.md",
     "OVERVIEW.md",
     "README.md",
+    "THIRD-PARTY-NOTICES.md",
     "amble-plugin.json",
     "assets/ICONS-LICENSE.txt",
     "assets/demo/panel.png",
@@ -263,6 +265,7 @@
     "shared/templates.ts",
     "shared/zip.ts",
     "tsconfig.json",
+    "vendor/LICENSE-eigen-MPL-2.0.txt",
     "vendor/LICENSE-flatbuffers.txt",
     "vendor/LICENSE-huggingface-jinja.txt",
     "vendor/LICENSE-huggingface-tokenizers.txt",

@@ -21,7 +21,10 @@ committed) is built from OpenReel v2.0.1, commit
 d6bbac4ff99ed810877aaaea314d58042a3733c8 (MIT), with Amble's entry point and
 the changes in tools/editor-ui/changes.mjs. The build writes the licences of
 everything it bundles to editor-web/LICENSE.txt and
-editor-web/THIRD-PARTY-NOTICES.txt.
+editor-web/THIRD-PARTY-NOTICES.txt. It includes mediabunny 1.25.3 (Mozilla
+Public License 2.0) and @mediabunny/aac-encoder 1.66.8 (Mozilla Public License
+2.0, with FFmpeg's AAC encoder under the GNU LGPL 2.1 or later); their source
+is in editor-web/source/.
 
 Vendored runtime for local auto-captions (vendor/, built outside this
 repository; versions, build command and SHA-256 in vendor/PROVENANCE.json)

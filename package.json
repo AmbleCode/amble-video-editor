@@ -23,6 +23,7 @@
     "LICENSE",
     "LICENSE-openreel",
     "NOTICE.md",
+    "THIRD-PARTY-NOTICES.md",
     "assets"
   ],
   "type": "module",

@@ -14,6 +14,73 @@ function packageRoot(moduleId) {
   return `${clean.slice(0, at)}/node_modules/${parts.slice(0, depth).join("/")}`;
 }
 
+const PERMISSIVE = new Set([
+  "0BSD",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "Unlicense",
+  "Zlib",
+]);
+
+/** The copyleft components the owner approved (2026-12-16), by exact version. Nothing else is. */
+export const APPROVED = {
+  "@mediabunny/aac-encoder@1.66.8": "MPL-2.0",
+  "mediabunny@1.25.3": "MPL-2.0",
+};
+
+export function permissive(expression) {
+  return expression
+    .replace(/[()]/gu, "")
+    .split(" OR ")
+    .some((choice) => choice.split(" AND ").every((part) => PERMISSIVE.has(part.trim())));
+}
+
+export function refusedPackages(listed) {
+  return listed
+    .filter(([name, item]) => !permissive(item.licence) && APPROVED[name] !== item.licence)
+    .map(([name, item]) => `${name} (${item.licence || "licence not declared"})`);
+}
+
+// Code compiled into a shipped file, which no package's declared licence shows. `approvedIn` names
+// the only files where the owner approved it.
+const EMBEDDED = [
+  {
+    component: "FFmpeg (LGPL-2.1-or-later)",
+    marker: /Lavc\d+\.\d+|Lavf\d+\.\d+/u,
+    approvedIn: /(?:^|\/)assets\/mediabunny-aac-encoder-[^/]*\.js$/u,
+  },
+  { component: "Eigen (MPL-2.0)", marker: /Eigen::|N5Eigen|Eigen:\s+YES/u },
+  { component: "LAME (LGPL-2.0-or-later)", marker: /LAME3\.\d+/u },
+  { component: "x264 (GPL-2.0-or-later)", marker: /x264 - core/u },
+];
+
+/** Looks inside every script and WebAssembly file under the given folders. */
+export function refusedFiles(folders) {
+  const refused = [];
+  for (const folder of folders) {
+    if (!existsSync(folder)) continue;
+    for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const file = path.join(entry.parentPath, entry.name);
+      const name = `${path.basename(folder)}/${path.relative(folder, file).replaceAll("\\", "/")}`;
+      if (/ffmpeg-core[^/]*\.(?:js|wasm)$/u.test(name)) {
+        refused.push(`FFmpeg core (GPL-2.0-or-later) as ${name}`);
+      }
+      if (!/\.(?:js|mjs|wasm)$/u.test(name)) continue;
+      const content = readFileSync(file, "latin1");
+      for (const { component, marker, approvedIn } of EMBEDDED) {
+        if (marker.test(content) && !approvedIn?.test(name))
+          refused.push(`${component} in ${name}`);
+      }
+    }
+  }
+  return refused.sort();
+}
+
 // Licences whose full text the notices carry once, for packages that ship no licence file.
 const STANDARD = /^(?:MIT|Apache-2\.0)$/u;
 
@@ -77,8 +144,20 @@ function packages(moduleIds) {
   return [...found].sort(([a], [b]) => a.localeCompare(b));
 }
 
-/** Returns the packages that carry no licence file or name, or a licence that needs a decision. */
-export function writeNotices({ out, moduleIds, here, checkout, apache, models }) {
+/**
+ * Writes the notices and returns what may not ship (`refused`) and the packages that carry no
+ * licence file or name (`attention`). `vendored` are further folders the add-on ships.
+ */
+export function writeNotices({
+  out,
+  moduleIds,
+  here,
+  checkout,
+  apache,
+  models,
+  encoder,
+  vendored,
+}) {
   const listed = packages(moduleIds);
   const fonts = JSON.parse(readFileSync(path.join(here, "licences/fonts.json"), "utf8"));
   const ofl = readFileSync(path.join(checkout, "apps/web/public/fonts/fraunces-OFL.txt"), "utf8");
@@ -89,6 +168,11 @@ export function writeNotices({ out, moduleIds, here, checkout, apache, models })
       ([name, item]) =>
         `### ${name} (${item.licence || "licence not declared"})\n\n${item.texts.join("\n\n")}`,
     ),
+    "## Copyleft components",
+    readFileSync(path.join(here, "licences/copyleft.txt"), "utf8").trim(),
+    "## GNU Lesser General Public License 2.1 (FFmpeg)",
+    readFileSync(path.join(encoder, "licenses/ffmpeg/LICENSE.md"), "utf8").trim(),
+    readFileSync(path.join(encoder, "licenses/ffmpeg/COPYING.LGPLv2.1"), "utf8").trim(),
     "## MIT License",
     MIT_TEXT,
     "## Models, runtimes and typefaces",
@@ -108,7 +192,8 @@ export function writeNotices({ out, moduleIds, here, checkout, apache, models })
   return {
     count: listed.length,
     attention: listed
-      .filter(([, item]) => item.bare || /GPL|SSPL|BUSL/u.test(item.licence))
+      .filter(([, item]) => item.bare)
       .map(([name, item]) => `${name} (${item.licence || "?"})`),
+    refused: [...refusedPackages(listed), ...refusedFiles([out, ...vendored])],
   };
 }

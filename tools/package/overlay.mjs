@@ -17,15 +17,7 @@ const amble = path.resolve(process.argv[2]);
 const target = path.join(amble, "app/extensions/video-editor");
 
 // Files that belong to this repository and are not part of the add-on's folder.
-const OWN = new Set([
-  ".gitignore",
-  "CONTRIBUTING.md",
-  "NOTICE",
-  "SECURITY.md",
-  "THIRD-PARTY-NOTICES.md",
-  "docs/FEATURES.md",
-  "vendor/LICENSE-eigen-MPL-2.0.txt",
-]);
+const OWN = new Set([".gitignore", "CONTRIBUTING.md", "NOTICE", "SECURITY.md", "docs/FEATURES.md"]);
 
 const tracked = execFileSync("git", ["-C", root, "ls-files", "-z"])
   .toString()

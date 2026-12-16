@@ -789,7 +789,8 @@ per-extension MCP server.
 - No runtime dependencies. The media engine is the viewing client's own canvas,
   media elements and `MediaRecorder`, behind `client/media.ts` and `client/composition.ts`.
   Any future engine would be added here only, after its own
-  license review. Do not add FFmpeg core/WASM or any GPL/LGPL-uncertain runtime.
+  license review. Do not add FFmpeg core/WASM or any GPL/LGPL-uncertain runtime (the desktop
+  editor's two approved exceptions are listed under _Copyleft components_ in `NOTICE.md`).
 - `demo/README.md` is a documented placeholder: no screenshots exist because the
   extension has not run end to end on an installed host.
 - The Extensions catalogue entry lives in the Extensions feature's `built-catalog.json`

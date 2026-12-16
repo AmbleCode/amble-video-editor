@@ -64,6 +64,7 @@ for (const required of [
   "LICENSE",
   "LICENSE-openreel",
   "NOTICE.md",
+  "THIRD-PARTY-NOTICES.md",
   "editor-web/manifest.json",
   "editor-web/LICENSE.txt",
   "editor-web/THIRD-PARTY-NOTICES.txt",
