@@ -588,9 +588,9 @@ try {
     });
     const seen = {};
     for (const [name, call] of [
-      ["screen", "navigator.mediaDevices.getDisplayMedia({ video: true })"],
-      ["camera", "navigator.mediaDevices.getUserMedia({ video: true })"],
-      ["camera and microphone", "navigator.mediaDevices.getUserMedia({ video: true, audio: true })"],
+      ["screen", "screen"],
+      ["camera", "camera"],
+      ["camera and microphone", "both"],
     ]) {
       await electron.evaluate(() => {
         globalThis.probe.length = 0;
@@ -600,7 +600,13 @@ try {
           document.addEventListener(
             "click",
             () =>
-              eval(code).then(
+              ({
+                screen: () => navigator.mediaDevices.getDisplayMedia({ video: true }),
+                camera: () => navigator.mediaDevices.getUserMedia({ video: true }),
+                both: () => navigator.mediaDevices.getUserMedia({ video: true, audio: true }),
+              })
+                [code]()
+                .then(
                 (stream) => {
                   stream.getTracks().forEach((track) => track.stop());
                   done("allowed");
