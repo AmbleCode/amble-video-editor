@@ -24,8 +24,10 @@ export async function launchApp({ executable, env, log, require, debugPort, pati
   child.stdout.on("data", keep);
   child.stderr.on("data", keep);
 
+  // A process the system killed has a signal and no exit code.
+  const ended = () => child.exitCode !== null || child.signalCode !== null;
   const stop = () => {
-    if (child.exitCode !== null) return;
+    if (ended()) return;
     // Only the process started here, and what it started.
     if (process.platform === "win32") {
       spawnSync("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"]);
@@ -37,7 +39,7 @@ export async function launchApp({ executable, env, log, require, debugPort, pati
   const end = Date.now() + patience;
   async function until(what, attempt) {
     for (;;) {
-      if (child.exitCode !== null) throw new Error(`the app exited with ${child.exitCode}`);
+      if (ended()) throw new Error(`the app exited with ${child.exitCode ?? child.signalCode}`);
       const value = await attempt();
       if (value) return value;
       if (Date.now() > end) {
