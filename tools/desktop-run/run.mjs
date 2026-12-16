@@ -563,68 +563,6 @@ try {
     });
     return `${after} clips`;
   });
-  // Last, because it replaces the app's own handlers: what does Electron tell the main process?
-  await check("diagnostic: what a screen and a camera request look like to the main process", async () => {
-    await reloadEditor();
-    await electron.evaluate(({ session }) => {
-      globalThis.probe = [];
-      const target = session.defaultSession;
-      const note = (kind, permission, details) =>
-        globalThis.probe.push(
-          kind + " " + permission + " " + JSON.stringify(details, (_key, value) => (typeof value === "object" && value && "processId" in value ? "frame" : value)).slice(0, 300),
-        );
-      target.setPermissionCheckHandler((_contents, permission, origin, details) => {
-        note("check", permission, { origin, ...details });
-        return true;
-      });
-      target.setPermissionRequestHandler((_contents, permission, callback, details) => {
-        note("request", permission, details);
-        callback(true);
-      });
-      target.setDisplayMediaRequestHandler((request, callback) => {
-        globalThis.probe.push("display gesture=" + request.userGesture + " video=" + request.videoRequested + " audio=" + request.audioRequested + " " + request.frame?.url);
-        callback({});
-      });
-    });
-    const seen = {};
-    for (const [name, call] of [
-      ["screen", "screen"],
-      ["camera", "camera"],
-      ["camera and microphone", "both"],
-    ]) {
-      await electron.evaluate(() => {
-        globalThis.probe.length = 0;
-      });
-      await frame().evaluate((code) => {
-        window.__probe = new Promise((done) => {
-          document.addEventListener(
-            "click",
-            () =>
-              ({
-                screen: () => navigator.mediaDevices.getDisplayMedia({ video: true }),
-                camera: () => navigator.mediaDevices.getUserMedia({ video: true }),
-                both: () => navigator.mediaDevices.getUserMedia({ video: true, audio: true }),
-              })
-                [code]()
-                .then(
-                (stream) => {
-                  stream.getTracks().forEach((track) => track.stop());
-                  done("allowed");
-                },
-                (error) => done(error.name + ": " + error.message),
-              ),
-            { once: true },
-          );
-        });
-      }, call);
-      await frame().locator("body").click({ position: { x: 5, y: 5 } });
-      const answer = await frame().evaluate(() =>
-        Promise.race([window.__probe, new Promise((done) => setTimeout(() => done("no answer"), 10_000))]),
-      );
-      seen[name] = { answer, calls: await electron.evaluate(() => globalThis.probe.slice()) };
-    }
-    throw new Error(JSON.stringify(seen));
-  });
   await check("narrow window: nothing in the editor is cut off", async () => {
     await resize(1100, 800);
     await page.waitForTimeout(2000);
