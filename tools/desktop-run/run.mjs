@@ -2,10 +2,16 @@
 // answers the recording dialogs, records, saves, downloads, copies, and runs the editing proofs.
 //
 //   node tools/desktop-run/run.mjs --amble <built checkout> --release <release repository> --out <folder>
+//     [--only <pattern>] [--size <width>x<height>]
 //
 // The app must be built with `-c.electronFuses.enableNodeCliInspectArguments=true`, which is the
 // only difference from the shipped build: it lets this script answer native dialogs and choose
 // where downloads land. Everything runs in temporary homes, away from any installed Amble.
+//
+// To work on one check, name it: --only "import video|automatic captions" runs the checks whose
+// names match, in minutes. --size 1024x684 gives the window the hosted Mac runner's screen allows.
+// On an Apple Silicon Mac the unsigned build has to be signed again before it starts, because
+// setting the fuse changes a signed file: codesign --force --deep --sign - "<the .app>".
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -19,8 +25,16 @@ import { launchApp } from "./app.mjs";
 import { proveFeatures } from "../editor-ui/smoke/features.mjs";
 
 const { values } = parseArgs({
-  options: { amble: { type: "string" }, release: { type: "string" }, out: { type: "string" } },
+  options: {
+    amble: { type: "string" },
+    release: { type: "string" },
+    out: { type: "string" },
+    only: { type: "string" },
+    size: { type: "string", default: "1600x950" },
+  },
 });
+const only = values.only ? new RegExp(values.only, "iu") : null;
+const [windowWidth, windowHeight] = values.size.split("x").map(Number);
 const app = path.join(path.resolve(values.amble), "app");
 const releaseRepository = path.resolve(values.release);
 const out = path.resolve(values.out);
@@ -168,14 +182,8 @@ try {
       },
       [width, height],
     );
-  await resize(1600, 950);
-  // A Mac runner's screen is about 1024 px wide, and a window cannot be larger than it. Zooming
-  // out gives the editor the room it has on a normal screen.
-  if (process.platform === "darwin") {
-    await electron.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(0.6);
-    });
-  }
+  // A screen smaller than this holds the window to its own size: 1024 by 684 on the Mac runner.
+  await resize(windowWidth, windowHeight);
   await page.waitForFunction(() => document.querySelector("#root")?.childElementCount > 0);
   for (;;) {
     const status = await page
@@ -258,12 +266,32 @@ try {
     return { ok: answer.ok && result?.ok !== false, result: result ?? answer.error };
   }
 
-  async function ready() {
-    const until = Date.now() + 180_000;
+  // What the editor tells its panel: that the saved project is open, and how each save ended.
+  // The panel hands over agent calls only once it is open. Before that the editor holds an empty
+  // project and would answer for that one, so these calls wait for the same word.
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    window.editorSignals = { opened: 0, save: null };
+    addEventListener("message", (event) => {
+      const data = event.data;
+      if (data?.channel !== "amble-video-editor") return;
+      if (data.type === "ready") window.editorSignals.opened += 1;
+      if (data.type === "status") window.editorSignals.save = data.state;
+    });
+  });
+  const signals = () => page.evaluate(() => window.editorSignals ?? { opened: 0, save: null });
+
+  /** Waits until the editor has opened its project more often than `opened` times in this page. */
+  async function ready(opened = 0) {
+    // A large project takes a while to come back from the computer.
+    const until = Date.now() + 300_000;
     await page.locator('iframe[title="Video editor"]').first().waitFor({ timeout: 180_000 });
     for (;;) {
-      if (frame() && (await run("get_editor_state", {}, 5000)).ok) break;
-      if (Date.now() > until) throw new Error("the editor did not become ready");
+      const open = (await signals()).opened > opened;
+      if (open && frame() && (await run("get_editor_state", {}, 5000)).ok) break;
+      if (Date.now() > until) {
+        throw new Error(open ? "the editor did not answer" : "the editor did not open its project");
+      }
       await page.waitForTimeout(1000);
     }
     await page.waitForTimeout(2000);
@@ -295,11 +323,12 @@ try {
   report("the editor opens in a workspace tab, framed from its own origin", true, frame().url());
 
   const reloadEditor = async () => {
+    const { opened } = await signals();
     await frame()
       .evaluate(() => location.reload())
       .catch(() => undefined);
     await page.waitForTimeout(3000);
-    await ready();
+    await ready(opened);
   };
   const answer = (...list) =>
     electron.evaluate((_electronModules, next) => {
@@ -319,6 +348,7 @@ try {
       }
     }, constraints);
   async function check(label, proof) {
+    if (only && !only.test(label)) return;
     try {
       report(label, true, (await proof()) ?? "");
     } catch (error) {
@@ -496,13 +526,12 @@ try {
   });
   // The workspace's computer is this one, so a render is read where the editor says it is.
   const readExport = async (file) => file;
-  await proveFeatures({ page, frame, run, takeDownload, readExport, folder: out, report });
+  await proveFeatures({ page, frame, run, takeDownload, readExport, folder: out, report, only });
 
   await check("save: the large media reaches the computer's storage", async () => {
+    // Only what the add-on stored: the app's own downloads into this home are larger still.
     const large = () =>
-      filesUnder(home).filter(
-        (item) => item.bytes >= 200_000_000 && !item.file.startsWith(path.join(home, "project")),
-      );
+      filesUnder(path.join(home, "plugin-data")).filter((item) => item.bytes >= 200_000_000);
     const until = Date.now() + 180_000;
     while (!large().length) {
       expect(Date.now() < until, "no file of 200 MB was saved");
@@ -511,39 +540,25 @@ try {
     return path.relative(home, large()[0].file);
   });
   await check("save: the project is there after the app reloads", async () => {
-    const count = async () => (await run("get_editor_state")).result?.data?.clipCount;
-    // The editor says when everything is stored; a large file takes a while.
-    await frame()
-      .getByText(/^Saved/u)
-      .first()
-      .waitFor({ timeout: 120_000 })
-      .catch(() => undefined);
-    await page.waitForTimeout(8000);
     const state = async () => {
       const data = (await run("get_editor_state")).result?.data ?? {};
-      return { clips: data.clipCount, name: data.projectName ?? data.name, id: data.projectId };
+      return { clips: data.clipCount, media: data.mediaCount };
     };
-    const stored = () =>
-      filesUnder(home)
-        .filter((item) => /video|editor|project/iu.test(item.file) && item.bytes < 100_000_000)
-        .map((item) => `${path.relative(home, item.file)} ${item.bytes}`)
-        .slice(-12);
-    const before = await count();
-    const wasThen = await state();
-    const filesThen = stored();
+    // A tool call is answered once the editor has stored what changed, the large file included,
+    // and the editor has told its panel how that save ended.
+    const before = await state();
+    const { save } = await signals();
+    expect(save === "saved", { before, save, problem: "the editor's last save did not finish" });
     await page.reload();
+    // Back as soon as the editor says the project is open: no settling time, nothing asked twice.
     await openTab();
-    await page.waitForTimeout(5000);
-    const after = await count();
-    expect(before > 0 && after === before, {
+    const after = await state();
+    expect(before.clips > 0 && after.clips === before.clips && after.media === before.media, {
       before,
       after,
-      wasThen,
-      now: await state(),
-      filesThen,
       tabs: await page.locator('iframe[title="Video editor"]').count(),
     });
-    return `${after} clips`;
+    return `${after.clips} clips, ${after.media} media`;
   });
   await check("narrow window: nothing in the editor is cut off", async () => {
     await resize(1100, 800);
