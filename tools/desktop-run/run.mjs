@@ -80,7 +80,7 @@ const env = {
   PASEO_LISTEN: listen,
   PASEO_ELECTRON_USER_DATA_DIR: userData,
   // A made-up camera and microphone: runners have none.
-  PASEO_ELECTRON_FLAGS: `${process.platform === "darwin" ? "--force-device-scale-factor=0.6 " : ""}${process.platform === "linux" ? "--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist " : ""}--use-fake-device-for-media-stream --remote-debugging-address=127.0.0.1 --remote-debugging-port=${debugPort}`,
+  PASEO_ELECTRON_FLAGS: `${process.platform === "linux" ? "--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist " : ""}--use-fake-device-for-media-stream --remote-debugging-address=127.0.0.1 --remote-debugging-port=${debugPort}`,
 };
 
 const results = [];
@@ -201,6 +201,13 @@ try {
       [width, height],
     );
   await resize(1600, 950);
+  // A Mac runner's screen is about 1024 px wide, and a window cannot be larger than it. Zooming
+  // out gives the editor the room it has on a normal screen.
+  if (process.platform === "darwin") {
+    await electron.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(0.6);
+    });
+  }
   await page.waitForFunction(() => document.querySelector("#root")?.childElementCount > 0);
   for (;;) {
     const status = await page
