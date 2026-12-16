@@ -81,9 +81,11 @@ function wave(seconds) {
  * to this computer, and `readExport` fetches a render saved on the workspace's computer; both
  * return a local file.
  */
-export async function proveFeatures({ page, frame, run, takeDownload, readExport, folder, report }) {
+export async function proveFeatures({ page, frame, run, takeDownload, readExport, folder, report, only }) {
 
   async function feature(name, proof) {
+    // A chosen few, for working on one check; later checks use what "import video and audio" made.
+    if (only && !only.test(name)) return;
     try {
       const detail = await proof();
       report(name, true, detail ?? "");
@@ -205,9 +207,32 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     });
     await tool("switch_angle", { atTime: 21, angle: 2 });
   });
+  /**
+   * A clip on the timeline, by the start of its name. The timeline keeps only the clips near its
+   * view in the page, so on a small screen a later clip is not there until the timeline is
+   * scrolled to it, as a person would. Looking for the name anywhere would then find the media bin.
+   */
+  async function timelineClip(clipName) {
+    const clip = frame()
+      .getByRole("button", { name: new RegExp(`^Select (text )?clip ${clipName}`, "u") })
+      .last();
+    if (await clip.count()) return clip;
+    const lanes = frame().getByTestId("timeline-tracks-scroll");
+    const at = () => lanes.evaluate((element) => element.scrollLeft);
+    await lanes.hover();
+    await page.mouse.wheel(-(await at()), 0);
+    for (let before = -1; !(await clip.count()); ) {
+      const now = await at();
+      if (now === before) throw new Error(`no clip named ${clipName} is on the timeline`);
+      before = now;
+      await page.mouse.wheel(200, 0);
+      await page.waitForTimeout(300);
+    }
+    return clip;
+  }
   /** Selects a clip on the timeline, then opens one of the inspector's tabs and sections. */
   async function inspect(clipName, tab, ...sections) {
-    await frame().getByText(clipName, { exact: false }).last().click();
+    await (await timelineClip(clipName)).click();
     if (tab) {
       await frame()
         .getByRole("tab", { name: tab, exact: true })
@@ -286,9 +311,15 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
       .waitFor({ timeout: 15_000 })
       .catch(() => undefined);
     for (let last = "", since = Date.now(); ; await page.waitForTimeout(2000)) {
-      const bar = frame().getByTestId("sound-library-progress");
-      if (!(await bar.count())) break;
-      const now = (await bar.getAttribute("aria-valuenow")) ?? "?";
+      // Read in one step: the bar leaves the page when the last effect is made, and a second
+      // look for it would then wait for a bar that is not coming back.
+      const now = await frame().evaluate(
+        () =>
+          document
+            .querySelector('[data-testid="sound-library-progress"]')
+            ?.getAttribute("aria-valuenow") ?? null,
+      );
+      if (now === null) break;
       if (now !== last) [last, since] = [now, Date.now()];
       if (Date.now() - since > 180_000) throw new Error(`sound effects stalled at ${now}`);
     }
