@@ -17,24 +17,33 @@ distributed unmodified with their notices. Versions, build command and SHA-256 h
 
 ## Eigen (Mozilla Public License 2.0)
 
-`vendor/ort-wasm-simd-threaded.wasm` (ONNX Runtime Web 1.31.1) statically contains
-[Eigen](https://eigen.tuxfamily.org/), which is licensed under the Mozilla Public License 2.0.
+Three WebAssembly files in this add-on statically contain
+[Eigen](https://gitlab.com/libeigen/eigen), which is licensed under the Mozilla Public License 2.0.
+The owner approved this for the Video editor add-on only (2026-12-17). Eigen is not in the Amble app
+or its installers.
 
 > This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 > of the MPL was not distributed with this file, You can obtain one at
 > https://mozilla.org/MPL/2.0/.
 
-- Full licence text: [vendor/LICENSE-eigen-MPL-2.0.txt](vendor/LICENSE-eigen-MPL-2.0.txt), also
-  reproduced in [vendor/ThirdPartyNotices-onnxruntime.txt](vendor/ThirdPartyNotices-onnxruntime.txt).
-- Eigen source code: https://gitlab.com/libeigen/eigen. The revision is the one ONNX Runtime
-  1.31.1 selects in its `cmake/deps.txt`.
-- Amble has not modified Eigen or the binary. MPL-2.0 applies to Eigen's files only; it does not
+| File                                                         | Runtime                         | Exact Eigen source                                                                                                                                           |
+| ------------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `editor-web/ort/ort-wasm-simd-threaded.jsep.wasm`            | onnxruntime-web 1.22.0-dev      | [`1d8b82b07408`](https://gitlab.com/libeigen/eigen/-/archive/1d8b82b0740839c0de7f1242a3585e3390ff5f33/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33.tar.gz) |
+| `editor-web/vendor/mediapipe/wasm/vision_wasm_internal.wasm` | @mediapipe/tasks-vision 0.10.35 | [`4c38131a1680`](https://gitlab.com/libeigen/eigen/-/archive/4c38131a16803130b66266a912029504f2cf23cd/eigen-4c38131a16803130b66266a912029504f2cf23cd.tar.gz) |
+| `vendor/ort-wasm-simd-threaded.wasm`                         | onnxruntime-web 1.31.1          | [`1d8b82b07408`](https://gitlab.com/libeigen/eigen/-/archive/1d8b82b0740839c0de7f1242a3585e3390ff5f33/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33.tar.gz) |
+
+- Full licence text: [vendor/LICENSE-eigen-MPL-2.0.txt](vendor/LICENSE-eigen-MPL-2.0.txt), also in
+  `editor-web/THIRD-PARTY-NOTICES.txt`.
+- Amble has not modified Eigen or these files. MPL-2.0 applies to Eigen's files only; it does not
   extend to the rest of this repository.
+- ONNX Runtime 1.31.1 applies
+  [two patches](https://github.com/microsoft/onnxruntime/tree/6af1a932e2286d5c58166085d24c68783033edee/cmake/patches/eigen) to Eigen when it builds.
+  They change only IBM s390x and big-endian code, which a WebAssembly build does not compile.
 
 ## ONNX Runtime and ONNX Runtime Web (MIT)
 
-- Source code: https://github.com/microsoft/onnxruntime (tag `v1.31.1`). When checked on
-  2026-12-02 that address returned 404. Microsoft also offers the source of the third-party
+- Source code: https://github.com/microsoft/onnxruntime (tag `v1.31.1`, commit
+  `6af1a932e2286d5c58166085d24c68783033edee`). Microsoft also offers the source of the third-party
   components in the binary, as described at the top of
   [vendor/ThirdPartyNotices-onnxruntime.txt](vendor/ThirdPartyNotices-onnxruntime.txt).
 - Package: https://www.npmjs.com/package/onnxruntime-web/v/1.31.1

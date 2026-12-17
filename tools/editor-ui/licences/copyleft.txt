@@ -1,6 +1,8 @@
-Two components in this add-on are copyleft. The owner of Amble approved them for the Video editor
-add-on only, on 2026-12-16. Neither is part of the Amble app or its installers. Amble's own code
-stays under the Apache License 2.0; the licences below apply only to the files they cover.
+Three components in this add-on are copyleft. The owner of Amble approved them for the Video editor
+add-on only: mediabunny and @mediabunny/aac-encoder on 2026-12-16, and Eigen inside the ONNX Runtime
+and MediaPipe WebAssembly files on 2026-12-17. None is part of the Amble app or its installers.
+Amble's own code stays under the Apache License 2.0; the licences below apply only to the files they
+cover.
 
 ### mediabunny 1.25.3 (Mozilla Public License 2.0)
 
@@ -42,8 +44,29 @@ Replacing the LGPL part with your own version:
 You may modify these libraries for your own use and reverse engineer them to debug your changes.
 No term of this add-on restricts that.
 
-## Other copyleft code inside runtimes
+### Eigen (Mozilla Public License 2.0), inside three WebAssembly files
 
-ONNX Runtime (ort/ and the add-on's vendor/) and the MediaPipe Tasks Vision runtime
-(vendor/mediapipe/) are WebAssembly builds that contain Eigen, a C++ linear algebra library under
-the Mozilla Public License 2.0, unmodified. Source: https://gitlab.com/libeigen/eigen
+Eigen is a C++ linear algebra library (https://gitlab.com/libeigen/eigen). It is compiled, unmodified
+by Amble, into the runtimes below, which ship exactly as their publishers built them. The MPL-2.0
+text is printed below under "Mozilla Public License 2.0 (Eigen)".
+
+ort/ort-wasm-simd-threaded.jsep.wasm (in this folder)
+  onnxruntime-web 1.22.0-dev.20250409-89f8206ba4, built from ONNX Runtime commit
+  89f8206ba4f1c22c39e0297fb55272e8ce8cd7d0
+  SHA-256 c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39
+  Eigen source: https://gitlab.com/libeigen/eigen/-/archive/1d8b82b0740839c0de7f1242a3585e3390ff5f33/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33.tar.gz
+
+vendor/mediapipe/wasm/vision_wasm_internal.wasm (in this folder)
+  @mediapipe/tasks-vision 0.10.35
+  SHA-256 6a5c64584c2ab61c763b6e204afbdbc7ce1caf7f5216187322bca8df94f646bc
+  Eigen source: https://gitlab.com/libeigen/eigen/-/archive/4c38131a16803130b66266a912029504f2cf23cd/eigen-4c38131a16803130b66266a912029504f2cf23cd.tar.gz
+  (the revision named by the WORKSPACE file of MediaPipe's v0.10.35 tag)
+
+vendor/ort-wasm-simd-threaded.wasm (in the add-on folder)
+  onnxruntime-web 1.31.1, built from ONNX Runtime commit
+  6af1a932e2286d5c58166085d24c68783033edee
+  SHA-256 4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d
+  Eigen source: https://gitlab.com/libeigen/eigen/-/archive/1d8b82b0740839c0de7f1242a3585e3390ff5f33/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33.tar.gz
+  ONNX Runtime applies two patches to Eigen when it builds this release. They change only IBM s390x
+  and big-endian code, which a WebAssembly build does not compile:
+  https://github.com/microsoft/onnxruntime/tree/6af1a932e2286d5c58166085d24c68783033edee/cmake/patches/eigen

@@ -1,5 +1,6 @@
 // Writes the notices for everything the built editor interface actually contains: the packages
 // the bundler reported, the shipped font families and the bundled artwork and models.
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -32,6 +33,36 @@ export const APPROVED = {
   "mediabunny@1.25.3": "MPL-2.0",
 };
 
+/**
+ * Eigen (MPL-2.0) may be compiled, unmodified, into the ONNX Runtime and MediaPipe WebAssembly
+ * (owner decision 2026-12-17, this add-on only). The approval is for these exact files: another
+ * file, or other bytes under the same name, is refused.
+ */
+export const EIGEN_FILES = [
+  {
+    file: "ort/ort-wasm-simd-threaded.jsep.wasm",
+    sha256: "c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39",
+    eigen: "1d8b82b0740839c0de7f1242a3585e3390ff5f33",
+  },
+  {
+    file: "vendor/mediapipe/wasm/vision_wasm_internal.wasm",
+    sha256: "6a5c64584c2ab61c763b6e204afbdbc7ce1caf7f5216187322bca8df94f646bc",
+    eigen: "4c38131a16803130b66266a912029504f2cf23cd",
+  },
+  {
+    file: "vendor/ort-wasm-simd-threaded.wasm",
+    sha256: "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+    eigen: "1d8b82b0740839c0de7f1242a3585e3390ff5f33",
+  },
+];
+
+function approvedEigen(name, bytes) {
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  return EIGEN_FILES.some(
+    (item) => item.sha256 === sha256 && (name === item.file || name.endsWith(`/${item.file}`)),
+  );
+}
+
 export function permissive(expression) {
   return expression
     .replace(/[()]/gu, "")
@@ -45,15 +76,19 @@ export function refusedPackages(listed) {
     .map(([name, item]) => `${name} (${item.licence || "licence not declared"})`);
 }
 
-// Code compiled into a shipped file, which no package's declared licence shows. `approvedIn` names
-// the only files where the owner approved it.
+// Code compiled into a shipped file, which no package's declared licence shows. `approved` says
+// whether the owner approved it in that file.
 const EMBEDDED = [
   {
     component: "FFmpeg (LGPL-2.1-or-later)",
     marker: /Lavc\d+\.\d+|Lavf\d+\.\d+/u,
-    approvedIn: /(?:^|\/)assets\/mediabunny-aac-encoder-[^/]*\.js$/u,
+    approved: (name) => /(?:^|\/)assets\/mediabunny-aac-encoder-[^/]*\.js$/u.test(name),
   },
-  { component: "Eigen (MPL-2.0)", marker: /Eigen::|N5Eigen|Eigen:\s+YES/u },
+  {
+    component: "Eigen (MPL-2.0)",
+    marker: /Eigen::|N5Eigen|Eigen:\s+YES/u,
+    approved: approvedEigen,
+  },
   { component: "LAME (LGPL-2.0-or-later)", marker: /LAME3\.\d+/u },
   { component: "x264 (GPL-2.0-or-later)", marker: /x264 - core/u },
 ];
@@ -71,9 +106,10 @@ export function refusedFiles(folders) {
         refused.push(`FFmpeg core (GPL-2.0-or-later) as ${name}`);
       }
       if (!/\.(?:js|mjs|wasm)$/u.test(name)) continue;
-      const content = readFileSync(file, "latin1");
-      for (const { component, marker, approvedIn } of EMBEDDED) {
-        if (marker.test(content) && !approvedIn?.test(name))
+      const bytes = readFileSync(file);
+      const content = bytes.toString("latin1");
+      for (const { component, marker, approved } of EMBEDDED) {
+        if (marker.test(content) && !approved?.(name, bytes))
           refused.push(`${component} in ${name}`);
       }
     }
@@ -173,6 +209,8 @@ export function writeNotices({
     "## GNU Lesser General Public License 2.1 (FFmpeg)",
     readFileSync(path.join(encoder, "licenses/ffmpeg/LICENSE.md"), "utf8").trim(),
     readFileSync(path.join(encoder, "licenses/ffmpeg/COPYING.LGPLv2.1"), "utf8").trim(),
+    "## Mozilla Public License 2.0 (Eigen)",
+    readFileSync(path.join(here, "../../vendor/LICENSE-eigen-MPL-2.0.txt"), "utf8").trim(),
     "## MIT License",
     MIT_TEXT,
     "## Models, runtimes and typefaces",

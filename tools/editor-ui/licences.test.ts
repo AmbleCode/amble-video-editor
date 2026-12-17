@@ -1,15 +1,17 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { APPROVED, permissive, refusedFiles, refusedPackages } from "./licences.mjs";
+import { APPROVED, EIGEN_FILES, permissive, refusedFiles, refusedPackages } from "./licences.mjs";
 
 const made: string[] = [];
 afterEach(() => {
   for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true });
 });
 
-function folder(files: Record<string, string>): string {
+function folder(files: Record<string, string | Buffer>): string {
   const root = path.join(mkdtempSync(path.join(os.tmpdir(), "licences-")), "editor-web");
   made.push(path.dirname(root));
   for (const [name, content] of Object.entries(files)) {
@@ -58,6 +60,23 @@ describe("code compiled into shipped files", () => {
     ]);
   });
 
+  it("allows Eigen only in the approved runtime files, byte for byte", () => {
+    const shipped = fileURLToPath(new URL("../../vendor", import.meta.url));
+    expect(refusedFiles([shipped])).toEqual([]);
+
+    const runtime = readFileSync(path.join(shipped, "ort-wasm-simd-threaded.wasm"));
+    const moved = folder({ "ort/copy.wasm": runtime });
+    const changed = folder({
+      "vendor/ort-wasm-simd-threaded.wasm": Buffer.concat([runtime, Buffer.from([0])]),
+      "vendor/mediapipe/wasm/vision_wasm_internal.wasm": "N5Eigen19ThreadPoolInterfaceE",
+    });
+    expect(refusedFiles([moved, changed])).toEqual([
+      "Eigen (MPL-2.0) in editor-web/ort/copy.wasm",
+      "Eigen (MPL-2.0) in editor-web/vendor/mediapipe/wasm/vision_wasm_internal.wasm",
+      "Eigen (MPL-2.0) in editor-web/vendor/ort-wasm-simd-threaded.wasm",
+    ]);
+  });
+
   it("refuses what a permissive package declaration would hide", () => {
     const root = folder({
       "ort/runtime.wasm": "N5Eigen19ThreadPoolInterfaceE Eigen::Tensor",
@@ -90,4 +109,23 @@ it("the written notices name the pinned versions", () => {
     expect(text).toContain(mediabunny.version);
     expect(text).toContain(ffmpeg.commit.slice(0, 12));
   }
+});
+
+it("the notices name each approved Eigen file, its bytes and its source", () => {
+  const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
+  const built = read("./licences/copyleft.txt");
+  const listed = [read("../../NOTICE.md"), read("../../THIRD-PARTY-NOTICES.md")];
+  for (const { file, sha256, eigen } of EIGEN_FILES) {
+    expect(built).toContain(file);
+    expect(built).toContain(sha256);
+    expect(built).toContain(`/-/archive/${eigen}/`);
+    for (const text of listed) {
+      expect(text).toContain(file);
+      expect(text).toContain(eigen.slice(0, 12));
+    }
+  }
+  const vendored = readFileSync(
+    new URL("../../vendor/ort-wasm-simd-threaded.wasm", import.meta.url),
+  );
+  expect(createHash("sha256").update(vendored).digest("hex")).toBe(EIGEN_FILES[2].sha256);
 });

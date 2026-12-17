@@ -3,11 +3,11 @@
 Video editor is an Amble extension downloaded on demand from Settings > Plugins. It is not part
 of the mobile app, and it can be disabled or removed.
 
-## Copyleft components (owner decision 2026-12-16)
+## Copyleft components (owner decisions 2026-12-16 and 2026-12-17)
 
-The built desktop editor interface (`editor-web/`) contains two copyleft components. The owner
-approved these two, for this add-on only, on the condition that they do not affect the Amble
-product and that Amble's own code stays Apache-2.0. Neither is in the Amble app or its installers;
+This add-on contains three copyleft components. The owner
+approved these three, for this add-on only, on the condition that they do not affect the Amble
+product and that Amble's own code stays Apache-2.0. None is in the Amble app or its installers;
 Amble downloads this add-on separately, when a person asks for it.
 
 | Component                                                                                        | Version | Licence                                                                   | Corresponding source, shipped in the add-on                                                              |
@@ -22,8 +22,18 @@ not permissively licensed, and on the FFmpeg, Eigen, LAME and x264 markers it lo
 script and WebAssembly files. Fonts and emoji artwork keep their own font and CC-BY licences, listed
 in the same notices file.
 
-**Not covered by that decision:** Eigen (MPL-2.0), compiled into the ONNX Runtime and MediaPipe
-WebAssembly files in `editor-web/` and `vendor/`. The build refuses it until the owner decides.
+**Eigen (MPL-2.0), approved 2026-12-17**, compiled unmodified into these three files and no others.
+The build pins each by SHA-256 and refuses Eigen anywhere else.
+
+| File                                                         | Eigen revision (https://gitlab.com/libeigen/eigen) |
+| ------------------------------------------------------------ | -------------------------------------------------- |
+| `editor-web/ort/ort-wasm-simd-threaded.jsep.wasm`            | `1d8b82b0740839c0de7f1242a3585e3390ff5f33`         |
+| `editor-web/vendor/mediapipe/wasm/vision_wasm_internal.wasm` | `4c38131a16803130b66266a912029504f2cf23cd`         |
+| `vendor/ort-wasm-simd-threaded.wasm`                         | `1d8b82b0740839c0de7f1242a3585e3390ff5f33`         |
+
+The licence text, source archive addresses and the patches ONNX Runtime applies to code a
+WebAssembly build does not compile are in `THIRD-PARTY-NOTICES.md` and in
+`editor-web/THIRD-PARTY-NOTICES.txt`.
 
 ## The desktop editor interface (`editor-web/`, 2026-12-14)
 
@@ -147,13 +157,10 @@ What is **not** here: `sharp` (an image library whose binaries include LGPL libv
 an empty stub in the browser build and is not shipped; `onnxruntime-node`, the WebGPU/JSEP
 WebAssembly and every native binary are absent. Nothing LGPL, GPL or AGPL is in `vendor/`.
 
-**Flagged for the owner.** The ONNX Runtime WebAssembly binary statically contains third-party
-code listed in Microsoft's `ThirdPartyNotices` (`vendor/ThirdPartyNotices-onnxruntime.txt`, kept
-verbatim). Most of it is permissive (BSD, Apache-2.0, MIT, zlib), but that file also reproduces the
-**Mozilla Public License 2.0** for Eigen. MPL-2.0 is file-level copyleft, not LGPL: redistributing the
-unmodified binary with its notice is allowed and does not affect the rest of this package, and
-Eigen's source is public, but the _runtime binary is therefore not purely MIT/Apache-2.0 code_. If
-that is not acceptable, delete `vendor/` and the feature reports itself unavailable.
+The ONNX Runtime WebAssembly binary statically contains third-party code listed in Microsoft's
+`ThirdPartyNotices` (`vendor/ThirdPartyNotices-onnxruntime.txt`, kept verbatim). Most of it is
+permissive (BSD, Apache-2.0, MIT, zlib). The exception is Eigen (MPL-2.0), which the owner approved;
+see _Copyleft components_ above.
 
 **Model** (downloaded on demand, never bundled): `Xenova/whisper-tiny.en`, the ONNX conversion of
 `openai/whisper-tiny.en`, revision `79fb389fc764e7c395bd330e9531d9d32ada7049`. Both model cards declare `license: apache-2.0`
