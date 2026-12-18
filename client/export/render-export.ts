@@ -159,11 +159,11 @@ export async function exportComposition(input: {
         videoBitsPerSecond: input.videoBitrate ?? DEFAULT_VIDEO_BITRATE,
         audioBitsPerSecond: input.audioBitrate ?? DEFAULT_AUDIO_BITRATE,
       });
-      next.ondataavailable = (event) => {
+      next.addEventListener("dataavailable", (event) => {
         if (event.data.size > 0) chunks.push(event.data);
-      };
-      next.onerror = () => reject(new Error("VIDEO_EDITOR_EXPORT_RECORDER"));
-      next.onstop = () => resolve(new browser.Blob(chunks, { type: mime }));
+      });
+      next.addEventListener("error", () => reject(new Error("VIDEO_EDITOR_EXPORT_RECORDER")));
+      next.addEventListener("stop", () => resolve(new browser.Blob(chunks, { type: mime })));
       next.start(500);
       recorderRef.current = next;
     });

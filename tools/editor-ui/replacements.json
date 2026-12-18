@@ -1,0 +1,29 @@
+{
+  "packages": {
+    "@paper-design/shaders": {
+      "version": "0.0.77",
+      "entry": "dist/index.js",
+      "tarball": "https://registry.npmjs.org/@paper-design/shaders/-/shaders-0.0.77.tgz",
+      "integrity": "sha512-y0mR3brBu6qvVgbnvBdXX3zL/hajdamkECLt8NbexaEc1L46W3a+ZIEwxu1NJ2/bqwxAgjJC0o2+4CAii5wp/w==",
+      "why": "The editor pins 0.0.76, which is under the PolyForm Shield licence. 0.0.77 is the same code under Apache-2.0."
+    },
+    "@mediabunny/aac-encoder": {
+      "version": "1.66.8",
+      "entry": "dist/bundles/mediabunny-aac-encoder.mjs",
+      "tarball": "https://registry.npmjs.org/@mediabunny/aac-encoder/-/aac-encoder-1.66.8.tgz",
+      "integrity": "sha512-5hmiSA0KRHbQh8K+xvVBIjzfLQUckiNPpv8Kw9DQ7tbj0xZlTHsx9VMblF11afxnHjcsYdIHQRh+MV5djPbFCA==",
+      "why": "The editor pins 1.35.1, whose build does not record which FFmpeg it was made from. This one does, which the LGPL's source requirement needs."
+    }
+  },
+  "sources": {
+    "mediabunny": {
+      "version": "1.25.3",
+      "tarball": "https://registry.npmjs.org/mediabunny/-/mediabunny-1.25.3.tgz",
+      "integrity": "sha512-+LDXv/kybsElRQCmMlrdbKmPNvegeIyouGeOUzW5DJ8+M56H4G6wyEL2AJ1A45UcOB+U62qJMV7tuFO9S7yA7g=="
+    },
+    "ffmpeg": {
+      "repository": "https://github.com/FFmpeg/FFmpeg",
+      "commit": "60a2818f76dcd1fee3155b1791304af104a0fc1b"
+    }
+  }
+}

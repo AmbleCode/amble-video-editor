@@ -3,7 +3,7 @@ import { clipName } from "../format";
 import { activeInspectorTab, INSPECTOR_TABS } from "../inspector";
 import { buildClipOperation, draftValidity, useClipDraft } from "../inspector/clip-draft";
 import { useEditorState, type EditorApi } from "../state";
-import { CLIP_INK, LAYOUT, clipColor, useEditorTheme, useStyles } from "../theme";
+import { CLIP_INK, clipColor, useEditorTheme, useStyles } from "../theme";
 import { Action, TabStrip } from "../ui";
 
 function kindLabel(kind: string): string {

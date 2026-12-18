@@ -16,6 +16,17 @@ OpenReel
   Used for: interface structure and styling in the files listed in README.md.
   No upstream file is copied verbatim and no upstream runtime is imported.
 
+The desktop editor interface (editor-web/, built by tools/editor-ui and never
+committed) is built from OpenReel v2.0.1, commit
+d6bbac4ff99ed810877aaaea314d58042a3733c8 (MIT), with Amble's entry point and
+the changes in tools/editor-ui/changes.mjs. The build writes the licences of
+everything it bundles to editor-web/LICENSE.txt and
+editor-web/THIRD-PARTY-NOTICES.txt. It includes mediabunny 1.25.3 (Mozilla
+Public License 2.0) and @mediabunny/aac-encoder 1.66.8 (Mozilla Public License
+2.0, with FFmpeg's AAC encoder under the GNU LGPL 2.1 or later); their source
+is in editor-web/source/. Its ONNX Runtime and MediaPipe WebAssembly files
+contain Eigen (MPL-2.0); see THIRD-PARTY-NOTICES.md.
+
 Vendored runtime for local auto-captions (vendor/, built outside this
 repository; versions, build command and SHA-256 in vendor/PROVENANCE.json)
   @huggingface/transformers 4.3.2  https://github.com/huggingface/transformers.js
@@ -25,7 +36,8 @@ repository; versions, build command and SHA-256 in vendor/PROVENANCE.json)
     The WebAssembly binary statically includes third-party code listed in
     vendor/ThirdPartyNotices-onnxruntime.txt (kept verbatim), including Eigen
     under the Mozilla Public License 2.0 (text in
-    vendor/LICENSE-eigen-MPL-2.0.txt; source at https://gitlab.com/libeigen/eigen).
+    vendor/LICENSE-eigen-MPL-2.0.txt; source at https://gitlab.com/libeigen/eigen,
+    commit 1d8b82b0740839c0de7f1242a3585e3390ff5f33).
     See THIRD-PARTY-NOTICES.md.
   Bundled into vendor/transformers-lyre.js:
     @huggingface/jinja 0.5.11 (MIT), @huggingface/tokenizers 0.2.0

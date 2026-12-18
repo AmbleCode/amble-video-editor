@@ -159,15 +159,19 @@ export function PreviewHandles({ api }: { api: EditorApi }) {
       corner: CORNERS.map((corner) =>
         make(
           () => {
-            const model = latest.current.model;
-            if (!model) return null;
-            const middle = centre(model);
+            const currentModel = latest.current.model;
+            if (!currentModel) return null;
+            const middle = centre(currentModel);
             const half = rotatePoint(
-              (corner.sx * model.base.w * model.transform.scale) / 2,
-              (corner.sy * model.base.h * model.transform.scale) / 2,
-              model.transform.rotation,
+              (corner.sx * currentModel.base.w * currentModel.transform.scale) / 2,
+              (corner.sy * currentModel.base.h * currentModel.transform.scale) / 2,
+              currentModel.transform.rotation,
             );
-            return { kind: "scale", model, start: { x: middle.x + half.x, y: middle.y + half.y } };
+            return {
+              kind: "scale",
+              model: currentModel,
+              start: { x: middle.x + half.x, y: middle.y + half.y },
+            };
           },
           (state, dx, dy) => {
             if (state.kind !== "scale") return;
@@ -178,14 +182,15 @@ export function PreviewHandles({ api }: { api: EditorApi }) {
       ),
       rotate: make(
         () => {
-          const model = latest.current.model;
-          if (!model) return null;
-          const middle = centre(model);
-          const arm = (model.base.h * model.transform.scale) / 2 + toCanvas(ROTATE_OFFSET);
-          const offset = rotatePoint(0, -arm, model.transform.rotation);
+          const currentModel = latest.current.model;
+          if (!currentModel) return null;
+          const middle = centre(currentModel);
+          const arm =
+            (currentModel.base.h * currentModel.transform.scale) / 2 + toCanvas(ROTATE_OFFSET);
+          const offset = rotatePoint(0, -arm, currentModel.transform.rotation);
           return {
             kind: "rotate",
-            model,
+            model: currentModel,
             start: { x: middle.x + offset.x, y: middle.y + offset.y },
           };
         },

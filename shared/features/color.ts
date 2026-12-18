@@ -179,7 +179,7 @@ const setColor = defineFeatureOperation(
         gamma: mergeWheel(current.gamma, patch.gamma),
         gain: mergeWheel(current.gain, patch.gain),
       };
-      const curves: NonNullable<ClipColor["curves"]> = { ...(current.curves ?? {}) };
+      const curves: NonNullable<ClipColor["curves"]> = { ...current.curves };
       for (const channel of CURVE_CHANNELS) {
         const incoming = patch.curves?.[channel];
         if (incoming === undefined) continue;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { withPositionIds } from "../list-keys";
 import { useEditorTheme } from "../theme";
 import { Action } from "../ui";
 import { Group, Note } from "../inspector/visual-controls";
@@ -15,9 +16,9 @@ function Bars({ counts, color, label }: { counts: number[]; color: string; label
       accessibilityLabel={label}
       style={{ flexDirection: "row", alignItems: "flex-end", height: BAR_HEIGHT, gap: 0 }}
     >
-      {counts.map((count, index) => (
+      {withPositionIds(counts, "bin").map(({ id, value: count }) => (
         <View
-          key={index}
+          key={id}
           style={{
             flex: 1,
             height: Math.max(count > 0 ? 1 : 0, (count / max) * BAR_HEIGHT),
@@ -64,11 +65,11 @@ export function ScopesGroup() {
           <Bars counts={scopes.histogram.b} color="#3e63dd" label="Blue histogram" />
           <Note>Waveform (brightness down the frame, left to right across it)</Note>
           <View accessibilityLabel="Luma waveform" style={{ backgroundColor: "#000", padding: 2 }}>
-            {scopes.waveform.map((row, y) => (
-              <View key={y} style={{ flexDirection: "row", height: 6 }}>
-                {row.map((count, x) => (
+            {withPositionIds(scopes.waveform, "row").map(({ id: rowId, value: row }) => (
+              <View key={rowId} style={{ flexDirection: "row", height: 6 }}>
+                {withPositionIds(row, "cell").map(({ id, value: count }) => (
                   <View
-                    key={x}
+                    key={id}
                     style={{
                       flex: 1,
                       backgroundColor: "#7ee787",

@@ -59,6 +59,8 @@ export function statusLabel(busy: string | null, exporting: string | null): stri
 }
 
 export function friendlyError(code: string): string {
+  if (code === "VIDEO_EDITOR_MOVED")
+    return "This project is now edited in the desktop app's editor. This copy is read-only.";
   if (code === "VIDEO_EDITOR_REVISION_CONFLICT")
     return "The project changed. Review the latest revision, then retry.";
   if (code === "VIDEO_EDITOR_EXPORT_FORMAT")

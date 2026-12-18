@@ -44,13 +44,37 @@ function withClip(): EditorDocument {
   ).document;
 }
 
+const operationTypes = (feature: EditorFeature) =>
+  (feature.operations as readonly { type: string }[]).map((op) => op.type);
+
+function withSimultaneousKeyframes(document: EditorDocument): EditorDocument {
+  return {
+    ...document,
+    clips: document.clips.map((clip) =>
+      Object.assign({}, clip, {
+        keyframes: {
+          opacity: [
+            { t: 1, value: 0, easing: "linear" as const },
+            { t: 1, value: 1, easing: "linear" as const },
+          ],
+        },
+      }),
+    ),
+  } as EditorDocument;
+}
+
+function withLockedTracks(document: EditorDocument): EditorDocument {
+  return {
+    ...document,
+    tracks: document.tracks.map((track) => ({ ...track, locked: true })),
+  } as EditorDocument;
+}
+
 describe("feature registry", () => {
   test("ids and operation types are unique and never shadow a core operation", () => {
     const ids = EDITOR_FEATURES.map((feature) => feature.id);
     expect(new Set(ids).size).toBe(ids.length);
-    const types = EDITOR_FEATURES.flatMap((feature) =>
-      (feature.operations as readonly { type: string }[]).map((op) => op.type),
-    );
+    const types = EDITOR_FEATURES.flatMap(operationTypes);
     expect(new Set(types).size).toBe(types.length);
     for (const type of types) expect(CORE_OPERATION_TYPES).not.toContain(type);
     expect(CORE_OPERATION_TYPES).toContain("add_clip");
@@ -110,20 +134,9 @@ describe("feature registry", () => {
         subtitles: [{ id: "x", start: 3, end: 1, text: "bad" }],
       }),
     ).toThrow("VIDEO_EDITOR_SUBTITLE_RANGE");
-    expect(() =>
-      validateEditorDocument({
-        ...document,
-        clips: document.clips.map((clip) => ({
-          ...clip,
-          keyframes: {
-            opacity: [
-              { t: 1, value: 0, easing: "linear" as const },
-              { t: 1, value: 1, easing: "linear" as const },
-            ],
-          },
-        })),
-      }),
-    ).toThrow("VIDEO_EDITOR_KEYFRAME_ORDER");
+    expect(() => validateEditorDocument(withSimultaneousKeyframes(document))).toThrow(
+      "VIDEO_EDITOR_KEYFRAME_ORDER",
+    );
   });
 });
 
@@ -195,12 +208,7 @@ describe("feature operation dispatch", () => {
       "VIDEO_EDITOR_FAKE_ALL_LOCKED",
     );
     // Without the feature in the set the validator is not consulted.
-    expect(() =>
-      validateEditorDocument({
-        ...document,
-        tracks: document.tracks.map((track) => ({ ...track, locked: true })),
-      }),
-    ).not.toThrow();
+    expect(() => validateEditorDocument(withLockedTracks(document))).not.toThrow();
     expect(() => applyEditorOperation(document, lock("nope", true), context(), features)).toThrow(
       "VIDEO_EDITOR_TRACK_NOT_FOUND",
     );
@@ -244,7 +252,7 @@ describe("feature operation dispatch", () => {
     const base = withClip();
     const sped = {
       ...base,
-      clips: base.clips.map((clip) => ({ ...clip, speed: 2 })),
+      clips: base.clips.map((clip) => Object.assign({}, clip, { speed: 2 })),
     } as EditorDocument;
     const hook = {
       ...fake,
@@ -268,7 +276,7 @@ describe("feature operation dispatch", () => {
     const base = withClip();
     const sped = {
       ...base,
-      clips: base.clips.map((clip) => ({ ...clip, speed: 3 })),
+      clips: base.clips.map((clip) => Object.assign({}, clip, { speed: 3 })),
     } as EditorDocument;
     // 10s at 3x needs 30 source seconds; the asset has 20.
     expect(() => validateEditorDocument(sped)).toThrow("VIDEO_EDITOR_MEDIA_RANGE");

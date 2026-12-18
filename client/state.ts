@@ -101,7 +101,7 @@ export function createEditorStore(initial: Partial<EditorUiState> = {}): EditorS
       const keys = Object.keys(next) as (keyof EditorUiState)[];
       if (keys.every((key) => Object.is(state[key], next[key]))) return;
       state = { ...state, ...next };
-      for (const listener of [...listeners]) listener();
+      for (const listener of listeners) listener();
     },
     subscribe(listener) {
       listeners.add(listener);

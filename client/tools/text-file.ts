@@ -14,7 +14,7 @@ export function pickTextFile(accept: string): Promise<{ name: string; text: stri
     input.type = "file";
     input.accept = accept;
     input.multiple = false;
-    input.onchange = () => {
+    input.addEventListener("change", () => {
       const file = input.files?.item(0) ?? null;
       input.remove();
       if (!file || file.size > MAX_TEXT_FILE_BYTES) {
@@ -30,13 +30,14 @@ export function pickTextFile(accept: string): Promise<{ name: string; text: stri
             }
           ).TextDecoder;
           resolve(Decoder ? { name: file.name, text: new Decoder("utf-8").decode(buffer) } : null);
+          return undefined;
         })
         .catch(() => resolve(null));
-    };
-    input.oncancel = () => {
+    });
+    input.addEventListener("cancel", () => {
       input.remove();
       resolve(null);
-    };
+    });
     input.click();
   });
 }

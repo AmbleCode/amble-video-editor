@@ -28,12 +28,9 @@ import {
   type BrowserWindow,
   type DomAudioContext,
   type DomAudioNode,
-  type DomBlob,
   type DomCanvas,
   type DomCanvasContext,
   type DomImage,
-  type DomMediaRecorder,
-  type DomMediaStream,
   type DomVideo,
 } from "./dom";
 
@@ -199,8 +196,8 @@ export class CompositionEngine {
       const image = new this.browser.Image();
       image.src = url;
       await new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = () => reject(new Error("VIDEO_EDITOR_MEDIA_FAILED"));
+        image.addEventListener("load", () => resolve());
+        image.addEventListener("error", () => reject(new Error("VIDEO_EDITOR_MEDIA_FAILED")));
       });
       return {
         asset,
@@ -218,6 +215,9 @@ export class CompositionEngine {
     video.loop = false;
     video.src = url;
     await waitFor(video, "loadedmetadata", 15_000);
+    // Metadata alone has no picture: drawing then leaves the preview black until a later
+    // seek. A file with no decodable frame still loads and draws nothing.
+    if (video.readyState < 2) await waitFor(video, "loadeddata", 15_000).catch(() => undefined);
     return {
       asset,
       url,
@@ -239,6 +239,7 @@ export class CompositionEngine {
     this.sources.set(key, pending);
     void pending.catch(() => {
       if (this.sources.get(key) === pending) this.sources.delete(key);
+      return undefined;
     });
     return pending;
   }
@@ -286,12 +287,10 @@ export class CompositionEngine {
         }
       }
     }
-    // A transition tail's element is created here, not in render, so it is already seeked
-    // and playing on the first frame of the transition.
+    // Elements are created here, not in render, so they are already seeked (and playing) on
+    // the first frame: of a reopened panel as much as of a transition tail.
     await Promise.all(
-      [...activeVideos.keys()]
-        .filter((key) => key.includes("#"))
-        .map((key) => this.source(key).catch(() => undefined)),
+      [...activeVideos.keys()].map((key) => this.source(key).catch(() => undefined)),
     );
     const loaded = await Promise.all(
       [...this.sources.entries()].map(async ([assetId, pending]) => {
@@ -353,6 +352,7 @@ export class CompositionEngine {
           this.autoplayMuted = true;
           video.muted = true;
           void video.play().catch(() => undefined);
+          return undefined;
         });
       }
     }
@@ -447,7 +447,7 @@ export class CompositionEngine {
     for (const [assetId, pending] of this.sources) {
       if (assetId.includes("#") || this.connected.has(assetId)) continue;
       void pending.then((source) => {
-        if (!source.video || this.connected.has(assetId)) return;
+        if (!source.video || this.connected.has(assetId)) return undefined;
         const node = context.createMediaElementSource(source.video);
         buildAudioChain({
           context,
@@ -458,6 +458,7 @@ export class CompositionEngine {
           options: { captured: true },
         });
         this.connected.set(assetId, node);
+        return undefined;
       });
     }
   }

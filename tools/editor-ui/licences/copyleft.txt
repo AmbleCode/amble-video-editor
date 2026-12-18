@@ -1,0 +1,72 @@
+Three components in this add-on are copyleft. The owner of Amble approved them for the Video editor
+add-on only: mediabunny and @mediabunny/aac-encoder on 2026-12-16, and Eigen inside the ONNX Runtime
+and MediaPipe WebAssembly files on 2026-12-17. None is part of the Amble app or its installers.
+Amble's own code stays under the Apache License 2.0; the licences below apply only to the files they
+cover.
+
+### mediabunny 1.25.3 (Mozilla Public License 2.0)
+
+Reads and writes media files inside the editor. Unmodified. The MPL-2.0 text is printed above
+under this package's name.
+Source: source/mediabunny-1.25.3.tgz in this folder, the same file as
+https://registry.npmjs.org/mediabunny/-/mediabunny-1.25.3.tgz
+(https://github.com/Vanilagy/mediabunny, commit dbb4150718f7ddb1b2ada12cafe98eb7b16677b3).
+
+### @mediabunny/aac-encoder 1.66.8 (Mozilla Public License 2.0, containing FFmpeg under the LGPL 2.1 or later)
+
+The AAC audio encoder used when the system has none. Unmodified; a small Apache-2.0 adapter,
+tools/editor-ui/mediabunny-compat.mjs, connects it to mediabunny 1.25.3. Its JavaScript and C bridge
+are MPL-2.0 (text above). Its WebAssembly, inlined in assets/mediabunny-aac-encoder-*.js, contains the
+AAC encoder of FFmpeg's libavcodec and libavutil, which are Copyright (c) the FFmpeg developers and
+licensed under the GNU Lesser General Public License version 2.1 or later. The LGPL text and
+FFmpeg's licence summary follow. No GPL, LGPL version 3 or nonfree FFmpeg part is enabled.
+
+Exact corresponding source, all in this folder:
+
+- source/ffmpeg-60a2818f76dc.tar.gz: FFmpeg commit 60a2818f76dcd1fee3155b1791304af104a0fc1b
+  (n9.1-dev-2902-g60a2818f76d), unmodified, from https://github.com/FFmpeg/FFmpeg
+- source/mediabunny-aac-encoder-1.66.8.tgz: src/bridge.c, the JavaScript sources, and in README.md
+  the exact configure and emcc commands that build the WebAssembly
+- Built with Emscripten 4.0.21 (d6f42310010ddec0753a69bab01a4b33aae255b7),
+  https://github.com/emscripten-core/emsdk
+- SHA-256 of the resulting WASM binary, as published with the package:
+  023cd419e4cf6d95ca3342f0d5b5e0ee3678bef3c393bc1bf7a8fa94f2a33b0f
+
+Replacing the LGPL part with your own version:
+
+1. Unpack both archives, install Emscripten 4.0.21, change FFmpeg as you wish, and run the commands
+   in the encoder's README to make build/aac.js; then build the encoder package as described there.
+2. Clone https://github.com/AmbleCode/amble-video-editor and the editor it pins
+   (tools/editor-ui/upstream.json), install the editor's dependencies, and run
+   node tools/editor-ui/build.mjs --upstream <editor> --aac-encoder <your encoder package folder>
+3. Install that folder in Amble: amble plugin install <folder>
+
+You may modify these libraries for your own use and reverse engineer them to debug your changes.
+No term of this add-on restricts that.
+
+### Eigen (Mozilla Public License 2.0), inside three WebAssembly files
+
+Eigen is a C++ linear algebra library (https://gitlab.com/libeigen/eigen). It is compiled, unmodified
+by Amble, into the runtimes below, which ship exactly as their publishers built them. The MPL-2.0
+text is printed below under "Mozilla Public License 2.0 (Eigen)".
+
+ort/ort-wasm-simd-threaded.jsep.wasm (in this folder)
+  onnxruntime-web 1.22.0-dev.20250409-89f8206ba4, built from ONNX Runtime commit
+  89f8206ba4f1c22c39e0297fb55272e8ce8cd7d0
+  SHA-256 c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39
+  Eigen source: https://gitlab.com/libeigen/eigen/-/archive/1d8b82b0740839c0de7f1242a3585e3390ff5f33/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33.tar.gz
+
+vendor/mediapipe/wasm/vision_wasm_internal.wasm (in this folder)
+  @mediapipe/tasks-vision 0.10.35
+  SHA-256 6a5c64584c2ab61c763b6e204afbdbc7ce1caf7f5216187322bca8df94f646bc
+  Eigen source: https://gitlab.com/libeigen/eigen/-/archive/4c38131a16803130b66266a912029504f2cf23cd/eigen-4c38131a16803130b66266a912029504f2cf23cd.tar.gz
+  (the revision named by the WORKSPACE file of MediaPipe's v0.10.35 tag)
+
+vendor/ort-wasm-simd-threaded.wasm (in the add-on folder)
+  onnxruntime-web 1.31.1, built from ONNX Runtime commit
+  6af1a932e2286d5c58166085d24c68783033edee
+  SHA-256 4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d
+  Eigen source: https://gitlab.com/libeigen/eigen/-/archive/1d8b82b0740839c0de7f1242a3585e3390ff5f33/eigen-1d8b82b0740839c0de7f1242a3585e3390ff5f33.tar.gz
+  ONNX Runtime applies two patches to Eigen when it builds this release. They change only IBM s390x
+  and big-endian code, which a WebAssembly build does not compile:
+  https://github.com/microsoft/onnxruntime/tree/6af1a932e2286d5c58166085d24c68783033edee/cmake/patches/eigen

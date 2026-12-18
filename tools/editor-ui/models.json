@@ -1,0 +1,102 @@
+{
+  "note": "Fetched when the interface is built, never at run time, and refused unless size and SHA-256 match.",
+  "files": [
+    {
+      "to": "models/whisper/whisper-tiny/config.json",
+      "url": "https://huggingface.co/Xenova/whisper-tiny/resolve/5332fcc35e32a33b86612b9a57a89be7906102b1/config.json",
+      "bytes": 2248,
+      "sha256": "2b2e4e519084e0ea028b19b153f95202735a971870d6844aa26e559edd292e94"
+    },
+    {
+      "to": "models/whisper/whisper-tiny/generation_config.json",
+      "url": "https://huggingface.co/Xenova/whisper-tiny/resolve/5332fcc35e32a33b86612b9a57a89be7906102b1/generation_config.json",
+      "bytes": 3716,
+      "sha256": "68ac791fcb4999461a313472125042934656240ba1cba7d1c2627fcbb19ac24c"
+    },
+    {
+      "to": "models/whisper/whisper-tiny/preprocessor_config.json",
+      "url": "https://huggingface.co/Xenova/whisper-tiny/resolve/5332fcc35e32a33b86612b9a57a89be7906102b1/preprocessor_config.json",
+      "bytes": 339,
+      "sha256": "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
+    },
+    {
+      "to": "models/whisper/whisper-tiny/tokenizer.json",
+      "url": "https://huggingface.co/Xenova/whisper-tiny/resolve/5332fcc35e32a33b86612b9a57a89be7906102b1/tokenizer.json",
+      "bytes": 2480466,
+      "sha256": "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+    },
+    {
+      "to": "models/whisper/whisper-tiny/tokenizer_config.json",
+      "url": "https://huggingface.co/Xenova/whisper-tiny/resolve/5332fcc35e32a33b86612b9a57a89be7906102b1/tokenizer_config.json",
+      "bytes": 282683,
+      "sha256": "2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce"
+    },
+    {
+      "to": "models/whisper/whisper-tiny/onnx/encoder_model_quantized.onnx",
+      "url": "https://huggingface.co/Xenova/whisper-tiny/resolve/5332fcc35e32a33b86612b9a57a89be7906102b1/onnx/encoder_model_quantized.onnx",
+      "bytes": 10124910,
+      "sha256": "fd9d995b9dcb0520f0dbf6cf68651af639fc385f594d9d876e69ca2802dc438e"
+    },
+    {
+      "to": "models/whisper/whisper-tiny/onnx/decoder_model_merged_quantized.onnx",
+      "url": "https://huggingface.co/Xenova/whisper-tiny/resolve/5332fcc35e32a33b86612b9a57a89be7906102b1/onnx/decoder_model_merged_quantized.onnx",
+      "bytes": 30727765,
+      "sha256": "6c0c125986b007d2e3734bec84c18bda0152071b90b87fadac6d7764499927a0"
+    },
+    {
+      "to": "models/mediapipe/selfie_multiclass_256x256.tflite",
+      "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+      "bytes": 16371837,
+      "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0"
+    },
+    {
+      "to": "models/mediapipe/selfie_segmenter.tflite",
+      "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite",
+      "bytes": 249537,
+      "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+    },
+    {
+      "to": "models/mediapipe/face_landmarker.task",
+      "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+      "bytes": 3758596,
+      "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
+    },
+    {
+      "to": "models/silero/silero_vad.onnx",
+      "url": "https://raw.githubusercontent.com/snakers4/silero-vad/v6.2.1/src/silero_vad/data/silero_vad.onnx",
+      "bytes": 2327524,
+      "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3"
+    }
+  ],
+  "copied": [
+    {
+      "from": "apps/web/node_modules/@mediapipe/tasks-vision/vision_bundle.cjs",
+      "to": "vendor/mediapipe/vision_bundle.js"
+    },
+    {
+      "from": "apps/web/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.js",
+      "to": "vendor/mediapipe/wasm/vision_wasm_internal.js"
+    },
+    {
+      "from": "apps/web/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm",
+      "to": "vendor/mediapipe/wasm/vision_wasm_internal.wasm"
+    },
+    {
+      "from": "apps/web/node_modules/three/examples/fonts/droid/droid_sans_regular.typeface.json",
+      "to": "fonts/droid_sans_regular.typeface.json"
+    },
+    {
+      "from": "apps/web/node_modules/three/examples/fonts/droid/droid_sans_bold.typeface.json",
+      "to": "fonts/droid_sans_bold.typeface.json"
+    }
+  ],
+  "notices": [
+    "Whisper tiny (OpenAI), ONNX conversion Xenova/whisper-tiny at 5332fcc35e32a33b86612b9a57a89be7906102b1 | Apache-2.0",
+    "MediaPipe Selfie Segmentation and Multiclass Selfie Segmentation models (Google) | Apache-2.0",
+    "MediaPipe Face Landmarker model (Google) | Apache-2.0",
+    "MediaPipe Tasks Vision runtime 0.10.35 (Google) | Apache-2.0",
+    "DeepFilterNet3 speech enhancement model (Hendrik Schroeter), shipped with the editor source | MIT OR Apache-2.0",
+    "Silero VAD 6.2.1 | MIT | Copyright (c) 2020-present Silero Team (the MIT text is above)",
+    "Droid Sans typefaces for 3D text | Apache-2.0 | Copyright (C) 2008 The Android Open Source Project"
+  ]
+}

@@ -51,8 +51,8 @@ function WaveIcon({ color }: { color: string }) {
   const heights = [10, 22, 14, 28, 18, 30, 12, 24, 16, 8];
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }} accessibilityLabel="Audio">
-      {heights.map((height, index) => (
-        <View key={index} style={{ width: 3, height, borderRadius: 2, backgroundColor: color }} />
+      {heights.map((height) => (
+        <View key={height} style={{ width: 3, height, borderRadius: 2, backgroundColor: color }} />
       ))}
     </View>
   );
@@ -67,6 +67,7 @@ function Thumb({ api, asset }: { api: EditorApi; asset: VideoAsset }) {
     setUri(null);
     void thumbnail(asset).then((value) => {
       if (!cancelled) setUri(value);
+      return undefined;
     });
     return () => {
       cancelled = true;

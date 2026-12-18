@@ -386,11 +386,11 @@ describe("text stage", () => {
     } as unknown as RenderStageInput);
     expect(of(calls, "fillText")[0]!.props.globalAlpha).toBeCloseTo(0.4, 6);
     expect(of(runTitle({ text: "   " }).calls, "fillText")).toHaveLength(0);
-    const shape = { ...clip, kind: "shape" } as unknown as VideoClip;
+    const shapeClip = { ...clip, kind: "shape" } as unknown as VideoClip;
     const other = fakeContext();
     textStage.run({
       ctx: other.ctx,
-      clip: shape,
+      clip: shapeClip,
       document: documentStub(),
       frameTime: 1,
       element: null,

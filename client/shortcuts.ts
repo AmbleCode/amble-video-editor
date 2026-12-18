@@ -436,9 +436,7 @@ export function resolveShortcut(
 }
 
 /** Shortcuts grouped for the help overlay, in registry order. Aliases are listed together. */
-export function groupedShortcuts(
-  shortcuts: readonly ShortcutDefinition[] = SHORTCUTS,
-): Array<{
+export function groupedShortcuts(shortcuts: readonly ShortcutDefinition[] = SHORTCUTS): Array<{
   group: ShortcutGroup;
   items: Array<{ id: string; keys: string; description: string }>;
 }> {

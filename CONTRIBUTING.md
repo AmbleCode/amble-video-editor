@@ -1,7 +1,7 @@
 # Contributing to the Amble Video Editor
 
-Thank you for helping. The Amble Video Editor is maintained by the Amble team; changes made here are
-carried into the copy that ships with the Amble desktop app.
+Thank you for helping. The Amble Video Editor is maintained by the Amble team, and this repository is
+its source.
 
 ## Before you start
 
@@ -25,7 +25,8 @@ carried into the copy that ships with the Amble desktop app.
 Do not copy code, text, images or media engines from another project without checking its licence
 first. Only MIT, Apache-2.0 or similarly permissive material is accepted, and the pull request
 must update [NOTICE](NOTICE) and [NOTICE.md](NOTICE.md). Do not add FFmpeg or any GPL or LGPL
-runtime.
+runtime. The only exceptions are the two the owner approved, listed under _Copyleft components_ in
+[NOTICE.md](NOTICE.md); the editor build fails on any other.
 
 ## Licence of contributions
 

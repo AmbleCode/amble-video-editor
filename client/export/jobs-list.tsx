@@ -35,40 +35,41 @@ export function ExportJobsCard({ api }: { api: EditorApi }) {
   return (
     <View style={[styles.card, { padding: 12, gap: 8 }]}>
       <Text style={styles.cardTitle}>Exports</Text>
-      {jobs.map((job) => (
-        <View key={job.id} style={{ gap: 6 }} accessibilityLabel={`Export ${job.id}`}>
-          <View>
-            <Text style={styles.text}>
-              {job.status.toUpperCase()} · revision {job.revision}
-              {job.progress !== null ? ` · ${Math.round(job.progress * 100)}%` : ""}
-              {job.output ? ` · ${formatBytes(job.output.bytes)}` : ""}
-            </Text>
-            <Text style={styles.muted}>{describeJob(job)}</Text>
-            {job.error ? <Text style={styles.danger}>{friendlyError(job.error)}</Text> : null}
-            {job.id === exporting && exportProgress !== null ? (
-              <Text style={styles.muted}>{Math.round(exportProgress * 100)}%</Text>
-            ) : null}
+      {jobs.map((job) => {
+        // This panel's own render progress is current; the stored one lags by a heartbeat.
+        const progress = job.id === exporting ? (exportProgress ?? job.progress) : job.progress;
+        return (
+          <View key={job.id} style={{ gap: 6 }} accessibilityLabel={`Export ${job.id}`}>
+            <View>
+              <Text style={styles.text}>
+                {job.status.toUpperCase()} · revision {job.revision}
+                {progress !== null ? ` · ${Math.round(progress * 100)}%` : ""}
+                {job.output ? ` · ${formatBytes(job.output.bytes)}` : ""}
+              </Text>
+              <Text style={styles.muted}>{describeJob(job)}</Text>
+              {job.error ? <Text style={styles.danger}>{friendlyError(job.error)}</Text> : null}
+            </View>
+            <View style={styles.wrap}>
+              <Action label="Check" onPress={() => api.exports.check(job)} />
+              <Action
+                label="Save"
+                disabled={!job.output || job.status !== "completed"}
+                onPress={() => void api.exports.save(job)}
+              />
+              <Action
+                label="Cancel"
+                disabled={job.status === "completed" || job.status === "cancelled"}
+                onPress={() => api.exports.cancel(job)}
+              />
+              <Action
+                label="Export again"
+                disabled={active}
+                onPress={() => void api.exports.start(job.format, requestFromJob(job))}
+              />
+            </View>
           </View>
-          <View style={styles.wrap}>
-            <Action label="Check" onPress={() => api.exports.check(job)} />
-            <Action
-              label="Save"
-              disabled={!job.output || job.status !== "completed"}
-              onPress={() => void api.exports.save(job)}
-            />
-            <Action
-              label="Cancel"
-              disabled={job.status === "completed" || job.status === "cancelled"}
-              onPress={() => api.exports.cancel(job)}
-            />
-            <Action
-              label="Export again"
-              disabled={active}
-              onPress={() => void api.exports.start(job.format, requestFromJob(job))}
-            />
-          </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/Augani/openreel-video",
+  "tag": "v2.0.1",
+  "commit": "d6bbac4ff99ed810877aaaea314d58042a3733c8",
+  "pnpm": "11.7.0",
+  "licence": "MIT",
+  "licenceFile": "LICENSE"
+}

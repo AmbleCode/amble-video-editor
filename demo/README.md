@@ -1,7 +1,7 @@
 # Demo (placeholder)
 
 Status: **not captured**. No screenshot, video or poster exists yet, and none is
-fabricated. This extension has not run end to end on an installed Amble (formerly Amble) host, so the
+fabricated. This extension has not run end to end on an installed Amble host, so the
 Extensions page must show this as a text-only walkthrough until a real capture
 replaces it.
 

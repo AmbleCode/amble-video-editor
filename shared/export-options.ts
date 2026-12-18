@@ -183,6 +183,71 @@ export function fitPixels(width: number, height: number): { width: number; heigh
   return { width: even(width * scale), height: even(height * scale) };
 }
 
+function resolveDimensions(
+  input: ExportOptionsInput,
+  preset: ReturnType<typeof exportPresetById>,
+  project: { width: number; height: number },
+): { width: number; height: number } {
+  const width = input.width ?? preset?.width ?? null;
+  const height = input.height ?? preset?.height ?? null;
+  if (width === null || height === null) return fitPixels(project.width, project.height);
+  return { width, height };
+}
+
+function validateDimensions(width: number, height: number) {
+  if (
+    width < EXPORT_LIMITS.width[0] ||
+    width > EXPORT_LIMITS.width[1] ||
+    height < EXPORT_LIMITS.height[0] ||
+    height > EXPORT_LIMITS.height[1] ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width * height > EXPORT_LIMITS.maxPixels
+  )
+    throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
+}
+
+function resolveFps(
+  input: ExportOptionsInput,
+  preset: ReturnType<typeof exportPresetById>,
+): number {
+  const fps = input.fps ?? preset?.fps ?? 30;
+  if (!Number.isInteger(fps) || fps < EXPORT_LIMITS.fps[0] || fps > EXPORT_LIMITS.fps[1])
+    throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
+  return fps;
+}
+
+function presetBitrate(
+  preset: ReturnType<typeof exportPresetById>,
+  key: "videoBitrate" | "audioBitrate",
+): number | undefined {
+  return preset && preset.id !== "project" ? preset[key] : undefined;
+}
+
+function checkBitrate(value: number | undefined, range: readonly [number, number]) {
+  if (value !== undefined && (!Number.isInteger(value) || value < range[0] || value > range[1]))
+    throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
+}
+
+function resolveExportRange(
+  input: ExportOptionsInput,
+  project: { duration: number },
+): { duration: number; range: ExportRange | undefined } {
+  if (!input.range) return { duration: project.duration, range: undefined };
+  const start = Math.round(input.range.in * 1000) / 1000;
+  const end = Math.round(input.range.out * 1000) / 1000;
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    start < 0 ||
+    end - start < EXPORT_LIMITS.minRangeSeconds ||
+    end > project.duration + 0.001
+  )
+    throw new Error("VIDEO_EDITOR_EXPORT_RANGE");
+  const range = { in: start, out: Math.min(end, project.duration) };
+  return { duration: Math.round((range.out - range.in) * 1000) / 1000, range };
+}
+
 /**
  * Validates export options against the project and fills defaults from the preset. Throws
  * VIDEO_EDITOR_EXPORT_OPTIONS or VIDEO_EDITOR_EXPORT_RANGE. The result has only fields the
@@ -194,58 +259,18 @@ export function resolveExportOptions(
 ): ResolvedExportOptions {
   const preset = input.preset === undefined ? null : exportPresetById(input.preset);
   if (input.preset !== undefined && !preset) throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
-  const hasWidth = input.width !== undefined;
-  const hasHeight = input.height !== undefined;
-  if (hasWidth !== hasHeight) throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
-  let width = input.width ?? preset?.width ?? null;
-  let height = input.height ?? preset?.height ?? null;
-  if (width === null || height === null) {
-    const fitted = fitPixels(project.width, project.height);
-    width = fitted.width;
-    height = fitted.height;
-  }
-  if (
-    width < EXPORT_LIMITS.width[0] ||
-    width > EXPORT_LIMITS.width[1] ||
-    height < EXPORT_LIMITS.height[0] ||
-    height > EXPORT_LIMITS.height[1] ||
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
-    width * height > EXPORT_LIMITS.maxPixels
-  )
+  if ((input.width !== undefined) !== (input.height !== undefined))
     throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
-  width = even(width);
-  height = even(height);
-  const fps = input.fps ?? preset?.fps ?? 30;
-  if (!Number.isInteger(fps) || fps < EXPORT_LIMITS.fps[0] || fps > EXPORT_LIMITS.fps[1])
-    throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
-  const videoBitrate =
-    input.videoBitrate ?? (preset && preset.id !== "project" ? preset.videoBitrate : undefined);
-  const audioBitrate =
-    input.audioBitrate ?? (preset && preset.id !== "project" ? preset.audioBitrate : undefined);
-  for (const [value, range] of [
-    [videoBitrate, EXPORT_LIMITS.videoBitrate],
-    [audioBitrate, EXPORT_LIMITS.audioBitrate],
-  ] as const) {
-    if (value !== undefined && (!Number.isInteger(value) || value < range[0] || value > range[1]))
-      throw new Error("VIDEO_EDITOR_EXPORT_OPTIONS");
-  }
-  let duration = project.duration;
-  let range: ExportRange | undefined;
-  if (input.range) {
-    const start = Math.round(input.range.in * 1000) / 1000;
-    const end = Math.round(input.range.out * 1000) / 1000;
-    if (
-      !Number.isFinite(start) ||
-      !Number.isFinite(end) ||
-      start < 0 ||
-      end - start < EXPORT_LIMITS.minRangeSeconds ||
-      end > project.duration + 0.001
-    )
-      throw new Error("VIDEO_EDITOR_EXPORT_RANGE");
-    range = { in: start, out: Math.min(end, project.duration) };
-    duration = Math.round((range.out - range.in) * 1000) / 1000;
-  }
+  const dimensions = resolveDimensions(input, preset, project);
+  validateDimensions(dimensions.width, dimensions.height);
+  const width = even(dimensions.width);
+  const height = even(dimensions.height);
+  const fps = resolveFps(input, preset);
+  const videoBitrate = input.videoBitrate ?? presetBitrate(preset, "videoBitrate");
+  const audioBitrate = input.audioBitrate ?? presetBitrate(preset, "audioBitrate");
+  checkBitrate(videoBitrate, EXPORT_LIMITS.videoBitrate);
+  checkBitrate(audioBitrate, EXPORT_LIMITS.audioBitrate);
+  const { duration, range } = resolveExportRange(input, project);
   const estimated = estimateExport({
     duration,
     videoBitrate: videoBitrate ?? DEFAULT_VIDEO_BITRATE,

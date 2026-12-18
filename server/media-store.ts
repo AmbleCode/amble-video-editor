@@ -31,6 +31,8 @@ export class MediaStore {
   private readonly maxAssetBytes: number;
   private readonly maxExportBytes: number;
   private readonly pending = new Map<string, PendingUpload>();
+  /** Keys finished since this process started, by the scope that sent them. */
+  private readonly finished = new Map<string, string>();
   private disposed = false;
 
   constructor(dependencies: MediaStoreDependencies) {
@@ -186,6 +188,7 @@ export class MediaStore {
     await rm(target, { force: true });
     await rename(upload.temporary, target);
     this.pending.delete(upload.id);
+    this.finished.set(upload.targetKey, input.scopeKey);
     return { key: upload.targetKey, bytes: upload.expected };
   }
 
@@ -195,6 +198,14 @@ export class MediaStore {
     this.pending.delete(input.uploadId);
     await rm(upload.temporary, { force: true });
     return true;
+  }
+
+  uploadedBy(scopeKey: string, key: string): boolean {
+    return this.finished.get(key) === scopeKey;
+  }
+
+  async size(key: string): Promise<number> {
+    return (await stat(this.target(key))).size;
   }
 
   async has(key: string): Promise<boolean> {

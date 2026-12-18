@@ -261,7 +261,7 @@ describe("clipboard planning", () => {
     const locked = {
       ...document,
       tracks: document.tracks.map((track) =>
-        track.id === "V1" ? { ...track, locked: true } : track,
+        track.id === "V1" ? Object.assign({}, track, { locked: true }) : track,
       ),
     } as EditorDocument;
     expect(
@@ -334,7 +334,7 @@ describe("clipboard planning", () => {
     const locked = {
       ...document,
       tracks: document.tracks.map((track) =>
-        track.id === "V1" ? { ...track, locked: true } : track,
+        track.id === "V1" ? Object.assign({}, track, { locked: true }) : track,
       ),
     } as EditorDocument;
     expect(planDelete(locked, two)).toMatchObject({ ok: false, code: "VIDEO_EDITOR_TRACK_LOCKED" });
@@ -427,7 +427,7 @@ describe("clipboard planning", () => {
     const locked = {
       ...document,
       tracks: document.tracks.map((track) =>
-        track.id === "V1" ? { ...track, locked: true } : track,
+        track.id === "V1" ? Object.assign({}, track, { locked: true }) : track,
       ),
     } as EditorDocument;
     expect(planCloseGap(locked, "V1", null)).toMatchObject({

@@ -1,0 +1,74 @@
+// The packages the editor is built with in place of the ones it pins, and the source archives the
+// add-on carries for its copyleft components. Everything is pinned in replacements.json.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+async function download({ tarball, integrity }) {
+  const response = await fetch(tarball);
+  if (!response.ok) throw new Error(`${tarball} answered ${response.status}.`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const actual = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+  if (actual !== integrity) throw new Error(`${tarball} is not the pinned file (${actual}).`);
+  return bytes;
+}
+
+/**
+ * Unpacks the replacement packages into <staging>/replaced/node_modules. `ownEncoder` is a folder
+ * holding a person's own build of the AAC encoder, used instead of the pinned one.
+ */
+export async function stagePackages({ pins, staging, ownEncoder }) {
+  const replaced = path.join(staging, "replaced");
+  for (const [name, pin] of Object.entries(pins.packages)) {
+    const folder = path.join(replaced, "node_modules", name);
+    mkdirSync(folder, { recursive: true });
+    if (ownEncoder && name === "@mediabunny/aac-encoder") {
+      cpSync(ownEncoder, folder, { recursive: true });
+      continue;
+    }
+    const archive = `${path.basename(name)}-${pin.version}.tgz`;
+    writeFileSync(path.join(replaced, archive), await download(pin));
+    // Relative names: GNU tar reads "C:" in a path as another computer.
+    const into = path.relative(replaced, folder).replaceAll("\\", "/");
+    execFileSync("tar", ["-xzf", archive, "-C", into, "--strip-components=1"], { cwd: replaced });
+  }
+}
+
+/** Writes the corresponding source of the MPL and LGPL components into <built>/source. */
+export async function writeSources({ pins, built, ownEncoder }) {
+  const folder = path.join(built, "source");
+  mkdirSync(folder, { recursive: true });
+  const { mediabunny, ffmpeg } = pins.sources;
+  writeFileSync(
+    path.join(folder, `mediabunny-${mediabunny.version}.tgz`),
+    await download(mediabunny),
+  );
+  // A person's own encoder has its own source; the pinned one would describe the wrong binary.
+  if (ownEncoder) return;
+  const encoder = pins.packages["@mediabunny/aac-encoder"];
+  writeFileSync(
+    path.join(folder, `mediabunny-aac-encoder-${encoder.version}.tgz`),
+    await download(encoder),
+  );
+  const checkout = mkdtempSync(path.join(os.tmpdir(), "amble-ffmpeg-source-"));
+  const git = (...args) => execFileSync("git", ["-C", checkout, ...args], { stdio: "inherit" });
+  try {
+    git("init", "--quiet");
+    git("fetch", "--quiet", "--depth", "1", ffmpeg.repository, ffmpeg.commit);
+    const short = ffmpeg.commit.slice(0, 12);
+    git(
+      "-c",
+      "core.autocrlf=false",
+      "archive",
+      "--format=tar.gz",
+      `--prefix=ffmpeg-${short}/`,
+      "-o",
+      path.resolve(folder, `ffmpeg-${short}.tar.gz`),
+      ffmpeg.commit,
+    );
+  } finally {
+    rmSync(checkout, { recursive: true, force: true, maxRetries: 3 });
+  }
+}

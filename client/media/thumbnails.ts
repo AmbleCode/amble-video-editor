@@ -63,8 +63,8 @@ export async function makeThumbnail(
       const image = new browser.Image();
       image.src = source.url;
       await new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = () => reject(new Error("VIDEO_EDITOR_MEDIA_FAILED"));
+        image.addEventListener("load", () => resolve());
+        image.addEventListener("error", () => reject(new Error("VIDEO_EDITOR_MEDIA_FAILED")));
       });
       width = image.naturalWidth;
       height = image.naturalHeight;

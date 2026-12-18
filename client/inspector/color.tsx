@@ -207,9 +207,9 @@ function CurveEditor({
               }}
             />
           ))}
-          {shown.map((point, index) => (
+          {shown.map((point, position) => (
             <View
-              key={index}
+              key={`${point.x}-${point.y}`}
               style={{
                 position: "absolute",
                 left: point.x * CURVE_SIZE - 5,
@@ -217,7 +217,8 @@ function CurveEditor({
                 width: 10,
                 height: 10,
                 borderRadius: 5,
-                backgroundColor: selected === index ? theme.colors.accent : theme.colors.surface0,
+                backgroundColor:
+                  selected === position ? theme.colors.accent : theme.colors.surface0,
                 borderWidth: 2,
                 borderColor: theme.colors.accent,
               }}

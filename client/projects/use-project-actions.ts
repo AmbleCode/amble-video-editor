@@ -32,7 +32,6 @@ export function useProjectActions(input: {
   const {
     applyTemplate,
     appendImport,
-    beginImport,
     cancelImport,
     createProject,
     deleteProject,

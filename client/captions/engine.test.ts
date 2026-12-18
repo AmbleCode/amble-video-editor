@@ -28,7 +28,9 @@ function browser() {
     },
     atob: (value: string) => atob(value),
     btoa: (value: string) => btoa(value),
-    OfflineAudioContext: class {},
+    OfflineAudioContext: class {
+      state = "suspended";
+    },
     fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) }),
   } as unknown as BrowserWindow;
   return { window, revoked, created };

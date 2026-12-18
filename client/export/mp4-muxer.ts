@@ -304,10 +304,9 @@ export class Mp4Muxer {
           sample.key ? [index + 1] : [],
         );
         const allKey = keyNumbers.length === track.samples.length;
-        const stts = runLengths(track.durations).flatMap(([count, delta]) => [
-          ...u32(count),
-          ...u32(delta),
-        ]);
+        const stts = runLengths(track.durations).flatMap(([count, delta]) =>
+          u32(count).concat(u32(delta)),
+        );
         const sizes = track.samples.flatMap((sample) => u32(sample.data.length));
         const stbl = box(
           "stbl",

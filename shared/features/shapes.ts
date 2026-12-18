@@ -97,7 +97,12 @@ const emojiText = z
   .string()
   .min(1)
   .max(16)
-  .regex(/^[^\u0000-\u001f\u007f<>&"]+$/u);
+  .refine((value) =>
+    Array.from(value).every((character) => {
+      const code = character.charCodeAt(0);
+      return code >= 0x20 && code !== 0x7f && !'<>&"'.includes(character);
+    }),
+  );
 
 /** Fields every shape has once stored. */
 export const shapeStyleSchema = z
@@ -199,12 +204,14 @@ function cleanSvg(svg: string): { svg: string; aspect: number } {
   return { svg: result.svg, aspect: result.viewBox.width / result.viewBox.height };
 }
 
-const LINE_TYPES: readonly ShapeType[] = ["line", "arrow"];
+const LINE_TYPES = new Set<ShapeType>(["line", "arrow"]);
 
-/** Fills in per-type defaults. `aspect` is canvas width / height (a square box needs h = w * aspect). */
-export function buildShape(input: ShapeInput, canvasAspect: number): ShapeStyle {
-  const type = input.type;
-  const isLine = LINE_TYPES.includes(type);
+function shapeSize(
+  input: ShapeInput,
+  type: ShapeType,
+  canvasAspect: number,
+): { isLine: boolean; wide: boolean; width: number; height: number } {
+  const isLine = LINE_TYPES.has(type);
   const wide = type === "rectangle" || type === "speech-bubble";
   const width = input.width ?? (isLine ? 0.4 : wide ? 0.4 : 0.25);
   const squareHeight = Math.min(2, width * canvasAspect);
@@ -215,13 +222,20 @@ export function buildShape(input: ShapeInput, canvasAspect: number): ShapeStyle 
       : wide
         ? Math.min(2, squareHeight * (type === "speech-bubble" ? 0.7 : 0.6))
         : squareHeight);
+  return { isLine, wide, width, height };
+}
+
+/** Fills in per-type defaults. `aspect` is canvas width / height (a square box needs h = w * aspect). */
+export function buildShape(input: ShapeInput, canvasAspect: number): ShapeStyle {
+  const type = input.type;
+  const { isLine, width, height } = shapeSize(input, type, canvasAspect);
   const stored: Record<string, unknown> = {
     type,
     x: input.x ?? (1 - width) / 2,
     y: input.y ?? (1 - height) / 2,
     width,
     height,
-    fill: input.fill ?? (isLine ? "#ffffff" : "#ffffff"),
+    fill: input.fill ?? "#ffffff",
     stroke: input.stroke ?? (isLine ? "#ffffff" : "#000000"),
     strokeWidth: input.strokeWidth ?? (isLine ? 8 : 0),
     cornerRadius: input.cornerRadius ?? (type === "speech-bubble" ? 0.25 : 0),

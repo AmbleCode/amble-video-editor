@@ -1,14 +1,64 @@
 # Notice
 
-Video editor is an Amble extension bundled with the Amble desktop app. It is not part
+Video editor is an Amble extension downloaded on demand from Settings > Plugins. It is not part
 of the mobile app, and it can be disabled or removed.
+
+## Copyleft components (owner decisions 2026-12-16 and 2026-12-17)
+
+This add-on contains three copyleft components. The owner
+approved these three, for this add-on only, on the condition that they do not affect the Amble
+product and that Amble's own code stays Apache-2.0. None is in the Amble app or its installers;
+Amble downloads this add-on separately, when a person asks for it.
+
+| Component                                                                                        | Version | Licence                                                                   | Corresponding source, shipped in the add-on                                                              |
+| ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [mediabunny](https://github.com/Vanilagy/mediabunny)                                             | 1.25.3  | MPL-2.0                                                                   | `editor-web/source/mediabunny-1.25.3.tgz`                                                                |
+| [@mediabunny/aac-encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder) | 1.66.8  | MPL-2.0; its WebAssembly contains FFmpeg's AAC encoder, LGPL-2.1-or-later | `editor-web/source/mediabunny-aac-encoder-1.66.8.tgz` and `editor-web/source/ffmpeg-60a2818f76dc.tar.gz` |
+
+The full MPL-2.0 and LGPL-2.1 texts, the FFmpeg revision, the build commands and how to replace the
+LGPL part with your own version are in `editor-web/THIRD-PARTY-NOTICES.txt` under _Copyleft
+components_. The build (`tools/editor-ui/licences.mjs`) fails on any other software package that is
+not permissively licensed, and on the FFmpeg, Eigen, LAME and x264 markers it looks for inside
+script and WebAssembly files. Fonts and emoji artwork keep their own font and CC-BY licences, listed
+in the same notices file.
+
+**Eigen (MPL-2.0), approved 2026-12-17**, compiled unmodified into these three files and no others.
+The build pins each by SHA-256 and refuses Eigen anywhere else.
+
+| File                                                         | Eigen revision (https://gitlab.com/libeigen/eigen) |
+| ------------------------------------------------------------ | -------------------------------------------------- |
+| `editor-web/ort/ort-wasm-simd-threaded.jsep.wasm`            | `1d8b82b0740839c0de7f1242a3585e3390ff5f33`         |
+| `editor-web/vendor/mediapipe/wasm/vision_wasm_internal.wasm` | `4c38131a16803130b66266a912029504f2cf23cd`         |
+| `vendor/ort-wasm-simd-threaded.wasm`                         | `1d8b82b0740839c0de7f1242a3585e3390ff5f33`         |
+
+The licence text, source archive addresses and the patches ONNX Runtime applies to code a
+WebAssembly build does not compile are in `THIRD-PARTY-NOTICES.md` and in
+`editor-web/THIRD-PARTY-NOTICES.txt`.
+
+## The desktop editor interface (`editor-web/`, 2026-12-14)
+
+The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, tag `v2.0.1`,
+commit `d6bbac4ff99ed810877aaaea314d58042a3733c8`, Copyright (c) 2024-2026 Augustus Otu and
+Contributors), built by `tools/editor-ui/build.mjs` from that pinned source with the changes listed
+in `tools/editor-ui/changes.mjs`: the AI chat, provider and key settings, stock, cloud templates,
+collaboration, sharing and analytics screens are removed, and the Amble bridge is added. The build
+output is not committed. It carries its licence as `editor-web/LICENSE.txt` and the licences of the
+packages, fonts, emoji artwork and models it actually contains as
+`editor-web/THIRD-PARTY-NOTICES.txt`. The models and their runtimes are pinned in
+`tools/editor-ui/models.json`. Fonts without a recorded licence are left out (one extra JetBrains
+Mono file and two Helvetiker typeface files). The desktop app serves this folder
+from its own origin with no network access.
+
+The sections below describe the previous editor, which this package still contains for the browser
+app, older desktop apps and reopening earlier projects.
 
 ## Original code and the OpenReel UI port
 
 The engine, document model, undo/redo, RPCs, agent tools and every file not listed below
-are original Amble code. This package imports no OpenReel, OpenCut, OpenScene, MakeMyClip,
+are original Amble code. The previous editor imports no OpenReel, OpenCut, OpenScene, MakeMyClip,
 FFmpeg, Fabric, GSAP or Mediabunny code and no codec binary; the one exception is the vendored speech
-recognition runtime described under _Local auto-captions_ below.
+recognition runtime described under _Local auto-captions_ below. The desktop editor interface is
+different: see _Copyleft components_ above.
 
 Owner decision (2026-11-03): the editor's UI is a near 1:1 port of the OpenReel editor
 (MIT, `Augani/openreel-video`, commit `367d7e90b61b5181f9861b852bb8b9d7a7d2954a`, Copyright
@@ -54,6 +104,23 @@ The new 1.2.0 editing, audio, picture and delivery features are engine behaviour
 This was a comparison of source and tokens, not of rendered screens. Licence unchanged (MIT,
 `LICENSE-openreel`).
 
+**2026-12-03 review through OpenReel 1.2.5** (commit
+`b8f00fd2f1aa3b40baaf5730eb34ca7ca1cd396f`, upstream HEAD; tracked as `vendor/openreel-b8f00fd`
+with `docs/architecture/upstreams/openreel/`). Nothing was copied or imported. 1.2.2 was a
+domain/web-editor notice release; 1.2.4 and 1.2.5 add editor languages (French, Czech, Turkish,
+Vietnamese over a 7,221-message catalogue shared by OpenReel Video, Image, Studio and the desktop
+app). The translations are not ported: the extension's strings are its own and stay English for
+now. 1.2.1's light-mode contrast fix (`--fg-3`, `--fg-muted`) needs no action because every panel
+colour comes from the host `PluginTheme`.
+
+The 1.2.5 stylesheet has the 1.0 layout numbers again (`--topbar-h` 40/36, `--inspector-w` 360,
+`--tl-rail` 196/168, `--tl-track` 46/56); the 1.1.0 reference-workspace numbers were not carried
+forward upstream. Amble keeps the 1.1 values it adopted in the review above (44 / 320 / 169 / 48):
+they are now this package's settled layout, the difference is small, and shrinking the inspector
+and top bar would be a visible change with no benefit. Other upstream changes in this range are
+engine behaviour, the i18n catalogue, e2e suites and desktop packaging, none of which is ported.
+Licence unchanged (MIT, `LICENSE-openreel`, same text and hash at both revisions).
+
 Field names, ranges and enumerations (blend modes, easing names and similar) are common
 graphics terms chosen independently. The candidate review, licence texts and hashes are in
 `docs/research/agent-video-editing-20261024/` of the Amble repository. Importing any upstream
@@ -66,7 +133,7 @@ Range-limited export, master loudness and limiter, silence removal and the MP4 f
 original code written for this package and import nothing from OpenReel or any other project.
 `client/audio/master.ts` implements ITU-R BS.1770 loudness from the public filter definition;
 `client/export/mp4-muxer.ts` writes ISO base media files from ISO/IEC 14496-12 and 14496-14.
-No codec, FFmpeg, GPL/LGPL or other third-party code is used. During development the output was
+These features use no codec, FFmpeg, GPL/LGPL or other third-party code. During development the output was
 cross-checked with locally installed ffprobe/ffmpeg and the installed Chrome and Edge; none of
 those is part of this package or distributed with it.
 
@@ -88,15 +155,12 @@ and only the built files are kept, under `vendor/`, with their licences and
 
 What is **not** here: `sharp` (an image library whose binaries include LGPL libvips) is replaced by
 an empty stub in the browser build and is not shipped; `onnxruntime-node`, the WebGPU/JSEP
-WebAssembly and every native binary are absent. Nothing LGPL, GPL or AGPL is included.
+WebAssembly and every native binary are absent. Nothing LGPL, GPL or AGPL is in `vendor/`.
 
-**Flagged for the owner.** The ONNX Runtime WebAssembly binary statically contains third-party
-code listed in Microsoft's `ThirdPartyNotices` (`vendor/ThirdPartyNotices-onnxruntime.txt`, kept
-verbatim). Most of it is permissive (BSD, Apache-2.0, MIT, zlib), but that file also reproduces the
-**Mozilla Public License 2.0** for Eigen. MPL-2.0 is file-level copyleft, not LGPL: redistributing the
-unmodified binary with its notice is allowed and does not affect the rest of this package, and
-Eigen's source is public, but the _runtime binary is therefore not purely MIT/Apache-2.0 code_. If
-that is not acceptable, delete `vendor/` and the feature reports itself unavailable.
+The ONNX Runtime WebAssembly binary statically contains third-party code listed in Microsoft's
+`ThirdPartyNotices` (`vendor/ThirdPartyNotices-onnxruntime.txt`, kept verbatim). Most of it is
+permissive (BSD, Apache-2.0, MIT, zlib). The exception is Eigen (MPL-2.0), which the owner approved;
+see _Copyleft components_ above.
 
 **Model** (downloaded on demand, never bundled): `Xenova/whisper-tiny.en`, the ONNX conversion of
 `openai/whisper-tiny.en`, revision `79fb389fc764e7c395bd330e9531d9d32ada7049`. Both model cards declare `license: apache-2.0`
@@ -123,9 +187,10 @@ Vendored files (also in `vendor/PROVENANCE.json`):
 
 ## Runtime and dependencies
 
-The package has no runtime dependency. The panel and export path use browser
-platform APIs (canvas, media elements, `MediaRecorder`) supplied by the viewing
-Electron or browser client; no codec is bundled. `@amble/plugin`, React and
+The package declares no npm runtime dependency. The previous editor's panel and export path use
+browser platform APIs (canvas, media elements, `MediaRecorder`) supplied by the viewing Electron or
+browser client and bundle no codec. The desktop editor interface bundles the packages listed in
+`editor-web/THIRD-PARTY-NOTICES.txt`, including the AAC encoder above. `@amble/plugin`, React and
 React Native are provided by the host and keep their own licenses. Development
 tools (TypeScript, Vitest, Zod types) are listed as devDependencies and are not
 distributed in the package.
@@ -139,7 +204,8 @@ review.
 
 The original code in this package is licensed under the Apache License 2.0; see `LICENSE`
 (Copyright 2026 Amble Contributors). The MIT licenses of OpenReel and the other
-candidates named above apply only to those projects; nothing from them is included
-here. The OpenReel UI port above is the exception: its MIT licence and copyright notice are
-kept in `LICENSE-openreel` and travel with the package. Beyond that, this package carries no
-third-party license obligations beyond those of the host-provided libraries it does not bundle.
+candidates named above apply only to those projects. The OpenReel UI port and the desktop editor
+interface include OpenReel: its MIT licence and copyright notice are kept in `LICENSE-openreel` and
+`editor-web/LICENSE.txt` and travel with the package. The other third-party code and data keep
+their own licences, listed in `THIRD-PARTY-NOTICES.md`, `vendor/` and
+`editor-web/THIRD-PARTY-NOTICES.txt`.

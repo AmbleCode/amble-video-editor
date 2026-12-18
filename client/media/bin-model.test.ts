@@ -164,14 +164,24 @@ describe("recording probes", () => {
   test("hides sources the browser lacks", () => {
     const none = { screen: false, camera: false, voice: false };
     expect(probeRecording(null)).toEqual(none);
-    expect(probeRecording({ MediaRecorder: class {} } as never)).toEqual(none);
+    expect(
+      probeRecording({
+        MediaRecorder: class MediaRecorder {
+          state = "inactive";
+        },
+      } as never),
+    ).toEqual(none);
     const phone = {
-      MediaRecorder: class {},
+      MediaRecorder: class MediaRecorder {
+        state = "inactive";
+      },
       navigator: { mediaDevices: { getUserMedia: async () => ({}) } },
     } as never;
     expect(probeRecording(phone)).toEqual({ screen: false, camera: true, voice: true });
     const full = {
-      MediaRecorder: class {},
+      MediaRecorder: class MediaRecorder {
+        state = "inactive";
+      },
       navigator: {
         mediaDevices: { getUserMedia: async () => ({}), getDisplayMedia: async () => ({}) },
       },

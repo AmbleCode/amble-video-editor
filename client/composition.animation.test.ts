@@ -190,6 +190,19 @@ describe("playback sync with speed, reverse and transition tails", () => {
     expect(videos[0]!.currentTime).toBe(5);
   });
 
+  it("a fresh engine loads and seeks its video before the first still frame", async () => {
+    const videos: FakeVideo[] = [];
+    const engine = new CompositionEngine({
+      document: documentWith([clip("c1", 0, 4, { inPoint: 3 })]),
+      resolveUrl: async () => "blob:x",
+      browser: fakeBrowser(videos),
+    });
+    // A reopened panel: no prepare(), no earlier seek.
+    await engine.syncPlayback(1, false);
+    expect(videos).toHaveLength(1);
+    expect(videos[0]!.currentTime).toBe(4);
+  });
+
   it("outside the transition window there is no tail element", async () => {
     const document = documentWith([
       clip("c1", 0, 4, { inPoint: 0 }),

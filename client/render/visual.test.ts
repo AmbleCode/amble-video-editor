@@ -635,7 +635,7 @@ describe("mask maths", () => {
     maskPixels(data, 4, 4, { ...DEFAULT_MASK, width: 0.5, height: 0.5 });
     expect(data[3]).toBe(0);
     expect(data[(1 * 4 + 1) * 4 + 3]).toBe(255);
-    expect(data[(0 * 4 + 3) * 4 + 3]).toBe(0);
+    expect(data[15]).toBe(0);
   });
 });
 
@@ -683,7 +683,7 @@ describe("grain, sharpen and vignette", () => {
   });
 
   it("vignette draws a source-atop radial gradient", () => {
-    const { ctx, calls, props } = fakeContext();
+    const { ctx, calls, props: _props } = fakeContext();
     vignetteEffect(0.6).apply(ctx, 200, 100);
     expect(calls.find((call) => call.name === "createRadialGradient")).toBeDefined();
     const stops = calls.filter((call) => call.name === "stop").map((call) => call.args[0]);
@@ -762,7 +762,7 @@ describe("drawing", () => {
       ),
     ).toBe(true);
     expect(scratch.calls.some((call) => call.name === "createRadialGradient")).toBe(true);
-    const blit = calls.filter((call) => call.name === "drawImage").at(-1)!;
+    const blit = calls.findLast((call) => call.name === "drawImage")!;
     expect(blit.args[0]).toBe(scratch.canvas);
   });
 

@@ -314,7 +314,8 @@ export function createCaptionEngine(input: {
         if (options.signal?.aborted) throw new Error("VIDEO_EDITOR_CAPTION_CANCELLED");
         return chunks;
       } catch (error) {
-        if (options.signal?.aborted) throw new Error("VIDEO_EDITOR_CAPTION_CANCELLED");
+        if (options.signal?.aborted)
+          throw new Error("VIDEO_EDITOR_CAPTION_CANCELLED", { cause: error });
         throw error instanceof Error && /VIDEO_EDITOR_CAPTION_[A-Z_]+/.test(error.message)
           ? error
           : new Error("VIDEO_EDITOR_CAPTION_FAILED");

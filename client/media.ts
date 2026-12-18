@@ -233,8 +233,8 @@ async function inspectFile(
       const image = new browser.Image();
       image.src = url;
       await new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = () => reject(new Error("VIDEO_EDITOR_MEDIA_FAILED"));
+        image.addEventListener("load", () => resolve());
+        image.addEventListener("error", () => reject(new Error("VIDEO_EDITOR_MEDIA_FAILED")));
       });
       return { duration: null, width: image.naturalWidth, height: image.naturalHeight };
     } finally {
@@ -384,15 +384,15 @@ export function pickFile(browser: BrowserWindow, accept: string): Promise<DomFil
     input.accept = accept;
     input.multiple = false;
     browser.document.body.appendChild(input);
-    input.onchange = () => {
+    input.addEventListener("change", () => {
       const file = input.files?.item(0) ?? null;
       input.remove();
       resolve(file);
-    };
-    input.oncancel = () => {
+    });
+    input.addEventListener("cancel", () => {
       input.remove();
       resolve(null);
-    };
+    });
     input.click();
   });
 }
@@ -405,7 +405,7 @@ export function pickFiles(browser: BrowserWindow, accept: string): Promise<DomFi
     input.accept = accept;
     input.multiple = true;
     browser.document.body.appendChild(input);
-    input.onchange = () => {
+    input.addEventListener("change", () => {
       const files: DomFile[] = [];
       for (let index = 0; input.files && index < input.files.length; index += 1) {
         const file = input.files.item(index);
@@ -413,11 +413,11 @@ export function pickFiles(browser: BrowserWindow, accept: string): Promise<DomFi
       }
       input.remove();
       resolve(files);
-    };
-    input.oncancel = () => {
+    });
+    input.addEventListener("cancel", () => {
       input.remove();
       resolve([]);
-    };
+    });
     input.click();
   });
 }
