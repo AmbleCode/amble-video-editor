@@ -106,7 +106,7 @@ jobs:
           grep -qF "$VERSION" addon/.github/release-notes.md ||
             { echo "REFUSED: .github/release-notes.md does not describe $VERSION"; exit 1; }
       - name: Put this add-on into the Amble checkout
-        run: node addon/tools/package/overlay.mjs amble
+        run: node addon/tools/package/overlay.mjs amble --package
       - name: Install the host compiler the packager reads (no install scripts)
         working-directory: amble/app
         run: |

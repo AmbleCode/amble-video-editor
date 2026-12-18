@@ -1,10 +1,11 @@
 // Puts this repository into a checkout of AmbleCode/Amble, which supplies the plugin SDK, the
 // packaging script and the desktop app's content policy:
 //
-//   node tools/package/overlay.mjs <Amble checkout>
+//   node tools/package/overlay.mjs <Amble checkout> [--package]
 //
 // The checkout's app/extensions/video-editor is replaced by the files tracked here, and this
-// add-on's file list is written into the packaging inventory.
+// add-on's file list is written into the packaging inventory. --package removes the source-install
+// build guard, because a published archive already carries the built editor interface.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -14,6 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 if (!process.argv[2]) throw new Error("Pass the Amble checkout.");
 const amble = path.resolve(process.argv[2]);
+const forPackage = process.argv.includes("--package");
 const target = path.join(amble, "app/extensions/video-editor");
 
 // Files that belong to this repository and are not part of the add-on's folder.
@@ -28,6 +30,12 @@ rmSync(target, { recursive: true, force: true });
 for (const name of tracked) {
   mkdirSync(path.dirname(path.join(target, name)), { recursive: true });
   copyFileSync(path.join(root, name), path.join(target, name));
+}
+if (forPackage) {
+  const manifestFile = path.join(target, "amble-plugin.json");
+  const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
+  delete manifest.build;
+  writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 const file = path.join(amble, "scripts/built-extension-delivery/inventory.json");
