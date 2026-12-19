@@ -148,7 +148,7 @@ for (const name of files(out).sort()) {
 }
 writeFileSync(
   path.join(out, "manifest.json"),
-  `${JSON.stringify({ source: { tag: pin.tag, commit: pin.commit }, files: listed }, null, 1)}\n`,
+  `${JSON.stringify({ source: { version: pin.version, commit: pin.commit }, files: listed }, null, 1)}\n`,
 );
 rmSync(staging, { recursive: true, force: true });
 
