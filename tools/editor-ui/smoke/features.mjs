@@ -195,6 +195,7 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
   await feature("interchange import: an EDL event with a bad timecode is skipped", async () => {
     const found = await tool("import_timeline_xml", {
       xml:
+        "TITLE: Bad timecode\nFCM: NON-DROP FRAME\n" +
         "001  BAD V C 00:00:60:00 00:01:01:00 01:00:00:00 01:00:01:00\n" +
         "002  GOOD V C 00:00:00:00 00:00:01:00 01:00:01:00 01:00:02:00\n",
       frameRate: 30,
