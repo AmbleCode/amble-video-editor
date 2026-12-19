@@ -37,8 +37,8 @@ WebAssembly build does not compile are in `THIRD-PARTY-NOTICES.md` and in
 
 ## The desktop editor interface (`editor-web/`, 2026-12-14)
 
-The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, tag `v2.0.1`,
-commit `d6bbac4ff99ed810877aaaea314d58042a3733c8`, Copyright (c) 2024-2026 Augustus Otu and
+The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, version 2.0.2,
+commit `d2b96d6e331c154eb86ddc9bb6a5527d6205874c`, Copyright (c) 2024-2026 Augustus Otu and
 Contributors), built by `tools/editor-ui/build.mjs` from that pinned source with the changes listed
 in `tools/editor-ui/changes.mjs`: the AI chat, provider and key settings, stock, cloud templates,
 collaboration, sharing and analytics screens are removed, and the Amble bridge is added. The build

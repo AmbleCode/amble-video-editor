@@ -183,6 +183,27 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     const out = await tool("export_captions", { format: "vtt" });
     if (!JSON.stringify(out).includes("Parity check")) throw new Error("the caption is missing");
   });
+  await feature("captions: comparisons survive a caption file import", async () => {
+    const text = "x < 10 and y > 5";
+    await tool("import_captions", {
+      content: `1\n00:00:02,000 --> 00:00:04,000\n<i>${text}</i>\n`,
+    });
+    const out = JSON.stringify(await tool("export_captions", { format: "srt" }));
+    if (!out.includes(text)) throw new Error("the comparison was removed");
+    if (out.includes("<i>")) throw new Error("the formatting tag was kept");
+  });
+  await feature("interchange import: an EDL event with a bad timecode is skipped", async () => {
+    const found = await tool("import_timeline_xml", {
+      xml:
+        "TITLE: Bad timecode\nFCM: NON-DROP FRAME\n" +
+        "001  BAD V C 00:00:60:00 00:01:01:00 01:00:00:00 01:00:01:00\n" +
+        "002  GOOD V C 00:00:00:00 00:00:01:00 01:00:01:00 01:00:02:00\n",
+      frameRate: 30,
+      dryRun: true,
+    });
+    if (found.clipCount !== 1) throw new Error(`${found.clipCount} clips would be imported`);
+    if (!/Invalid timecode/u.test(found.warnings.join(" "))) throw new Error("no warning was given");
+  });
   for (const format of ["xmeml", "fcpxml", "edl", "otio"]) {
     await feature(`interchange export: ${format}`, async () => {
       const out = await tool("export_timeline_xml", { format });
