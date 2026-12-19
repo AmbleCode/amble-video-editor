@@ -1,8 +1,8 @@
 name: Release
 
 # This repository is the only source of the add-on. Publishing here is the first step; the
-# approval-gated "Plugin release" in AmbleCode/Amble then checks the exact archive and its build
-# attestation and copies it to AmbleCode/amble-releases, where apps download it from.
+# a reviewed pin in AmbleCode/Amble adopts the exact archive and its build attestation
+# for Amble's plugin registry, where apps install it from.
 # Uses no secrets. A rehearsal packages and checks but publishes nothing; it also runs on pull
 # requests that change this file. Do not add a pull_request_target trigger.
 on:
