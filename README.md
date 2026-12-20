@@ -242,6 +242,17 @@ recorded here instead of half shipped.
   inside the sequence stable). Without these a nested clip could point at a deleted asset or
   escape a locked track.
 
+## Reframe a project
+
+`reframe_project {ratio, fit}` moves a whole project to another shape in one undo step. `ratio` is
+one of 16:9, 9:16, 1:1, 4:5, 4:3 or 21:9; the canvas keeps its longer side (scaled down, with even
+sides, if that would pass the 7680x4320 limit). `fit` (`contain` or `cover`) is set on every media
+clip, replacing an earlier fit including `stretch`. Positions are canvas fractions, so titles, shapes and
+picture-in-picture clips keep their relative place; nothing is cropped in the data, so reframing back
+restores the picture. Not done: smart crop that follows a subject, a panel control (agents and batches
+only), and checking that titles still fit the new shape. The idea of ratio plus fit for the whole project
+comes from OpenMotion's reframe-canvas (Apache-2.0); no code is taken from it.
+
 ## Transform, filters, colour, blend, mask and chroma key
 
 Original code (see `NOTICE.md`); stream C1. Every value is optional in the project and stored only
