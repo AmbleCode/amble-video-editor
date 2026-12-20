@@ -105,6 +105,8 @@ export function friendlyError(code: string): string {
     return "Choose what to change: normalize, limiter, or both.";
   if (code === "VIDEO_EDITOR_MASTER_TARGET")
     return "Give a loudness target as a number or a name, not both.";
+  if (code === "VIDEO_EDITOR_REFRAME_SIZE")
+    return "That shape would make the picture smaller than the editor allows. Pick another ratio.";
   if (code === "VIDEO_EDITOR_SILENCE_SPAN") return "A silence span must end after it starts.";
   if (code === "VIDEO_EDITOR_SILENCE_RANGE")
     return "A silence span lies outside the selected clip. Find the silences again; the clip may have moved.";

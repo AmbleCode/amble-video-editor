@@ -97,6 +97,7 @@ describe("feature registry", () => {
       "shapes",
       "subtitles",
       "layers",
+      "reframe",
     ]);
     for (const feature of EDITOR_FEATURES) {
       expect(feature.status.schema).toBe(true);
