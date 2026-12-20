@@ -249,8 +249,7 @@ one of 16:9, 9:16, 1:1, 4:5, 4:3 or 21:9; the canvas keeps its longer side (scal
 sides, if that would pass the 7680x4320 limit). `fit` (`contain` or `cover`) is set on every media
 clip, replacing an earlier fit including `stretch`. Positions are canvas fractions, so titles, shapes and
 picture-in-picture clips keep their relative place; nothing is cropped in the data, so reframing back
-restores the picture. Not done: smart crop that follows a subject, a panel control (agents and batches
-only), and checking that titles still fit the new shape. The idea of ratio plus fit for the whole project
+restores the picture. The Project tab has a "Reframe project" section that sends the same operation. Not done: smart crop that follows a subject, and checking that titles still fit the new shape. The idea of ratio plus fit for the whole project
 comes from OpenMotion's reframe-canvas (Apache-2.0); no code is taken from it.
 
 ## Transform, filters, colour, blend, mask and chroma key
