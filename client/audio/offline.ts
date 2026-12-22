@@ -21,6 +21,7 @@ import {
 import { VIDEO_EDITOR_MAX_EXPORT_SECONDS } from "../../shared/limits";
 import { clipPlaybackRate, isReversed } from "../../shared/features/speed";
 import type { BrowserWindow, DomAudioBuffer, DomAudioContext } from "../dom";
+import { errorCode } from "../format";
 import { decodeUrl } from "./decode";
 import { isClipAudible } from "./gain";
 import { buildAudioChain } from "./graph";
@@ -132,14 +133,22 @@ export async function renderOfflineMix(input: {
   for (const [assetId] of byAsset) {
     if (input.signal?.aborted) throw new Error("VIDEO_EDITOR_EXPORT_CANCELLED");
     const url = await input.resolveUrl(assets.get(assetId)!);
-    buffers.set(assetId, await decodeUrl(browser, url, sampleRate));
+    try {
+      buffers.set(assetId, await decodeUrl(browser, url, sampleRate));
+    } catch (error) {
+      // A video with no sound stream adds nothing to the mix; the other clips still do.
+      if (errorCode(error) !== "VIDEO_EDITOR_AUDIO_NO_TRACK") throw error;
+    }
   }
   if (input.signal?.aborted) throw new Error("VIDEO_EDITOR_EXPORT_CANCELLED");
+
+  const sounding = clips.filter((clip) => buffers.has(clip.assetId));
+  if (sounding.length === 0) return null;
 
   const frames = Math.max(1, Math.ceil(duration * sampleRate));
   const context = new Offline(2, frames, sampleRate);
   const anchor = { timeline: range.in, context: 0 };
-  for (const clip of clips) {
+  for (const clip of sounding) {
     const decoded = buffers.get(clip.assetId)!;
     const rate = clipPlaybackRate(clip);
     const sliceFrom = clip.inPoint;
@@ -187,7 +196,7 @@ export async function renderOfflineMix(input: {
     buffer: rendered,
     sampleRate,
     duration,
-    clipCount: clips.length,
+    clipCount: sounding.length,
     ...(master ? { master } : {}),
   };
 }
