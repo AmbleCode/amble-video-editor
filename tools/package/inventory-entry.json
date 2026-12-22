@@ -1,7 +1,7 @@
 {
   "id": "video-editor",
   "directory": "app/extensions/video-editor",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "delivery": "candidate",
   "requiredNotices": [
     "LICENSE",
@@ -242,6 +242,7 @@
     "shared/features/markers.ts",
     "shared/features/master-audio.ts",
     "shared/features/overlay-ops.ts",
+    "shared/features/reframe.ts",
     "shared/features/shapes.ts",
     "shared/features/silence-ops.ts",
     "shared/features/speed.ts",
