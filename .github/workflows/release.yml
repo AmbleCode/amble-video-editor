@@ -28,7 +28,7 @@ env:
   ID: video-editor
   REHEARSE: ${{ github.event_name == 'pull_request' || inputs.rehearse }}
   # Where the checks Amble applies to a published package are read from.
-  AMBLE_CHECKS_REF: 382917792541fa05b7d3369dc04281300ab60909
+  AMBLE_CHECKS_REF: 13b084327cd6abeaa4d6a7387c36ff5f08c1b3e6
   NPM_VERSION: '11.18.0'
 
 jobs:
