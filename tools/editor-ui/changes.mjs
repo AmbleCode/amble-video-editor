@@ -187,6 +187,23 @@ export const REWRITES = {
   "packages/core/src/multicam/silero-vad.ts": [
     [/"https:\/\/cdn\.jsdelivr\.net\/[^"]*silero_vad\.onnx"/, '"/models/silero/silero_vad.onnx"'],
   ],
+  // A recording's picture can start after its sound (screen and browser recordings often do). The
+  // decoder has no frame for the time before it, which failed motion tracking; tracking reads the
+  // first frame there instead. Export and preview keep asking as before.
+  "packages/core/src/media/mediabunny-engine.ts": [
+    [
+      /async getFrame\(timestamp: number\): Promise<OffscreenCanvas \| null> \{\s*const framePromise = this\.decodeTail\.then\(\(\) => this\.getSequentialFrame\(timestamp\)\);/,
+      "async getFrame(timestamp: number, holdFirstFrame = false): Promise<OffscreenCanvas | null> {\n" +
+        "    const framePromise = this.decodeTail.then(async () => {\n" +
+        "      const track = this.videoTrack as { getFirstTimestamp(): Promise<number> } | null;\n" +
+        "      const first = holdFirstFrame && track ? await track.getFirstTimestamp() : timestamp;\n" +
+        "      return this.getSequentialFrame(Math.max(timestamp, first));\n" +
+        "    });",
+    ],
+  ],
+  "apps/web/src/services/motion-tracking-source.ts": [
+    [/decoder\.getFrame\(sourceTime\(\(frame \+ frameOffset\) \/ frameRate\)/, "$&, true"],
+  ],
   // FFmpeg's WebAssembly core is built with GPL encoders, so it is not shipped. Say so at once.
   "packages/core/src/media/ffmpeg-fallback.ts": [
     [
