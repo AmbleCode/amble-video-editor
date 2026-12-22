@@ -30,7 +30,7 @@ function digest(): string {
 
 function context(): PluginHandlerContext {
   return {
-    paseo: {
+    amble: {
       workspaces: {
         ref: () => ({
           refresh: async () => ({

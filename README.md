@@ -794,7 +794,7 @@ per-extension MCP server.
 
 ## Packaging
 
-- Own package (`package.json`), manifest (`paseo-plugin.json`, Amble `>=0.1.9 <0.3.0`),
+- Own package (`package.json`), manifest (`amble-plugin.json`, Amble `>=0.1.9 <0.3.0`),
   icon, `OVERVIEW.md`, `NOTICE.md` and an Apache-2.0 `LICENSE`. Nothing here is published; the
   catalogue lists it as source-only until package acceptance is complete.
 - No runtime dependencies. The media engine is the viewing client's own canvas,

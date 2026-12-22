@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 const context = {
-  paseo: {
+  amble: {
     workspaces: {
       ref: () => ({
         refresh: async () => ({ id: "workspace", projectId: "project", archivingAt: null }),

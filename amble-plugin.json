@@ -2,7 +2,7 @@
   "id": "video-editor",
   "name": "Video editor",
   "requirements": {
-    "paseo": ">=0.11.2 <1.0.0",
+    "amble": ">=0.11.2 <1.0.0",
     "lyre": ">=0.1.9 <1.0.0"
   },
   "description": "Edit imported footage in the workspace panel, with Amble agents operating the same project.",

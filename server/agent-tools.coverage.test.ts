@@ -15,7 +15,7 @@ afterEach(async () => {
 
 const context = (file?: { bytes: Uint8Array; size: number; mime: string }) =>
   ({
-    paseo: {
+    amble: {
       workspaces: {
         ref: () => ({ refresh: async () => ({ id: scope.workspaceId, projectId: scope.projectId, archivingAt: null }) }),
       },

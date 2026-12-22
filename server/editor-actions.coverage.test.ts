@@ -29,7 +29,7 @@ afterEach(async () => {
 
 const contextFor = (workspaceId: string, projectId = scope.projectId, archivingAt: string | null = null) =>
   ({
-    paseo: {
+    amble: {
       workspaces: {
         ref: () => ({ refresh: async () => ({ id: workspaceId, projectId, archivingAt }) }),
       },
