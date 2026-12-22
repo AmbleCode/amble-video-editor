@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { CAPTION_RUNTIME_FILES } from "../shared/captions";
 import { startCaptionModelDownload } from "../shared/actions";
 import { CaptionModelStore, type CaptionStoreManifest } from "./captions-store";
@@ -171,7 +171,10 @@ describe("caption model download", () => {
     const { store, net } = await make();
     net.hang.add("onnx/encoder.onnx");
     await store.start();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Wait until the download reaches the held file, however busy the machine is.
+    await vi.waitFor(async () => {
+      expect((await store.status()).state.file).toBe("onnx/encoder.onnx");
+    }, { timeout: 10_000 });
     const mid = await store.status();
     expect(mid.state.status).toBe("downloading");
     expect(mid.state.file).toBe("onnx/encoder.onnx");
@@ -223,7 +226,9 @@ describe("caption model download", () => {
     const { store, net, root } = await make();
     net.hang.add("onnx/decoder.onnx");
     await store.start();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.waitFor(async () => {
+      expect((await store.status()).state.file).toBe("onnx/decoder.onnx");
+    }, { timeout: 10_000 });
     const status = await store.cancel();
     expect(status.state).toMatchObject({ status: "missing", error: null });
     const onnx = await readdir(path.join(root, "data", "captions", "test-model", "rev123", "onnx"));
