@@ -242,6 +242,7 @@
     "shared/features/markers.ts",
     "shared/features/master-audio.ts",
     "shared/features/overlay-ops.ts",
+    "shared/features/reframe.ts",
     "shared/features/shapes.ts",
     "shared/features/silence-ops.ts",
     "shared/features/speed.ts",
