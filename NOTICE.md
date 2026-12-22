@@ -121,6 +121,15 @@ and top bar would be a visible change with no benefit. Other upstream changes in
 engine behaviour, the i18n catalogue, e2e suites and desktop packaging, none of which is ported.
 Licence unchanged (MIT, `LICENSE-openreel`, same text and hash at both revisions).
 
+**Ported tests (2026-12-21).** Ten test files, named `*.openreel.test.ts`, are adapted from the
+unit tests of OpenReel at commit `367d7e90b61b5181f9861b852bb8b9d7a7d2954a` (MIT,
+`Augani/openreel-video`, Copyright (c) 2024-2026 Augustus Otu and Contributors; full text in
+`LICENSE-openreel`). Each file names the upstream test it comes from in its first lines. Only test
+cases and their expected values are carried over, re-written against this package's own engine and
+document model; no OpenReel source file is copied or imported. The files are not published in the
+add-on (the `files` list excludes `*.test.ts`). The list of what was inherited, skipped and why is
+`docs/test-inheritance.md`.
+
 Field names, ranges and enumerations (blend modes, easing names and similar) are common
 graphics terms chosen independently. The candidate review, licence texts and hashes are in
 `docs/research/agent-video-editing-20261024/` of the Amble repository. Importing any upstream

@@ -38,7 +38,7 @@ async function fixture() {
 }
 
 const context = {
-  paseo: {
+  amble: {
     workspaces: {
       ref: () => ({
         refresh: async () => ({

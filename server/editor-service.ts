@@ -122,7 +122,7 @@ export class VideoEditorService {
     scope: VideoEditorProjectScope,
     context: PluginHandlerContext,
   ): Promise<void> {
-    const workspace = await context.paseo.workspaces.ref(scope.workspaceId).refresh();
+    const workspace = await context.amble.workspaces.ref(scope.workspaceId).refresh();
     if (
       !workspace ||
       workspace.id !== scope.workspaceId ||
@@ -188,7 +188,7 @@ export class VideoEditorService {
     filePath: string,
   ): Promise<{ snapshot: EditorSnapshot; asset: VideoAsset }> {
     await this.selected(scope, context);
-    const files = context.paseo.files;
+    const files = context.amble.files;
     if (!files) throw new Error("VIDEO_EDITOR_UPDATE_REQUIRED");
     const name = path.basename(filePath.replace(/\\/g, "/"));
     const file = await files.read({

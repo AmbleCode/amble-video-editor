@@ -57,7 +57,7 @@ function context(
   files?: { bytes: Uint8Array; size: number; mime: string },
 ) {
   return {
-    paseo: {
+    amble: {
       workspaces: {
         ref: () => ({ refresh: async () => workspace }),
       },
