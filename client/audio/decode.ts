@@ -7,6 +7,7 @@
 
 import type { BrowserWindow, DomAudioBuffer } from "../dom";
 import { assetBlob } from "../media";
+import { hasAudioTrack } from "./audio-track";
 
 async function readUrl(browser: BrowserWindow, url: string): Promise<ArrayBuffer> {
   const blob = assetBlob(url);
@@ -31,6 +32,8 @@ export async function decodeUrl(
   try {
     return await context.decodeAudioData(data);
   } catch {
-    throw new Error("VIDEO_EDITOR_AUDIO_DECODE");
+    // Decoding detached `data`, so the track list is read from a second copy.
+    const silent = hasAudioTrack(await readUrl(browser, url)) === false;
+    throw new Error(silent ? "VIDEO_EDITOR_AUDIO_NO_TRACK" : "VIDEO_EDITOR_AUDIO_DECODE");
   }
 }

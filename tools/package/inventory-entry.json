@@ -25,6 +25,7 @@
     "assets/ICONS-LICENSE.txt",
     "assets/demo/panel.png",
     "assets/icon.png",
+    "client/audio/audio-track.ts",
     "client/audio/compressor.ts",
     "client/audio/controls.tsx",
     "client/audio/curve.ts",

@@ -1006,6 +1006,40 @@ describe("offline mix", () => {
     expect(mix!.duration).toBe(600);
   });
 
+  test("a video with no sound stream does not silence the other clips", async () => {
+    // An MP4 track list with a picture track only, and one with a sound track.
+    const hdlr = (handler: string) =>
+      new TextEncoder().encode(`\0\0\0\x14hdlr\0\0\0\0\0\0\0\0${handler}`).buffer;
+    const files: Record<string, string> = { video: "vide", music: "soun" };
+    let reading = "";
+    const withFiles = browser({
+      fetch: (async (url: string) => {
+        reading = url.split("/").pop()!;
+        return { ok: true, arrayBuffer: async () => hdlr(files[reading] ?? "soun") };
+      }) as unknown as BrowserWindow["fetch"],
+    });
+    FakeOffline.decode = async () => {
+      if (files[reading] === "vide") throw new Error("EncodingError");
+      return buffer(30);
+    };
+    try {
+      const document = documentWith();
+      const silentIds = document.assets.filter((a) => a.kind === "video").map((a) => a.id);
+      for (const id of silentIds) files[id] = "vide";
+      const audible = selectMixClips(document, { in: 0, out: 600 });
+      const expected = audible.filter((clip) => !silentIds.includes(clip.assetId)).length;
+      expect(expected).toBeGreaterThan(0);
+      expect(expected).toBeLessThan(audible.length);
+      const mix = await renderOfflineMix({ document, resolveUrl, browser: withFiles });
+      expect(mix!.clipCount).toBe(expected);
+      // Nothing but silent video: no audio track, and no failure.
+      for (const asset of document.assets) files[asset.id] = "vide";
+      expect(await renderOfflineMix({ document, resolveUrl, browser: withFiles })).toBeNull();
+    } finally {
+      FakeOffline.decode = async () => buffer(30);
+    }
+  });
+
   test("failures carry stable codes", async () => {
     const document = documentWith();
     await expect(
