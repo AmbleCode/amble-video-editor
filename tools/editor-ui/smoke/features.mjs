@@ -424,7 +424,8 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await frame().getByRole("button", { name: "Export", exact: true }).first().click();
     const dialog = frame().getByRole("dialog");
     await dialog.getByRole("button", { name: /^Export/u }).last().click();
-    const file = await takeDownload(600_000);
+    // A full-size render on a runner with no GPU takes about 7 minutes, and slower runners past 10.
+    const file = await takeDownload(1_200_000);
     const bytes = await readFile(file);
     await page.keyboard.press("Escape");
     if (!isMp4(bytes) && !isWebm(bytes)) throw new Error("not a video file");
