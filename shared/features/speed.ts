@@ -30,7 +30,7 @@ export const speedMediaShape = {
 
 /** Seconds of source media a clip plays. */
 export function sourceSpan(clip: { duration: number; speed?: number | undefined }): number {
-  return clip.duration * (clip.speed ?? 1);
+  return clip.duration * clipPlaybackRate(clip);
 }
 
 /** Media playbackRate for a clip (1 when it has no speed). Shared with the audio graph. */

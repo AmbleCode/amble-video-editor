@@ -85,3 +85,17 @@ describe("codec headers", () => {
     expect([...aacConfig(8000, 1)]).toEqual([0x15, 0x88]);
   });
 });
+
+describe("aacConfig for rates outside the standard table", () => {
+  test("uses the explicit-rate escape instead of the 96 kHz index", () => {
+    // object type 2, index 15, rate 47999 (0x00bb7f), 2 channels
+    const config = aacConfig(47999, 2);
+    expect(config.length).toBe(5);
+    const bits = [...config].reduce((value, byte) => (value << 8n) | BigInt(byte), 0n);
+    expect(Number((bits >> 35n) & 0x1fn)).toBe(2);
+    expect(Number((bits >> 31n) & 0xfn)).toBe(15);
+    expect(Number((bits >> 7n) & 0xffffffn)).toBe(47999);
+    expect(Number((bits >> 3n) & 0xfn)).toBe(2);
+    expect([...config]).not.toEqual([...aacConfig(96000, 2)]);
+  });
+});
