@@ -367,8 +367,27 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await tool("redo");
     if ((await clips()).length !== before) throw new Error("redo did not restore the timeline");
   });
+  await feature("history: quick moves of different clips undo separately", async () => {
+    const read = async (clipId) => {
+      const data = await tool("get_clip", { clipId });
+      const start = (data?.clip ?? data)?.startTime ?? (data?.clip ?? data)?.start;
+      if (!Number.isFinite(start)) throw new Error(`no start time: ${JSON.stringify(data).slice(0, 200)}`);
+      return start;
+    };
+    const ids = [(await clipOf(idOf("camera-1"))).id, (await clipOf(idOf("speech"))).id];
+    const before = [await read(ids[0]), await read(ids[1])];
+    for (const [at, clipId] of ids.entries()) {
+      await tool("move_clip", { clipId, startTime: before[at] + 0.5 });
+    }
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+    await tool("undo");
+    if (!near(await read(ids[1]), before[1])) throw new Error("undo did not restore the last move");
+    if (!near(await read(ids[0]), before[0] + 0.5)) throw new Error("one undo reverted both moves");
+    await tool("undo");
+    if (!near(await read(ids[0]), before[0])) throw new Error("the first move was not restored");
+  });
   /** Checks a rendered file's container, and imports it again to prove it decodes. */
-  async function checked(file, magic) {
+  async function checked(file, magic, measured) {
     const bytes = await readFile(file);
     if (!magic(bytes)) {
       throw new Error(`not the asked container: ${bytes.subarray(0, 16).toString("hex")}`);
@@ -379,12 +398,13 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
       throw new Error(`the exported file has no duration: ${JSON.stringify(item).slice(0, 300)}`);
     }
     await tool("delete_media", { mediaId: item.id }).catch(() => undefined);
+    measured?.(duration);
     return `${path.basename(file)}: ${bytes.length} bytes, ${duration.toFixed(1)} s`;
   }
-  async function rendered(name, args, magic) {
+  async function rendered(name, args, magic, measured) {
     const out = await tool(name, args);
     if (!out?.path) throw new Error(`no file: ${JSON.stringify(out).slice(0, 200)}`);
-    return checked(await readExport(out.path), magic);
+    return checked(await readExport(out.path), magic, measured);
   }
   const isWebm = (bytes) => bytes.readUInt32BE(0) === 0x1a45dfa3;
   const isMp4 = (bytes) => bytes.toString("latin1", 4, 8) === "ftyp";
@@ -417,9 +437,21 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
   await feature("agent video export: chosen size", () =>
     rendered("export_video", { format: "mp4", width: 640, height: 360 }, isMp4),
   );
+  let waveSeconds;
   await feature("agent audio export: WAV", () =>
-    rendered("export_audio", { format: "wav" }, isWave),
+    rendered("export_audio", { format: "wav" }, isWave, (seconds) => (waveSeconds = seconds)),
   );
+  const isMp3 = (bytes) =>
+    bytes.toString("latin1", 0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+  // MP3 encoders pad the start and end; OpenReel's Mediabunny patch keeps that out of the length.
+  await feature("agent audio export: MP3 keeps the timeline's length", async () => {
+    if (!waveSeconds) throw new Error("there is no WAV export to compare with");
+    let mp3Seconds;
+    const detail = await rendered("export_audio", { format: "mp3" }, isMp3, (seconds) => (mp3Seconds = seconds));
+    const drift = mp3Seconds - waveSeconds;
+    if (Math.abs(drift) > 0.1) throw new Error(`MP3 differs from WAV by ${drift.toFixed(3)} s`);
+    return `${detail}, ${(drift * 1000).toFixed(0)} ms from WAV`;
+  });
   await feature("export from the Export button downloads a file", async () => {
     await frame().getByRole("button", { name: "Export", exact: true }).first().click();
     const dialog = frame().getByRole("dialog");
