@@ -17,14 +17,15 @@ OpenReel
   No upstream file is copied verbatim and no upstream runtime is imported.
 
 The desktop editor interface (editor-web/, built by tools/editor-ui and never
-committed) is built from OpenReel 2.0.2, commit
-d2b96d6e331c154eb86ddc9bb6a5527d6205874c (MIT), with Amble's entry point and
+committed) is built from OpenReel 2.0.5, commit
+086bfbd0336e4661cfd4b46ffa8fd750ec90632a (MIT), with Amble's entry point and
 the changes in tools/editor-ui/changes.mjs. The build writes the licences of
 everything it bundles to editor-web/LICENSE.txt and
 editor-web/THIRD-PARTY-NOTICES.txt. It includes mediabunny 1.25.3 (Mozilla
 Public License 2.0) and @mediabunny/aac-encoder 1.66.8 (Mozilla Public License
 2.0, with FFmpeg's AAC encoder under the GNU LGPL 2.1 or later); their source
-is in editor-web/source/. Its ONNX Runtime and MediaPipe WebAssembly files
+is in editor-web/source/, including the pinned OpenReel patch for mediabunny.
+Its ONNX Runtime and MediaPipe WebAssembly files
 contain Eigen (MPL-2.0); see THIRD-PARTY-NOTICES.md.
 
 Vendored runtime for local auto-captions (vendor/, built outside this

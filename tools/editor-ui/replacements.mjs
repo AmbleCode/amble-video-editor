@@ -37,7 +37,7 @@ export async function stagePackages({ pins, staging, ownEncoder }) {
 }
 
 /** Writes the corresponding source of the MPL and LGPL components into <built>/source. */
-export async function writeSources({ pins, built, ownEncoder }) {
+export async function writeSources({ pins, built, ownEncoder, upstream, commit }) {
   const folder = path.join(built, "source");
   mkdirSync(folder, { recursive: true });
   const { mediabunny, ffmpeg } = pins.sources;
@@ -45,6 +45,11 @@ export async function writeSources({ pins, built, ownEncoder }) {
     path.join(folder, `mediabunny-${mediabunny.version}.tgz`),
     await download(mediabunny),
   );
+  const patch = execFileSync("git", ["-C", upstream, "show", `${commit}:${mediabunny.patch.path}`]);
+  if (createHash("sha256").update(patch).digest("hex") !== mediabunny.patch.sha256) {
+    throw new Error("The Mediabunny source patch does not match the reviewed OpenReel patch.");
+  }
+  writeFileSync(path.join(folder, path.basename(mediabunny.patch.path)), patch);
   // A person's own encoder has its own source; the pinned one would describe the wrong binary.
   if (ownEncoder) return;
   const encoder = pins.packages["@mediabunny/aac-encoder"];

@@ -367,6 +367,25 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await tool("redo");
     if ((await clips()).length !== before) throw new Error("redo did not restore the timeline");
   });
+  await feature("history: quick moves of different clips undo separately", async () => {
+    const read = async (clipId) => {
+      const data = await tool("get_clip", { clipId });
+      const start = (data?.clip ?? data)?.startTime ?? (data?.clip ?? data)?.start;
+      if (!Number.isFinite(start)) throw new Error(`no start time: ${JSON.stringify(data).slice(0, 200)}`);
+      return start;
+    };
+    const ids = [(await clipOf(idOf("camera-1"))).id, (await clipOf(idOf("speech"))).id];
+    const before = [await read(ids[0]), await read(ids[1])];
+    for (const [at, clipId] of ids.entries()) {
+      await tool("move_clip", { clipId, startTime: before[at] + 0.5 });
+    }
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+    await tool("undo");
+    if (!near(await read(ids[1]), before[1])) throw new Error("undo did not restore the last move");
+    if (!near(await read(ids[0]), before[0] + 0.5)) throw new Error("one undo reverted both moves");
+    await tool("undo");
+    if (!near(await read(ids[0]), before[0])) throw new Error("the first move was not restored");
+  });
   /** Checks a rendered file's container, and imports it again to prove it decodes. */
   async function checked(file, magic) {
     const bytes = await readFile(file);
@@ -424,7 +443,8 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await frame().getByRole("button", { name: "Export", exact: true }).first().click();
     const dialog = frame().getByRole("dialog");
     await dialog.getByRole("button", { name: /^Export/u }).last().click();
-    const file = await takeDownload(600_000);
+    // A full-size render on a runner with no GPU takes about 7 minutes, and slower runners past 10.
+    const file = await takeDownload(1_200_000);
     const bytes = await readFile(file);
     await page.keyboard.press("Escape");
     if (!isMp4(bytes) && !isWebm(bytes)) throw new Error("not a video file");
