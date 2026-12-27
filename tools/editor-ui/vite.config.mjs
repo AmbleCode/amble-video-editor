@@ -111,6 +111,7 @@ export default defineConfig(
   mergeConfig(base, {
     base: "./",
     root: app,
+    publicDir: path.join(staging, "public"),
     plugins: [ambleChanges(), bundledModules()],
     worker: { plugins: () => [ambleChanges({ worker: true }), bundledModules()] },
     build: {

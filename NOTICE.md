@@ -12,7 +12,7 @@ Amble downloads this add-on separately, when a person asks for it.
 
 | Component                                                                                        | Version | Licence                                                                   | Corresponding source, shipped in the add-on                                                              |
 | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [mediabunny](https://github.com/Vanilagy/mediabunny)                                             | 1.25.3  | MPL-2.0                                                                   | `editor-web/source/mediabunny-1.25.3.tgz`                                                                |
+| [mediabunny](https://github.com/Vanilagy/mediabunny)                                             | 1.25.3  | MPL-2.0                                                                   | `editor-web/source/mediabunny-1.25.3.tgz` and `editor-web/source/mediabunny@1.25.3.patch`                                                                |
 | [@mediabunny/aac-encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder) | 1.66.8  | MPL-2.0; its WebAssembly contains FFmpeg's AAC encoder, LGPL-2.1-or-later | `editor-web/source/mediabunny-aac-encoder-1.66.8.tgz` and `editor-web/source/ffmpeg-60a2818f76dc.tar.gz` |
 
 The full MPL-2.0 and LGPL-2.1 texts, the FFmpeg revision, the build commands and how to replace the
@@ -37,17 +37,20 @@ WebAssembly build does not compile are in `THIRD-PARTY-NOTICES.md` and in
 
 ## The desktop editor interface (`editor-web/`, 2026-12-14)
 
-The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, version 2.0.2,
-commit `d2b96d6e331c154eb86ddc9bb6a5527d6205874c`, Copyright (c) 2024-2026 Augustus Otu and
+The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, version 2.0.5,
+commit `086bfbd0336e4661cfd4b46ffa8fd750ec90632a`, Copyright (c) 2024-2026 Augustus Otu and
 Contributors), built by `tools/editor-ui/build.mjs` from that pinned source with the changes listed
 in `tools/editor-ui/changes.mjs`: the AI chat, provider and key settings, stock, cloud templates,
 collaboration, sharing and analytics screens are removed, and the Amble bridge is added. The build
 output is not committed. It carries its licence as `editor-web/LICENSE.txt` and the licences of the
 packages, fonts, emoji artwork and models it actually contains as
 `editor-web/THIRD-PARTY-NOTICES.txt`. The models and their runtimes are pinned in
-`tools/editor-ui/models.json`. Fonts without a recorded licence are left out (one extra JetBrains
+`tools/editor-ui/models.json`. OpenReel?s website demos are excluded from the add-on. Fonts without a recorded licence are left out (one extra JetBrains
 Mono file and two Helvetiker typeface files). The desktop app serves this folder
-from its own origin with no network access.
+from its own origin with no network access. The v2.0.5 build takes the upstream timeline,
+preview, seek, undo and export changes from the pinned source. OpenReel?s public web cache,
+installers and website demos are outside this build. The upstream package licence is still MIT.
+Mediabunny?s version is unchanged, and its exact OpenReel patch now travels with the source.
 
 The sections below describe the previous editor, which this package still contains for the browser
 app, older desktop apps and reopening earlier projects.

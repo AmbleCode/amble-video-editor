@@ -6,11 +6,14 @@ cover.
 
 ### mediabunny 1.25.3 (Mozilla Public License 2.0)
 
-Reads and writes media files inside the editor. Unmodified. The MPL-2.0 text is printed above
+Reads and writes media files inside the editor. OpenReel patches 1.25.3 for MP3 timing, media
+reader cancellation and MP4 seeking. The MPL-2.0 text is printed above
 under this package's name.
 Source: source/mediabunny-1.25.3.tgz in this folder, the same file as
 https://registry.npmjs.org/mediabunny/-/mediabunny-1.25.3.tgz
-(https://github.com/Vanilagy/mediabunny, commit dbb4150718f7ddb1b2ada12cafe98eb7b16677b3).
+(https://github.com/Vanilagy/mediabunny, commit dbb4150718f7ddb1b2ada12cafe98eb7b16677b3),
+plus source/mediabunny@1.25.3.patch from the pinned OpenReel release. Its pnpm workspace
+applies that patch to the package when installing locked dependencies.
 
 ### @mediabunny/aac-encoder 1.66.8 (Mozilla Public License 2.0, containing FFmpeg under the LGPL 2.1 or later)
 

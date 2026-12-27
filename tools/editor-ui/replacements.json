@@ -18,6 +18,10 @@
   "sources": {
     "mediabunny": {
       "version": "1.25.3",
+      "patch": {
+        "path": "patches/mediabunny@1.25.3.patch",
+        "sha256": "7492c331d3e24037d629b66149e136598bd4ca0d4b4b77bec1a7c68f438d2a5a"
+      },
       "tarball": "https://registry.npmjs.org/mediabunny/-/mediabunny-1.25.3.tgz",
       "integrity": "sha512-+LDXv/kybsElRQCmMlrdbKmPNvegeIyouGeOUzW5DJ8+M56H4G6wyEL2AJ1A45UcOB+U62qJMV7tuFO9S7yA7g=="
     },
