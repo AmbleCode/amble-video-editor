@@ -14,6 +14,8 @@ Amble downloads this add-on separately, when a person asks for it.
 | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [mediabunny](https://github.com/Vanilagy/mediabunny)                                             | 1.25.3  | MPL-2.0                                                                   | `editor-web/source/mediabunny-1.25.3.tgz` and `editor-web/source/mediabunny@1.25.3.patch`                                                                |
 | [@mediabunny/aac-encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder) | 1.66.8  | MPL-2.0; its WebAssembly contains FFmpeg's AAC encoder, LGPL-2.1-or-later | `editor-web/source/mediabunny-aac-encoder-1.66.8.tgz` and `editor-web/source/ffmpeg-60a2818f76dc.tar.gz` |
+| [@mediabunny/mp3-encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/mp3-encoder) | 1.66.8  | MPL-2.0; its WebAssembly is LAME 3.100, LGPL-2.0-or-later (owner approved 2026-12-30)  |
+| [@mediabunny/flac-encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/flac-encoder) | 1.66.8 | MPL-2.0; its WebAssembly is libFLAC, BSD-3-Clause (owner approved 2026-12-30)        |
 
 The full MPL-2.0 and LGPL-2.1 texts, the FFmpeg revision, the build commands and how to replace the
 LGPL part with your own version are in `editor-web/THIRD-PARTY-NOTICES.txt` under _Copyleft

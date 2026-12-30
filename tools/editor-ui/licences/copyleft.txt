@@ -1,6 +1,7 @@
-Three components in this add-on are copyleft. The owner of Amble approved them for the Video editor
-add-on only: mediabunny and @mediabunny/aac-encoder on 2026-12-16, and Eigen inside the ONNX Runtime
-and MediaPipe WebAssembly files on 2026-12-17. None is part of the Amble app or its installers.
+Some components in this add-on are copyleft. The owner of Amble approved them for the Video editor
+add-on only: mediabunny and @mediabunny/aac-encoder on 2026-12-16, Eigen inside the ONNX Runtime
+and MediaPipe WebAssembly files on 2026-12-17, and @mediabunny/mp3-encoder (with LAME) and
+@mediabunny/flac-encoder on 2026-12-30. None is part of the Amble app or its installers.
 Amble's own code stays under the Apache License 2.0; the licences below apply only to the files they
 cover.
 
@@ -46,6 +47,37 @@ Replacing the LGPL part with your own version:
 
 You may modify these libraries for your own use and reverse engineer them to debug your changes.
 No term of this add-on restricts that.
+
+### @mediabunny/mp3-encoder 1.66.8 (Mozilla Public License 2.0, containing LAME 3.100 under the GNU LGPL 2 or later)
+
+The MP3 audio encoder. Unmodified; the same Apache-2.0 adapter as above connects it to mediabunny
+1.25.3. Its JavaScript and C bridge are MPL-2.0 (text above). Its WebAssembly, inlined in
+assets/mediabunny-mp3-encoder-*.js, a file that holds nothing else of the editor, is LAME 3.100
+(https://lame.sourceforge.io/), Copyright (c) the LAME developers, licensed under the GNU Library
+General Public License version 2 or later. That licence text and LAME's note follow.
+
+Exact corresponding source, all in this folder:
+
+- source/lame-3.100.tar.gz: LAME 3.100, unmodified, SHA-256
+  ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
+- source/mediabunny-mp3-encoder-1.66.8.tgz: src/lame-bridge.c, the JavaScript sources, and in
+  README.md the exact configure and emcc commands that build the WebAssembly
+- Built with Emscripten 4.0.21 (d6f42310010ddec0753a69bab01a4b33aae255b7)
+- SHA-256 of the resulting WASM binary, as published with the package:
+  8cdb32adfc0fbf02bf530e1510c26d8f461d00ab763b76aa04e9df8db8563f6f
+
+Replacing LAME with your own version: unpack both archives, change LAME as you wish, run the commands
+in the encoder's README, build the encoder package, then run the steps below with
+--mp3-encoder <your encoder package folder>.
+
+You may modify this library for your own use and reverse engineer it to debug your changes. No term
+of this add-on restricts that.
+
+### @mediabunny/flac-encoder 1.66.8 (Mozilla Public License 2.0, containing libFLAC under BSD-3-Clause)
+
+The FLAC audio encoder, unmodified, in assets/mediabunny-flac-encoder-*.js. Its WebAssembly is
+libFLAC, commit 3f1ecff843dd1b8c07fbb5f59425a4ec71fe4f6c of https://github.com/xiph/flac, unmodified;
+libFLAC's licence follows. Source of the MPL part: source/mediabunny-flac-encoder-1.66.8.tgz.
 
 ### Eigen (Mozilla Public License 2.0), inside three WebAssembly files
 

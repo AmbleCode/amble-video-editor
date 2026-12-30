@@ -23,7 +23,10 @@ the changes in tools/editor-ui/changes.mjs. The build writes the licences of
 everything it bundles to editor-web/LICENSE.txt and
 editor-web/THIRD-PARTY-NOTICES.txt. It includes mediabunny 1.25.3 (Mozilla
 Public License 2.0) and @mediabunny/aac-encoder 1.66.8 (Mozilla Public License
-2.0, with FFmpeg's AAC encoder under the GNU LGPL 2.1 or later); their source
+2.0, with FFmpeg's AAC encoder under the GNU LGPL 2.1 or later),
+@mediabunny/mp3-encoder 1.66.8 (Mozilla Public License 2.0, with LAME 3.100 under
+the GNU LGPL 2 or later) and @mediabunny/flac-encoder 1.66.8 (Mozilla Public
+License 2.0, with libFLAC under BSD-3-Clause); their source
 is in editor-web/source/, including the pinned OpenReel patch for mediabunny.
 Its ONNX Runtime and MediaPipe WebAssembly files
 contain Eigen (MPL-2.0); see THIRD-PARTY-NOTICES.md.

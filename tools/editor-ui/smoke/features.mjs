@@ -2,7 +2,7 @@
 // and the interface itself for what has no operation. Every check is separate and reported, so one
 // failure does not hide the rest.
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, copyFile } from "node:fs/promises";
 import path from "node:path";
 
 // Public-domain speech (J. F. Kennedy, 1961) as shipped in whisper.cpp; a test input only.
@@ -436,9 +436,32 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
   await feature("agent video export: chosen size", () =>
     rendered("export_video", { format: "mp4", width: 640, height: 360 }, isMp4),
   );
-  await feature("agent audio export: WAV", () =>
-    rendered("export_audio", { format: "wav" }, isWave),
-  );
+  // Each must be its own format, not WAV data under another name, and import again. The files are
+  // kept for check-audio.mjs, which decodes them with FFmpeg's tools.
+  const audioMagic = {
+    wav: isWave,
+    mp3: (bytes) =>
+      bytes.toString("latin1", 0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1] & 0xe6) === 0xe2),
+    aac: (bytes) => bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0,
+    flac: (bytes) => bytes.toString("latin1", 0, 4) === "fLaC",
+    ogg: (bytes) =>
+      bytes.toString("latin1", 0, 4) === "OggS" && bytes.subarray(0, 80).includes("OpusHead"),
+  };
+  for (const [format, magic] of Object.entries(audioMagic)) {
+    await feature(`agent audio export: ${format.toUpperCase()} is that format`, async () => {
+      const out = await tool("export_audio", { format });
+      if (!out?.path) throw new Error(`no file: ${JSON.stringify(out).slice(0, 200)}`);
+      const file = await readExport(out.path);
+      await copyFile(file, path.join(folder, `audio-export.${format}`));
+      return checked(file, magic);
+    });
+  }
+  await feature("agent audio export: a format the editor lacks is refused", async () => {
+    const answer = await run("export_audio", { format: "ac3" });
+    if (answer.ok || !/not available/u.test(JSON.stringify(answer.result))) {
+      throw new Error(JSON.stringify(answer.result).slice(0, 300));
+    }
+  });
   await feature("export from the Export button downloads a file", async () => {
     await frame().getByRole("button", { name: "Export", exact: true }).first().click();
     const dialog = frame().getByRole("dialog");

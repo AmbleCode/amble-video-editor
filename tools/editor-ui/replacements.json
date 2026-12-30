@@ -13,6 +13,20 @@
       "tarball": "https://registry.npmjs.org/@mediabunny/aac-encoder/-/aac-encoder-1.66.8.tgz",
       "integrity": "sha512-5hmiSA0KRHbQh8K+xvVBIjzfLQUckiNPpv8Kw9DQ7tbj0xZlTHsx9VMblF11afxnHjcsYdIHQRh+MV5djPbFCA==",
       "why": "The editor pins 1.35.1, whose build does not record which FFmpeg it was made from. This one does, which the LGPL's source requirement needs."
+    },
+    "@mediabunny/mp3-encoder": {
+      "version": "1.66.8",
+      "entry": "dist/bundles/mediabunny-mp3-encoder.mjs",
+      "tarball": "https://registry.npmjs.org/@mediabunny/mp3-encoder/-/mp3-encoder-1.66.8.tgz",
+      "integrity": "sha512-tXxbuLebApXCMSiimv+1L0Qvrm8bvoEmlfSIRzMGsMeUDLp6bSJZGhf/T0Jcdzm/Z3iXY+qtkiRgSusHCQCbaA==",
+      "why": "The editor has no MP3 encoder. This one is LAME 3.100 built to WebAssembly, and records how."
+    },
+    "@mediabunny/flac-encoder": {
+      "version": "1.66.8",
+      "entry": "dist/bundles/mediabunny-flac-encoder.mjs",
+      "tarball": "https://registry.npmjs.org/@mediabunny/flac-encoder/-/flac-encoder-1.66.8.tgz",
+      "integrity": "sha512-/z8J+KjOs+9tHAuHzIa0ZOjhOLSDqJwld3/mwJ30y89lRHKf+UKlqf6npNdmTftSu8Z9EfqByzceXUrrp+6vzw==",
+      "why": "The editor has no FLAC encoder. This one is libFLAC built to WebAssembly."
     }
   },
   "sources": {
@@ -24,6 +38,11 @@
       },
       "tarball": "https://registry.npmjs.org/mediabunny/-/mediabunny-1.25.3.tgz",
       "integrity": "sha512-+LDXv/kybsElRQCmMlrdbKmPNvegeIyouGeOUzW5DJ8+M56H4G6wyEL2AJ1A45UcOB+U62qJMV7tuFO9S7yA7g=="
+    },
+    "lame": {
+      "version": "3.100",
+      "tarball": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
+      "integrity": "sha512-CES56ttKrPgABERiFFEnfeNlBBzB2Xt/elidoLeiOJkxCv1OTYERS5kSqpeDJiHSBYgDRxVXPUF7KSOUjAhjSw=="
     },
     "ffmpeg": {
       "repository": "https://github.com/FFmpeg/FFmpeg",
