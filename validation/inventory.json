@@ -1,0 +1,3337 @@
+{
+  "plugin": "video-editor",
+  "upstream": [
+    {
+      "name": "openreel",
+      "repository": "Augani/openreel-video",
+      "commit": "086bfbd0336e4661cfd4b46ffa8fd750ec90632a",
+      "pinnedBy": {
+        "file": "tools/editor-ui/upstream.json",
+        "key": "commit"
+      },
+      "surfaces": [
+        {
+          "id": "agent-tool",
+          "kind": "agent",
+          "files": [
+            "packages/agent/src/**/*.ts"
+          ],
+          "pattern": "\\bname:\\s*\"([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\""
+        },
+        {
+          "id": "caption-export",
+          "kind": "format",
+          "files": [
+            "packages/core/src/captions/caption-formats.ts"
+          ],
+          "within": "CAPTION_EXPORT_FORMATS[^=]*=\\s*\\[([^\\]]*)\\]",
+          "pattern": "\"([a-z]+)\""
+        },
+        {
+          "id": "interchange",
+          "kind": "format",
+          "files": [
+            "packages/core/src/interchange/index.ts"
+          ],
+          "within": "type InterchangeFormat =([^;]*);",
+          "pattern": "\"([a-z]+)\""
+        },
+        {
+          "id": "menu-command",
+          "kind": "ui",
+          "files": [
+            "apps/desktop/src/main/app-menu.ts"
+          ],
+          "pattern": "actionId: \"([A-Za-z0-9:_-]+)\""
+        }
+      ]
+    }
+  ],
+  "actions": [
+    "apply_template",
+    "apply_video_edit",
+    "cancel_video_export",
+    "create_video_project",
+    "export_video_subtitles",
+    "find_video_editor_tools",
+    "get_caption_status",
+    "get_video_capabilities",
+    "get_video_clip",
+    "get_video_editor",
+    "get_video_editor_result",
+    "get_video_export",
+    "get_video_history",
+    "import_workspace_media",
+    "jump_video_history",
+    "list_video_clips",
+    "list_video_looks",
+    "list_video_projects",
+    "list_video_templates",
+    "open_video_project",
+    "redo_video_edit",
+    "rename_video_project",
+    "run_video_editor_tool",
+    "start_video_export",
+    "undo_video_edit"
+  ],
+  "features": [
+    {
+      "id": "agent-tool:add_audio_automation",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_audio_automation"
+      ]
+    },
+    {
+      "id": "agent-tool:add_audio_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_audio_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:add_audio_repair",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_audio_repair"
+      ]
+    },
+    {
+      "id": "agent-tool:add_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:add_clip_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_clip_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_camera_module",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_camera_module"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_character",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_character"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_cutaway_plane",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_cutaway_plane"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_decal",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_decal"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_light_sweep",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_light_sweep"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_particle_system",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_particle_system"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_procedural_texture",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_procedural_texture"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_product_callout",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_product_callout"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_product_internals",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_product_internals"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_product_part",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_product_part"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_scene_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_scene_object"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_screen_stack",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_screen_stack"
+      ]
+    },
+    {
+      "id": "agent-tool:add_creation_ui_panel",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_creation_ui_panel"
+      ]
+    },
+    {
+      "id": "agent-tool:add_edit",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_edit"
+      ]
+    },
+    {
+      "id": "agent-tool:add_edit_all_tracks",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_edit_all_tracks"
+      ]
+    },
+    {
+      "id": "agent-tool:add_hsl_secondary",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_hsl_secondary"
+      ]
+    },
+    {
+      "id": "agent-tool:add_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:add_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_3d_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_3d_object"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_3d_scene",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_3d_scene"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_component_instance",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_component_instance"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_cursor_click",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_cursor_click"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_expression_control",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_expression_control"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_guide",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_guide"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_light",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_light"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_mask",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_mask"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_mask_path_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_mask_path_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_shader_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_shader_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_shape_group",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_shape_group"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_shape_group_operator",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_shape_group_operator"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_shape_modifier",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_shape_modifier"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_shape_path_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_shape_path_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_shape_to_group",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_shape_to_group"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_text_animator",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_text_animator"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_text_shader_animator",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_text_shader_animator"
+      ]
+    },
+    {
+      "id": "agent-tool:add_motion_ui_component",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_motion_ui_component"
+      ]
+    },
+    {
+      "id": "agent-tool:add_scene_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_scene_object"
+      ]
+    },
+    {
+      "id": "agent-tool:add_send",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_send"
+      ]
+    },
+    {
+      "id": "agent-tool:add_spectral_harmonic_region",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_spectral_harmonic_region"
+      ]
+    },
+    {
+      "id": "agent-tool:add_spectral_magic_wand",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_spectral_magic_wand"
+      ]
+    },
+    {
+      "id": "agent-tool:add_spectral_region",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_spectral_region"
+      ]
+    },
+    {
+      "id": "agent-tool:add_subtitle",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_subtitle"
+      ]
+    },
+    {
+      "id": "agent-tool:add_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_track"
+      ]
+    },
+    {
+      "id": "agent-tool:add_track_audio_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_track_audio_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:add_transition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_transition"
+      ]
+    },
+    {
+      "id": "agent-tool:add_video_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/add_video_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:align_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/align_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:analyze_audio_issues",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/analyze_audio_issues"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_creation_camera",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_creation_camera"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_creation_exploded_view",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_creation_exploded_view"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_creation_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_creation_object"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_motion_camera",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_motion_camera"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_motion_light",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_motion_light"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_scene_camera",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_scene_camera"
+      ]
+    },
+    {
+      "id": "agent-tool:animate_scene_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/animate_scene_object"
+      ]
+    },
+    {
+      "id": "agent-tool:annotate_segment",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/annotate_segment"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_array",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_array"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_bevel",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_bevel"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_boolean",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_boolean"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_cloth_wave",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_cloth_wave"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_displacement",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_displacement"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_material_graph",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_material_graph"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_material_preset",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_material_preset"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_surface_detail",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_surface_detail"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_texture_map",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_texture_map"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_creation_xray_material",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_creation_xray_material"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_effect_preset",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_effect_preset"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_library_lut",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_library_lut"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_look",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_look"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_motion_preset_to_beats",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_motion_preset_to_beats"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_motion_template",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_motion_template"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_saved_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_saved_style"
+      ]
+    },
+    {
+      "id": "agent-tool:apply_scene_cuts",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/apply_scene_cuts"
+      ]
+    },
+    {
+      "id": "agent-tool:arrange_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/arrange_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:attach_motion_expression",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/attach_motion_expression"
+      ]
+    },
+    {
+      "id": "agent-tool:attach_proxies",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/attach_proxies"
+      ]
+    },
+    {
+      "id": "agent-tool:attach_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/attach_track"
+      ]
+    },
+    {
+      "id": "agent-tool:bake_creation_asset",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/bake_creation_asset"
+      ]
+    },
+    {
+      "id": "agent-tool:bake_creation_cloth",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/bake_creation_cloth"
+      ]
+    },
+    {
+      "id": "agent-tool:bake_creation_humanoid",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/bake_creation_humanoid"
+      ]
+    },
+    {
+      "id": "agent-tool:bake_creation_particles",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/bake_creation_particles"
+      ]
+    },
+    {
+      "id": "agent-tool:bake_creation_skinned_limb",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/bake_creation_skinned_limb"
+      ]
+    },
+    {
+      "id": "agent-tool:bake_creation_texture",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/bake_creation_texture"
+      ]
+    },
+    {
+      "id": "agent-tool:batch_actions",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/batch_actions"
+      ]
+    },
+    {
+      "id": "agent-tool:bind_motion_variable",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/bind_motion_variable"
+      ]
+    },
+    {
+      "id": "agent-tool:cancel_export_job",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/cancel_export_job"
+      ]
+    },
+    {
+      "id": "agent-tool:cancel_motion_render_item",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/cancel_motion_render_item"
+      ]
+    },
+    {
+      "id": "agent-tool:caption_qc",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/caption_qc"
+      ]
+    },
+    {
+      "id": "agent-tool:clear_motion_shader_fill",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/clear_motion_shader_fill"
+      ]
+    },
+    {
+      "id": "agent-tool:close_gap",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/close_gap"
+      ]
+    },
+    {
+      "id": "agent-tool:close_scopes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/close_scopes"
+      ]
+    },
+    {
+      "id": "agent-tool:consolidate_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/consolidate_track"
+      ]
+    },
+    {
+      "id": "agent-tool:copy_keyframes_to_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/copy_keyframes_to_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:copy_media_to_project",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/copy_media_to_project"
+      ]
+    },
+    {
+      "id": "agent-tool:copy_motion_keyframes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/copy_motion_keyframes"
+      ]
+    },
+    {
+      "id": "agent-tool:correct_track_point",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/correct_track_point"
+      ]
+    },
+    {
+      "id": "agent-tool:create_ai_shader",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_ai_shader"
+      ]
+    },
+    {
+      "id": "agent-tool:create_bin",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_bin"
+      ]
+    },
+    {
+      "id": "agent-tool:create_bus",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_bus"
+      ]
+    },
+    {
+      "id": "agent-tool:create_creation_3d_scene",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_creation_3d_scene"
+      ]
+    },
+    {
+      "id": "agent-tool:create_motion_composition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_motion_composition"
+      ]
+    },
+    {
+      "id": "agent-tool:create_motion_null_controller",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_motion_null_controller"
+      ]
+    },
+    {
+      "id": "agent-tool:create_motion_variable",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_motion_variable"
+      ]
+    },
+    {
+      "id": "agent-tool:create_multicam",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_multicam"
+      ]
+    },
+    {
+      "id": "agent-tool:create_product_cinematic_scene",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_product_cinematic_scene"
+      ]
+    },
+    {
+      "id": "agent-tool:create_project",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_project"
+      ]
+    },
+    {
+      "id": "agent-tool:create_proxies",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_proxies"
+      ]
+    },
+    {
+      "id": "agent-tool:create_sequence",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_sequence"
+      ]
+    },
+    {
+      "id": "agent-tool:create_shape_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_shape_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:create_smart_bin",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_smart_bin"
+      ]
+    },
+    {
+      "id": "agent-tool:create_sticker_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_sticker_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:create_svg_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_svg_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:create_text_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/create_text_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_bin",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_bin"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_effect_preset",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_effect_preset"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_gap",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_gap"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_look",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_look"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_media",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_media"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_motion_composition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_motion_composition"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_motion_variable",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_motion_variable"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_render_files",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_render_files"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_saved_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_saved_style"
+      ]
+    },
+    {
+      "id": "agent-tool:delete_smart_bin",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/delete_smart_bin"
+      ]
+    },
+    {
+      "id": "agent-tool:detect_scenes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/detect_scenes"
+      ]
+    },
+    {
+      "id": "agent-tool:disintegrate_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/disintegrate_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:dismiss_onboarding",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/dismiss_onboarding"
+      ]
+    },
+    {
+      "id": "agent-tool:distribute_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/distribute_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:duplicate_creation_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/duplicate_creation_object"
+      ]
+    },
+    {
+      "id": "agent-tool:duplicate_motion_composition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/duplicate_motion_composition"
+      ]
+    },
+    {
+      "id": "agent-tool:duplicate_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/duplicate_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:duplicate_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/duplicate_track"
+      ]
+    },
+    {
+      "id": "agent-tool:duplicate_video_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/duplicate_video_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:edit_motion_shape_path_point",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/edit_motion_shape_path_point"
+      ]
+    },
+    {
+      "id": "agent-tool:enhance_speech",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/enhance_speech"
+      ]
+    },
+    {
+      "id": "agent-tool:execute_action",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/execute_action"
+      ]
+    },
+    {
+      "id": "agent-tool:export_captions",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_captions"
+      ]
+    },
+    {
+      "id": "agent-tool:export_creation_scene_gltf",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_creation_scene_gltf"
+      ]
+    },
+    {
+      "id": "agent-tool:export_effect_presets",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_effect_presets"
+      ]
+    },
+    {
+      "id": "agent-tool:export_gif",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_gif"
+      ]
+    },
+    {
+      "id": "agent-tool:export_image_sequence",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_image_sequence"
+      ]
+    },
+    {
+      "id": "agent-tool:export_lut_cube",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_lut_cube"
+      ]
+    },
+    {
+      "id": "agent-tool:export_motion_video",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_motion_video"
+      ]
+    },
+    {
+      "id": "agent-tool:export_stems",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_stems"
+      ]
+    },
+    {
+      "id": "agent-tool:export_timeline_xml",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_timeline_xml"
+      ]
+    },
+    {
+      "id": "agent-tool:export_video",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/export_video"
+      ]
+    },
+    {
+      "id": "agent-tool:extend_edit",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/extend_edit"
+      ]
+    },
+    {
+      "id": "agent-tool:find_media",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/find_media"
+      ]
+    },
+    {
+      "id": "agent-tool:find_spectral_tones",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/find_spectral_tones"
+      ]
+    },
+    {
+      "id": "agent-tool:flatten_multicam",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/flatten_multicam"
+      ]
+    },
+    {
+      "id": "agent-tool:generate_ad_scene",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/generate_ad_scene"
+      ]
+    },
+    {
+      "id": "agent-tool:get_activity_map",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_activity_map"
+      ]
+    },
+    {
+      "id": "agent-tool:get_app_state",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_app_state"
+      ]
+    },
+    {
+      "id": "agent-tool:get_audio_latency_report",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_audio_latency_report"
+      ]
+    },
+    {
+      "id": "agent-tool:get_caption_transcript",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_caption_transcript"
+      ]
+    },
+    {
+      "id": "agent-tool:get_clip_time_interpolation",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_clip_time_interpolation"
+      ]
+    },
+    {
+      "id": "agent-tool:get_edit_summary",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_edit_summary"
+      ]
+    },
+    {
+      "id": "agent-tool:get_export_options",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_export_options"
+      ]
+    },
+    {
+      "id": "agent-tool:get_motion_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_motion_track"
+      ]
+    },
+    {
+      "id": "agent-tool:get_project_fonts",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_project_fonts"
+      ]
+    },
+    {
+      "id": "agent-tool:get_project_manifest",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_project_manifest"
+      ]
+    },
+    {
+      "id": "agent-tool:get_render_status",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_render_status"
+      ]
+    },
+    {
+      "id": "agent-tool:get_scope_stats",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_scope_stats"
+      ]
+    },
+    {
+      "id": "agent-tool:get_source_channel_layout",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_source_channel_layout"
+      ]
+    },
+    {
+      "id": "agent-tool:get_transcript",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_transcript"
+      ]
+    },
+    {
+      "id": "agent-tool:get_vr_properties",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/get_vr_properties"
+      ]
+    },
+    {
+      "id": "agent-tool:grab_still",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/grab_still"
+      ]
+    },
+    {
+      "id": "agent-tool:group_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/group_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:hide_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/hide_track"
+      ]
+    },
+    {
+      "id": "agent-tool:import_captions",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_captions"
+      ]
+    },
+    {
+      "id": "agent-tool:import_effect_presets",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_effect_presets"
+      ]
+    },
+    {
+      "id": "agent-tool:import_figma_composition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_figma_composition"
+      ]
+    },
+    {
+      "id": "agent-tool:import_image_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_image_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:import_lottie_composition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_lottie_composition"
+      ]
+    },
+    {
+      "id": "agent-tool:import_media_from_path",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_media_from_path"
+      ]
+    },
+    {
+      "id": "agent-tool:import_media_from_url",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_media_from_url"
+      ]
+    },
+    {
+      "id": "agent-tool:import_motion_font",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_motion_font"
+      ]
+    },
+    {
+      "id": "agent-tool:import_srt",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_srt"
+      ]
+    },
+    {
+      "id": "agent-tool:import_svg_composition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_svg_composition"
+      ]
+    },
+    {
+      "id": "agent-tool:import_timeline_from_path",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_timeline_from_path"
+      ]
+    },
+    {
+      "id": "agent-tool:import_timeline_xml",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/import_timeline_xml"
+      ]
+    },
+    {
+      "id": "agent-tool:insert_graphic_template",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/insert_graphic_template"
+      ]
+    },
+    {
+      "id": "agent-tool:insert_motion_into_editor",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/insert_motion_into_editor"
+      ]
+    },
+    {
+      "id": "agent-tool:insert_motion_shape_path_point",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/insert_motion_shape_path_point"
+      ]
+    },
+    {
+      "id": "agent-tool:inspect_3d_model",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/inspect_3d_model"
+      ]
+    },
+    {
+      "id": "agent-tool:interpret_footage",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/interpret_footage"
+      ]
+    },
+    {
+      "id": "agent-tool:list_ai_shaders",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_ai_shaders"
+      ]
+    },
+    {
+      "id": "agent-tool:list_bins",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_bins"
+      ]
+    },
+    {
+      "id": "agent-tool:list_clip_keyframes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_clip_keyframes"
+      ]
+    },
+    {
+      "id": "agent-tool:list_clip_markers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_clip_markers"
+      ]
+    },
+    {
+      "id": "agent-tool:list_color_library",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_color_library"
+      ]
+    },
+    {
+      "id": "agent-tool:list_effect_params",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_effect_params"
+      ]
+    },
+    {
+      "id": "agent-tool:list_effect_presets",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_effect_presets"
+      ]
+    },
+    {
+      "id": "agent-tool:list_export_jobs",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_export_jobs"
+      ]
+    },
+    {
+      "id": "agent-tool:list_graphic_templates",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_graphic_templates"
+      ]
+    },
+    {
+      "id": "agent-tool:list_motion_expression_errors",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_motion_expression_errors"
+      ]
+    },
+    {
+      "id": "agent-tool:list_motion_render_queue",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_motion_render_queue"
+      ]
+    },
+    {
+      "id": "agent-tool:list_motion_shaders",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_motion_shaders"
+      ]
+    },
+    {
+      "id": "agent-tool:list_multicam_sources",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_multicam_sources"
+      ]
+    },
+    {
+      "id": "agent-tool:list_pro_effects",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_pro_effects"
+      ]
+    },
+    {
+      "id": "agent-tool:list_projects",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_projects"
+      ]
+    },
+    {
+      "id": "agent-tool:list_proxies",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_proxies"
+      ]
+    },
+    {
+      "id": "agent-tool:list_saved_styles",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_saved_styles"
+      ]
+    },
+    {
+      "id": "agent-tool:list_sequences",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_sequences"
+      ]
+    },
+    {
+      "id": "agent-tool:list_smart_bins",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_smart_bins"
+      ]
+    },
+    {
+      "id": "agent-tool:list_spectral_regions",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/list_spectral_regions"
+      ]
+    },
+    {
+      "id": "agent-tool:lock_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/lock_track"
+      ]
+    },
+    {
+      "id": "agent-tool:make_split_edit",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/make_split_edit"
+      ]
+    },
+    {
+      "id": "agent-tool:make_subclip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/make_subclip"
+      ]
+    },
+    {
+      "id": "agent-tool:match_frame",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/match_frame"
+      ]
+    },
+    {
+      "id": "agent-tool:measure_loudness",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/measure_loudness"
+      ]
+    },
+    {
+      "id": "agent-tool:merge_motion_shape_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/merge_motion_shape_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:merge_speakers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/merge_speakers"
+      ]
+    },
+    {
+      "id": "agent-tool:morph_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/morph_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:morph_motion_shape",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/morph_motion_shape"
+      ]
+    },
+    {
+      "id": "agent-tool:move_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/move_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:move_motion_guide",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/move_motion_guide"
+      ]
+    },
+    {
+      "id": "agent-tool:move_motion_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/move_motion_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:move_motion_shape_item",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/move_motion_shape_item"
+      ]
+    },
+    {
+      "id": "agent-tool:move_to_bin",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/move_to_bin"
+      ]
+    },
+    {
+      "id": "agent-tool:mute_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/mute_track"
+      ]
+    },
+    {
+      "id": "agent-tool:nest_clips",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/nest_clips"
+      ]
+    },
+    {
+      "id": "agent-tool:normalize_clip_loudness",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/normalize_clip_loudness"
+      ]
+    },
+    {
+      "id": "agent-tool:open_in_source_monitor",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/open_in_source_monitor"
+      ]
+    },
+    {
+      "id": "agent-tool:open_project",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/open_project"
+      ]
+    },
+    {
+      "id": "agent-tool:open_project_file",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/open_project_file"
+      ]
+    },
+    {
+      "id": "agent-tool:open_scopes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/open_scopes"
+      ]
+    },
+    {
+      "id": "agent-tool:open_sequence",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/open_sequence"
+      ]
+    },
+    {
+      "id": "agent-tool:override_cut",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/override_cut"
+      ]
+    },
+    {
+      "id": "agent-tool:paste_motion_keyframes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/paste_motion_keyframes"
+      ]
+    },
+    {
+      "id": "agent-tool:pose_creation_character",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/pose_creation_character"
+      ]
+    },
+    {
+      "id": "agent-tool:precompose_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/precompose_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:preview_frame",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/preview_frame"
+      ]
+    },
+    {
+      "id": "agent-tool:probe_rigging_backend",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/probe_rigging_backend"
+      ]
+    },
+    {
+      "id": "agent-tool:queue_export",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/queue_export"
+      ]
+    },
+    {
+      "id": "agent-tool:queue_motion_render",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/queue_motion_render"
+      ]
+    },
+    {
+      "id": "agent-tool:queue_stems_export",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/queue_stems_export"
+      ]
+    },
+    {
+      "id": "agent-tool:record_multicam_cuts",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/record_multicam_cuts"
+      ]
+    },
+    {
+      "id": "agent-tool:recover_motion_scene3d_to_creation",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/recover_motion_scene3d_to_creation"
+      ]
+    },
+    {
+      "id": "agent-tool:reduce_reverb",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/reduce_reverb"
+      ]
+    },
+    {
+      "id": "agent-tool:reframe_360_to_flat",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/reframe_360_to_flat"
+      ]
+    },
+    {
+      "id": "agent-tool:relink_media",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/relink_media"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_ai_shader",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_ai_shader"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_audio_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_audio_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_bus",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_bus"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_clip_lut",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_clip_lut"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_clip_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_clip_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_creation_scene_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_creation_scene_object"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_effect_param_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_effect_param_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_filler_words",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_filler_words"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_beat_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_beat_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_expression",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_expression"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_guide",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_guide"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_light",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_light"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_mask",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_mask"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_scene_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_scene_object"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_shape_group_operator",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_shape_group_operator"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_shape_item",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_shape_item"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_shape_modifier",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_shape_modifier"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_shape_path_point",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_shape_path_point"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_motion_text_animator",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_motion_text_animator"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_pauses",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_pauses"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_spectral_clicks",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_spectral_clicks"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_spectral_region",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_spectral_region"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_spectral_tones",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_spectral_tones"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_subtitle",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_subtitle"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_track"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_track_audio_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_track_audio_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_transition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_transition"
+      ]
+    },
+    {
+      "id": "agent-tool:remove_video_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/remove_video_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:rename_bin",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/rename_bin"
+      ]
+    },
+    {
+      "id": "agent-tool:rename_media",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/rename_media"
+      ]
+    },
+    {
+      "id": "agent-tool:rename_project",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/rename_project"
+      ]
+    },
+    {
+      "id": "agent-tool:rename_speaker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/rename_speaker"
+      ]
+    },
+    {
+      "id": "agent-tool:rename_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/rename_track"
+      ]
+    },
+    {
+      "id": "agent-tool:render_creation_preview",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/render_creation_preview"
+      ]
+    },
+    {
+      "id": "agent-tool:render_creation_scene_image",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/render_creation_scene_image"
+      ]
+    },
+    {
+      "id": "agent-tool:render_in_to_out",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/render_in_to_out"
+      ]
+    },
+    {
+      "id": "agent-tool:render_motion_frame",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/render_motion_frame"
+      ]
+    },
+    {
+      "id": "agent-tool:reorder_motion_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/reorder_motion_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:reorder_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/reorder_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:reorder_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/reorder_track"
+      ]
+    },
+    {
+      "id": "agent-tool:retry_failed_proxies",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/retry_failed_proxies"
+      ]
+    },
+    {
+      "id": "agent-tool:reverse_match_frame",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/reverse_match_frame"
+      ]
+    },
+    {
+      "id": "agent-tool:rig_humanoid_model",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/rig_humanoid_model"
+      ]
+    },
+    {
+      "id": "agent-tool:ripple_delete_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/ripple_delete_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:ripple_delete_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/ripple_delete_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:ripple_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/ripple_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:roll_edit",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/roll_edit"
+      ]
+    },
+    {
+      "id": "agent-tool:run_motion_render_queue",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/run_motion_render_queue"
+      ]
+    },
+    {
+      "id": "agent-tool:sample_keyframes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/sample_keyframes"
+      ]
+    },
+    {
+      "id": "agent-tool:save_caption_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/save_caption_style"
+      ]
+    },
+    {
+      "id": "agent-tool:save_clip_lut_to_library",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/save_clip_lut_to_library"
+      ]
+    },
+    {
+      "id": "agent-tool:save_effect_preset",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/save_effect_preset"
+      ]
+    },
+    {
+      "id": "agent-tool:save_graphic_template",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/save_graphic_template"
+      ]
+    },
+    {
+      "id": "agent-tool:save_look",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/save_look"
+      ]
+    },
+    {
+      "id": "agent-tool:save_project",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/save_project"
+      ]
+    },
+    {
+      "id": "agent-tool:save_project_as",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/save_project_as"
+      ]
+    },
+    {
+      "id": "agent-tool:save_text_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/save_text_style"
+      ]
+    },
+    {
+      "id": "agent-tool:scatter_creation_objects",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/scatter_creation_objects"
+      ]
+    },
+    {
+      "id": "agent-tool:set_canvas_background",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_canvas_background"
+      ]
+    },
+    {
+      "id": "agent-tool:set_caption_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_caption_style"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_blend_mode",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_blend_mode"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_blend_opacity",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_blend_opacity"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_channel_map",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_channel_map"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_chroma_key",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_chroma_key"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_fade",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_fade"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_keyframes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_keyframes"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_mask_path",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_mask_path"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_pitch_correction",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_pitch_correction"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_reverse",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_reverse"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_speed",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_speed"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_stabilization",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_stabilization"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_time_interpolation",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_time_interpolation"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_transform",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_transform"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_volume",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_volume"
+      ]
+    },
+    {
+      "id": "agent-tool:set_clip_vr_properties",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_clip_vr_properties"
+      ]
+    },
+    {
+      "id": "agent-tool:set_color_grading",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_color_grading"
+      ]
+    },
+    {
+      "id": "agent-tool:set_creation_camera",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_creation_camera"
+      ]
+    },
+    {
+      "id": "agent-tool:set_creation_object_geometry",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_creation_object_geometry"
+      ]
+    },
+    {
+      "id": "agent-tool:set_creation_object_material",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_creation_object_material"
+      ]
+    },
+    {
+      "id": "agent-tool:set_creation_object_transform",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_creation_object_transform"
+      ]
+    },
+    {
+      "id": "agent-tool:set_creation_scene_environment",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_creation_scene_environment"
+      ]
+    },
+    {
+      "id": "agent-tool:set_edit_policy",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_edit_policy"
+      ]
+    },
+    {
+      "id": "agent-tool:set_effect_order",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_effect_order"
+      ]
+    },
+    {
+      "id": "agent-tool:set_effect_param_keyframe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_effect_param_keyframe"
+      ]
+    },
+    {
+      "id": "agent-tool:set_ingest_preset",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_ingest_preset"
+      ]
+    },
+    {
+      "id": "agent-tool:set_keyframe_handles",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_keyframe_handles"
+      ]
+    },
+    {
+      "id": "agent-tool:set_keyframe_interpolation",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_keyframe_interpolation"
+      ]
+    },
+    {
+      "id": "agent-tool:set_label",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_label"
+      ]
+    },
+    {
+      "id": "agent-tool:set_media_log",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_media_log"
+      ]
+    },
+    {
+      "id": "agent-tool:set_model_animation",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_model_animation"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_beat_markers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_beat_markers"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_blur",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_blur"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_camera",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_camera"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_group_auto_layout",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_group_auto_layout"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_instance_overrides",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_instance_overrides"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_3d",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_3d"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_blend_mode",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_blend_mode"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_guide",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_guide"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_lock",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_lock"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_motion_blur",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_motion_blur"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_name",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_name"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_parent",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_parent"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_solo",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_solo"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_timing",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_timing"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_transform",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_transform"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_layer_visibility",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_layer_visibility"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_light_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_light_style"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_mask_path",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_mask_path"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_scene3d_lighting",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_scene3d_lighting"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_scene_camera",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_scene_camera"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_scene_object",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_scene_object"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_shader_fill",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_shader_fill"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_shape_path",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_shape_path"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_shape_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_shape_style"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_text_content",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_text_content"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_text_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_text_style"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_time_remap",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_time_remap"
+      ]
+    },
+    {
+      "id": "agent-tool:set_motion_track_matte",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_motion_track_matte"
+      ]
+    },
+    {
+      "id": "agent-tool:set_proxy_format",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_proxy_format"
+      ]
+    },
+    {
+      "id": "agent-tool:set_secondary_qualifier",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_secondary_qualifier"
+      ]
+    },
+    {
+      "id": "agent-tool:set_send_level",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_send_level"
+      ]
+    },
+    {
+      "id": "agent-tool:set_sequence_frame_size",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_sequence_frame_size"
+      ]
+    },
+    {
+      "id": "agent-tool:set_sequence_vr_properties",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_sequence_vr_properties"
+      ]
+    },
+    {
+      "id": "agent-tool:set_source_channel_layout",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_source_channel_layout"
+      ]
+    },
+    {
+      "id": "agent-tool:set_source_channel_patch",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_source_channel_patch"
+      ]
+    },
+    {
+      "id": "agent-tool:set_source_in_out",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_source_in_out"
+      ]
+    },
+    {
+      "id": "agent-tool:set_source_patch",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_source_patch"
+      ]
+    },
+    {
+      "id": "agent-tool:set_speech_background_balance",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_speech_background_balance"
+      ]
+    },
+    {
+      "id": "agent-tool:set_speed_ramp",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_speed_ramp"
+      ]
+    },
+    {
+      "id": "agent-tool:set_subtitle_style",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_subtitle_style"
+      ]
+    },
+    {
+      "id": "agent-tool:set_template_parameter",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_template_parameter"
+      ]
+    },
+    {
+      "id": "agent-tool:set_text_scroll",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_text_scroll"
+      ]
+    },
+    {
+      "id": "agent-tool:set_track_audio_effect_param",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_track_audio_effect_param"
+      ]
+    },
+    {
+      "id": "agent-tool:set_track_automation",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_track_automation"
+      ]
+    },
+    {
+      "id": "agent-tool:set_track_output",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_track_output"
+      ]
+    },
+    {
+      "id": "agent-tool:set_track_solo_safe",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_track_solo_safe"
+      ]
+    },
+    {
+      "id": "agent-tool:set_track_sync_lock",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_track_sync_lock"
+      ]
+    },
+    {
+      "id": "agent-tool:set_track_target",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/set_track_target"
+      ]
+    },
+    {
+      "id": "agent-tool:simulate_creation_rigid_bodies",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/simulate_creation_rigid_bodies"
+      ]
+    },
+    {
+      "id": "agent-tool:simulate_creation_rigid_drop",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/simulate_creation_rigid_drop"
+      ]
+    },
+    {
+      "id": "agent-tool:slide_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/slide_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:slip_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/slip_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:slip_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/slip_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:solo_track",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/solo_track"
+      ]
+    },
+    {
+      "id": "agent-tool:split_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/split_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:split_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/split_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:switch_angle",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/switch_angle"
+      ]
+    },
+    {
+      "id": "agent-tool:sync_creation_scene_to_motion",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/sync_creation_scene_to_motion"
+      ]
+    },
+    {
+      "id": "agent-tool:sync_motion_to_audio",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/sync_motion_to_audio"
+      ]
+    },
+    {
+      "id": "agent-tool:toggle_audio_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/toggle_audio_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:toggle_comparison",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/toggle_comparison"
+      ]
+    },
+    {
+      "id": "agent-tool:toggle_motion_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/toggle_motion_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:toggle_motion_expression",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/toggle_motion_expression"
+      ]
+    },
+    {
+      "id": "agent-tool:toggle_proxies",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/toggle_proxies"
+      ]
+    },
+    {
+      "id": "agent-tool:toggle_video_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/toggle_video_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:track_motion",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/track_motion"
+      ]
+    },
+    {
+      "id": "agent-tool:track_select_clips",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/track_select_clips"
+      ]
+    },
+    {
+      "id": "agent-tool:transcript_cut_range",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/transcript_cut_range"
+      ]
+    },
+    {
+      "id": "agent-tool:transfer_motion_effect_stack",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/transfer_motion_effect_stack"
+      ]
+    },
+    {
+      "id": "agent-tool:transfer_motion_mask_stack",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/transfer_motion_mask_stack"
+      ]
+    },
+    {
+      "id": "agent-tool:transform_motion_keyframes",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/transform_motion_keyframes"
+      ]
+    },
+    {
+      "id": "agent-tool:trim_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/trim_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:trim_edit_point",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/trim_edit_point"
+      ]
+    },
+    {
+      "id": "agent-tool:trim_motion_layer",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/trim_motion_layer"
+      ]
+    },
+    {
+      "id": "agent-tool:trim_to_playhead",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/trim_to_playhead"
+      ]
+    },
+    {
+      "id": "agent-tool:unbind_motion_variable",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/unbind_motion_variable"
+      ]
+    },
+    {
+      "id": "agent-tool:ungroup_motion_layers",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/ungroup_motion_layers"
+      ]
+    },
+    {
+      "id": "agent-tool:update_audio_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_audio_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:update_bus",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_bus"
+      ]
+    },
+    {
+      "id": "agent-tool:update_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_composition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_composition"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_effect"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_expression",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_expression"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_light",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_light"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_marker",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_marker"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_mask",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_mask"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_shape_group_operator",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_shape_group_operator"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_shape_item",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_shape_item"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_shape_modifier",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_shape_modifier"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_text_animator",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_text_animator"
+      ]
+    },
+    {
+      "id": "agent-tool:update_motion_variable",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_motion_variable"
+      ]
+    },
+    {
+      "id": "agent-tool:update_project_settings",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_project_settings"
+      ]
+    },
+    {
+      "id": "agent-tool:update_shape_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_shape_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:update_spectral_region",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_spectral_region"
+      ]
+    },
+    {
+      "id": "agent-tool:update_sticker_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_sticker_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:update_subtitle",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_subtitle"
+      ]
+    },
+    {
+      "id": "agent-tool:update_svg_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_svg_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:update_text_clip",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_text_clip"
+      ]
+    },
+    {
+      "id": "agent-tool:update_transition",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_transition"
+      ]
+    },
+    {
+      "id": "agent-tool:update_video_effect",
+      "checks": [
+        "agent:run_video_editor_tool",
+        "ui:tool/update_video_effect"
+      ]
+    },
+    {
+      "id": "caption-export:mcc",
+      "checks": []
+    },
+    {
+      "id": "caption-export:sbv",
+      "checks": []
+    },
+    {
+      "id": "caption-export:scc",
+      "checks": []
+    },
+    {
+      "id": "caption-export:srt",
+      "checks": [
+        "agent:export_video_subtitles"
+      ]
+    },
+    {
+      "id": "caption-export:stl",
+      "checks": []
+    },
+    {
+      "id": "caption-export:ttml",
+      "checks": []
+    },
+    {
+      "id": "caption-export:vtt",
+      "checks": [
+        "agent:export_video_subtitles"
+      ]
+    },
+    {
+      "id": "interchange:aaf",
+      "checks": []
+    },
+    {
+      "id": "interchange:edl",
+      "checks": []
+    },
+    {
+      "id": "interchange:fcpxml",
+      "checks": []
+    },
+    {
+      "id": "interchange:otio",
+      "checks": []
+    },
+    {
+      "id": "interchange:xmeml",
+      "checks": []
+    },
+    {
+      "id": "menu-command:collaborate",
+      "checks": []
+    },
+    {
+      "id": "menu-command:connectAgent",
+      "checks": []
+    },
+    {
+      "id": "menu-command:export",
+      "checks": []
+    },
+    {
+      "id": "menu-command:managePlugins",
+      "checks": []
+    },
+    {
+      "id": "menu-command:newProject",
+      "checks": []
+    },
+    {
+      "id": "menu-command:open",
+      "checks": []
+    },
+    {
+      "id": "menu-command:openLessons",
+      "checks": []
+    },
+    {
+      "id": "menu-command:openLicenses",
+      "checks": []
+    },
+    {
+      "id": "menu-command:projectManager",
+      "checks": []
+    },
+    {
+      "id": "menu-command:redo",
+      "checks": []
+    },
+    {
+      "id": "menu-command:selectAll",
+      "checks": []
+    },
+    {
+      "id": "menu-command:settings",
+      "checks": []
+    },
+    {
+      "id": "menu-command:showWelcomeSetup",
+      "checks": []
+    },
+    {
+      "id": "menu-command:undo",
+      "checks": []
+    }
+  ]
+}
