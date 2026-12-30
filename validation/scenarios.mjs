@@ -10,7 +10,7 @@ const PNG = Buffer.from(
 );
 
 const state = (call) => call("get_video_editor");
-const rev = async (call) => (await state(call)).revision;
+const rev = async (call) => (await state(call)).document.revision;
 const clips = async (call) => (await call("list_video_clips")).clips;
 const edit = async (call, operation) =>
   call("apply_video_edit", { operation, expectedRevision: await rev(call) });
@@ -20,7 +20,7 @@ export default [
   {
     name: "inspect",
     async run({ call, expect }) {
-      expect((await state(call)).revision).toBeGreaterThan(0);
+      expect(await rev(call)).toBeGreaterThan(0);
       expect(JSON.stringify(await call("get_video_capabilities"))).toContain("trim_clip");
       await call("get_video_capabilities", { operation: "trim_clip" });
       expect((await call("list_video_looks")).looks.length).toBeGreaterThan(0);
@@ -57,7 +57,7 @@ export default [
         path: "dot.png",
         expectedRevision: await rev(call),
       });
-      expect((await state(call)).assets.map((asset) => asset.id)).toContain(imported.asset.id);
+      expect((await state(call)).document.assets.map((asset) => asset.id)).toContain(imported.asset.id);
     },
   },
   {
