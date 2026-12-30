@@ -1,0 +1,1 @@
+{ "ui": [{ "name": "desktop editor", "command": "node validation/panel.mjs", "timeoutMinutes": 100 }] }
