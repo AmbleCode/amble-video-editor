@@ -54,12 +54,12 @@ async function write(
   codec: "mp3" | "flac" | "aac" | "opus",
   planes: Float32Array[],
   sampleRate: number,
-  bitrate: number | undefined,
+  bitrate: number,
   sixteenBit = false,
 ): Promise<ArrayBuffer> {
   const target = new library.BufferTarget();
   const output = new library.Output({ format, target });
-  const source = new library.AudioSampleSource(bitrate ? { codec, bitrate } : { codec });
+  const source = new library.AudioSampleSource({ codec, bitrate });
   output.addAudioTrack(source);
   await output.start();
   const length = planes[0]!.length;
@@ -123,7 +123,8 @@ export async function encodeAudioFile(
         "flac",
         await at(rate),
         rate,
-        undefined,
+        // FLAC is lossless and ignores this; mediabunny 1.25.3 refuses a compressed codec without it.
+        rate * 16,
         settings.bitDepth === 16,
       );
       return blob(file, "audio/flac");
