@@ -167,6 +167,7 @@ export function friendlyError(code: string): string {
   if (code === "VIDEO_EDITOR_AUDIO_DUCK_SOURCE")
     return "Choose a different audio or video track as the voice to duck under.";
   if (code === "VIDEO_EDITOR_AUDIO_UNSUPPORTED") return "this browser cannot render audio offline";
+  if (code === "VIDEO_EDITOR_AUDIO_NO_TRACK") return "this media has no sound";
   if (code === "VIDEO_EDITOR_AUDIO_DECODE") return "some media audio could not be decoded";
   if (code === "VIDEO_EDITOR_AUDIO_SOURCE_UNAVAILABLE")
     return "some media audio could not be read; close and reopen the project, then try again";

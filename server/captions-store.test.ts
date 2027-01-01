@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
-import { CAPTION_RUNTIME_FILES } from "../shared/captions";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { CAPTION_RUNTIME_FILES, captionInstallName } from "../shared/captions";
 import { startCaptionModelDownload } from "../shared/actions";
 import { CaptionModelStore, type CaptionStoreManifest } from "./captions-store";
 
@@ -171,7 +171,10 @@ describe("caption model download", () => {
     const { store, net } = await make();
     net.hang.add("onnx/encoder.onnx");
     await store.start();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Wait until the download reaches the held file, however busy the machine is.
+    await vi.waitFor(async () => {
+      expect((await store.status()).state.file).toBe("onnx/encoder.onnx");
+    }, { timeout: 10_000 });
     const mid = await store.status();
     expect(mid.state.status).toBe("downloading");
     expect(mid.state.file).toBe("onnx/encoder.onnx");
@@ -223,7 +226,9 @@ describe("caption model download", () => {
     const { store, net, root } = await make();
     net.hang.add("onnx/decoder.onnx");
     await store.start();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.waitFor(async () => {
+      expect((await store.status()).state.file).toBe("onnx/decoder.onnx");
+    }, { timeout: 10_000 });
     const status = await store.cancel();
     expect(status.state).toMatchObject({ status: "missing", error: null });
     const onnx = await readdir(path.join(root, "data", "captions", "test-model", "rev123", "onnx"));
@@ -314,5 +319,42 @@ describe("what can be read", () => {
     await expect(store.readChunk("runtime", "transformers-lyre.js", 0, 10)).rejects.toThrow(
       "VIDEO_EDITOR_CAPTION_HOST_OLD",
     );
+  });
+});
+
+describe("the model that arrives with the add-on", () => {
+  async function arrive(damaged?: string) {
+    const root = await mkdtemp(path.join(os.tmpdir(), "amble-captions-arrived-"));
+    roots.push(root);
+    const pluginDirectory = path.join(root, "plugin");
+    await mkdir(path.join(pluginDirectory, "installed-files"), { recursive: true });
+    for (const file of FILES) {
+      const name = captionInstallName(file.name);
+      const bytes = name === damaged ? new Uint8Array(file.bytes.length) : file.bytes;
+      await writeFile(path.join(pluginDirectory, "installed-files", name), bytes);
+    }
+    const net = fake();
+    const store = new CaptionModelStore({
+      dataDirectory: path.join(root, "data"),
+      pluginDirectory,
+      manifest,
+      fetch: net.fetch,
+    });
+    return { store, net };
+  }
+
+  test("is ready without a download", async () => {
+    const { store, net } = await arrive();
+    expect((await store.status()).state.status).toBe("ready");
+    expect(net.calls).toEqual([]);
+  });
+
+  test("is not used when a file differs from its pin; only that file is fetched", async () => {
+    const { store, net } = await arrive("whisper-encoder.onnx");
+    expect((await store.status()).state.status).toBe("missing");
+    await store.start();
+    await store.settled();
+    expect((await store.status()).state.status).toBe("ready");
+    expect(net.calls).toEqual(["https://models.example/owner/test-model/resolve/rev123/onnx/encoder.onnx"]);
   });
 });

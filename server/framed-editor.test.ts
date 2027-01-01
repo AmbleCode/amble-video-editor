@@ -33,7 +33,7 @@ afterEach(async () => {
 });
 
 const context = {
-  paseo: {
+  amble: {
     workspaces: {
       ref: () => ({
         refresh: async () => ({

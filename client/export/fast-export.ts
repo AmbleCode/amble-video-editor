@@ -113,12 +113,22 @@ const AAC_RATES = [
   96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
 ];
 
-/** AudioSpecificConfig for AAC-LC, for encoders that do not hand one back. */
+/**
+ * AudioSpecificConfig for AAC-LC, for encoders that do not hand one back. A rate outside the
+ * standard table uses the explicit-rate escape (index 15 followed by the rate in 24 bits)
+ * instead of being mislabelled as another rate.
+ */
 export function aacConfig(sampleRate: number, channels: number): Uint8Array {
-  const index = Math.max(0, AAC_RATES.indexOf(sampleRate));
-  // 5 bits object type (2 = AAC-LC), 4 bits rate index, 4 bits channel configuration.
-  const bits = (2 << 11) | (index << 7) | (channels << 3);
-  return Uint8Array.from([(bits >> 8) & 0xff, bits & 0xff]);
+  const index = AAC_RATES.indexOf(sampleRate);
+  if (index >= 0) {
+    // 5 bits object type (2 = AAC-LC), 4 bits rate index, 4 bits channel configuration.
+    const bits = (2 << 11) | (index << 7) | (channels << 3);
+    return Uint8Array.from([(bits >> 8) & 0xff, bits & 0xff]);
+  }
+  const rate = Math.max(0, Math.min(0xffffff, Math.round(sampleRate)));
+  // 5 + 4 + 24 + 4 = 37 bits, padded to 5 bytes.
+  const bits = (2n << 35n) | (15n << 31n) | (BigInt(rate) << 7n) | (BigInt(channels & 0xf) << 3n);
+  return Uint8Array.from({ length: 5 }, (_, byte) => Number((bits >> BigInt(32 - byte * 8)) & 0xffn));
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

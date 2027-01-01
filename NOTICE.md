@@ -12,8 +12,10 @@ Amble downloads this add-on separately, when a person asks for it.
 
 | Component                                                                                        | Version | Licence                                                                   | Corresponding source, shipped in the add-on                                                              |
 | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [mediabunny](https://github.com/Vanilagy/mediabunny)                                             | 1.25.3  | MPL-2.0                                                                   | `editor-web/source/mediabunny-1.25.3.tgz`                                                                |
+| [mediabunny](https://github.com/Vanilagy/mediabunny)                                             | 1.25.3  | MPL-2.0                                                                   | `editor-web/source/mediabunny-1.25.3.tgz` and `editor-web/source/mediabunny@1.25.3.patch`                                                                |
 | [@mediabunny/aac-encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder) | 1.66.8  | MPL-2.0; its WebAssembly contains FFmpeg's AAC encoder, LGPL-2.1-or-later | `editor-web/source/mediabunny-aac-encoder-1.66.8.tgz` and `editor-web/source/ffmpeg-60a2818f76dc.tar.gz` |
+| [@mediabunny/mp3-encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/mp3-encoder) | 1.66.8  | MPL-2.0; its WebAssembly is LAME 3.100, LGPL-2.0-or-later (owner approved 2026-12-30)  |
+| [@mediabunny/flac-encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/flac-encoder) | 1.66.8 | MPL-2.0; its WebAssembly is libFLAC, BSD-3-Clause (owner approved 2026-12-30)        |
 
 The full MPL-2.0 and LGPL-2.1 texts, the FFmpeg revision, the build commands and how to replace the
 LGPL part with your own version are in `editor-web/THIRD-PARTY-NOTICES.txt` under _Copyleft
@@ -37,17 +39,20 @@ WebAssembly build does not compile are in `THIRD-PARTY-NOTICES.md` and in
 
 ## The desktop editor interface (`editor-web/`, 2026-12-14)
 
-The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, version 2.0.2,
-commit `d2b96d6e331c154eb86ddc9bb6a5527d6205874c`, Copyright (c) 2024-2026 Augustus Otu and
+The desktop editor is the OpenReel editor itself (MIT, `Augani/openreel-video`, version 2.0.5,
+commit `086bfbd0336e4661cfd4b46ffa8fd750ec90632a`, Copyright (c) 2024-2026 Augustus Otu and
 Contributors), built by `tools/editor-ui/build.mjs` from that pinned source with the changes listed
 in `tools/editor-ui/changes.mjs`: the AI chat, provider and key settings, stock, cloud templates,
 collaboration, sharing and analytics screens are removed, and the Amble bridge is added. The build
 output is not committed. It carries its licence as `editor-web/LICENSE.txt` and the licences of the
 packages, fonts, emoji artwork and models it actually contains as
 `editor-web/THIRD-PARTY-NOTICES.txt`. The models and their runtimes are pinned in
-`tools/editor-ui/models.json`. Fonts without a recorded licence are left out (one extra JetBrains
+`tools/editor-ui/models.json`. OpenReel?s website demos are excluded from the add-on. Fonts without a recorded licence are left out (one extra JetBrains
 Mono file and two Helvetiker typeface files). The desktop app serves this folder
-from its own origin with no network access.
+from its own origin with no network access. The v2.0.5 build takes the upstream timeline,
+preview, seek, undo and export changes from the pinned source. OpenReel?s public web cache,
+installers and website demos are outside this build. The upstream package licence is still MIT.
+Mediabunny?s version is unchanged, and its exact OpenReel patch now travels with the source.
 
 The sections below describe the previous editor, which this package still contains for the browser
 app, older desktop apps and reopening earlier projects.
@@ -120,6 +125,15 @@ they are now this package's settled layout, the difference is small, and shrinki
 and top bar would be a visible change with no benefit. Other upstream changes in this range are
 engine behaviour, the i18n catalogue, e2e suites and desktop packaging, none of which is ported.
 Licence unchanged (MIT, `LICENSE-openreel`, same text and hash at both revisions).
+
+**Ported tests (2026-12-21).** Ten test files, named `*.openreel.test.ts`, are adapted from the
+unit tests of OpenReel at commit `367d7e90b61b5181f9861b852bb8b9d7a7d2954a` (MIT,
+`Augani/openreel-video`, Copyright (c) 2024-2026 Augustus Otu and Contributors; full text in
+`LICENSE-openreel`). Each file names the upstream test it comes from in its first lines. Only test
+cases and their expected values are carried over, re-written against this package's own engine and
+document model; no OpenReel source file is copied or imported. The files are not published in the
+add-on (the `files` list excludes `*.test.ts`). The list of what was inherited, skipped and why is
+`docs/test-inheritance.md`.
 
 Field names, ranges and enumerations (blend modes, easing names and similar) are common
 graphics terms chosen independently. The candidate review, licence texts and hashes are in

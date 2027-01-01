@@ -27,9 +27,11 @@ const PERMISSIVE = new Set([
   "Zlib",
 ]);
 
-/** The copyleft components the owner approved (2026-12-16), by exact version. Nothing else is. */
+/** The copyleft components the owner approved (2026-12-16 and 2026-12-30), by exact version. Nothing else is. */
 export const APPROVED = {
   "@mediabunny/aac-encoder@1.66.8": "MPL-2.0",
+  "@mediabunny/flac-encoder@1.66.8": "MPL-2.0",
+  "@mediabunny/mp3-encoder@1.66.8": "MPL-2.0",
   "mediabunny@1.25.3": "MPL-2.0",
 };
 
@@ -89,7 +91,12 @@ const EMBEDDED = [
     marker: /Eigen::|N5Eigen|Eigen:\s+YES/u,
     approved: approvedEigen,
   },
-  { component: "LAME (LGPL-2.0-or-later)", marker: /LAME3\.\d+/u },
+  // Approved only in its own file, so that it can be replaced (owner decision 2026-12-30).
+  {
+    component: "LAME (LGPL-2.0-or-later)",
+    marker: /LAME3\.\d+|Failed to initialize the MP3 encoder/u,
+    approved: (name) => /(?:^|\/)assets\/mediabunny-mp3-encoder-[^/]*\.js$/u.test(name),
+  },
   { component: "x264 (GPL-2.0-or-later)", marker: /x264 - core/u },
 ];
 
@@ -192,6 +199,8 @@ export function writeNotices({
   apache,
   models,
   encoder,
+  lame,
+  libflac,
   vendored,
 }) {
   const listed = packages(moduleIds);
@@ -209,6 +218,11 @@ export function writeNotices({
     "## GNU Lesser General Public License 2.1 (FFmpeg)",
     readFileSync(path.join(encoder, "licenses/ffmpeg/LICENSE.md"), "utf8").trim(),
     readFileSync(path.join(encoder, "licenses/ffmpeg/COPYING.LGPLv2.1"), "utf8").trim(),
+    "## GNU Library General Public License 2 (LAME)",
+    readFileSync(path.join(lame, "LICENSE"), "utf8").trim(),
+    readFileSync(path.join(lame, "COPYING"), "utf8").trim(),
+    "## libFLAC (BSD-3-Clause)",
+    readFileSync(path.join(libflac, "COPYING.Xiph"), "utf8").trim(),
     "## Mozilla Public License 2.0 (Eigen)",
     readFileSync(path.join(here, "../../vendor/LICENSE-eigen-MPL-2.0.txt"), "utf8").trim(),
     "## MIT License",

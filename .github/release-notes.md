@@ -1,5 +1,4 @@
-# Amble Video Editor 0.2.1
+# Amble Video Editor 0.2.5
 
-- Importing SRT and WebVTT captions keeps text such as "x < 10 and y > 5" or "I <3 you"; only real formatting tags are removed.
-- Importing an EDL with an impossible timecode (60 or more minutes or seconds) now skips that event with a warning instead of placing the clip at the wrong time.
-- The desktop editor is updated to OpenReel 2.0.2.
+- The auto-captions speech model (Whisper tiny, English, 41 MiB) now arrives when the add-on is installed, on Amble 0.2.10 or newer. Older versions still offer it as a download in the captions panel.
+- Needs Amble 0.2.4 or newer.

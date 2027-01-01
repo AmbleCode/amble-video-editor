@@ -112,6 +112,13 @@ jobs:
       - name: Smoke run of the built editor
         working-directory: amble
         run: node app/extensions/video-editor/tools/editor-ui/smoke/run.mjs "$RUNNER_TEMP/smoke"
+      # FFmpeg here only inspects the files; none of it is in the add-on.
+      - name: Decode every exported audio file
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          node addon/tools/editor-ui/smoke/check-audio.mjs "$RUNNER_TEMP/smoke"
       - name: Keep the smoke screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -120,6 +127,7 @@ jobs:
           path: |
             ${{ runner.temp }}/smoke/*.png
             ${{ runner.temp }}/smoke/features.json
+            ${{ runner.temp }}/smoke/audio-export.*
           if-no-files-found: ignore
           retention-days: 7
 
@@ -232,7 +240,7 @@ jobs:
           name: release-${{ github.run_attempt }}
           path: bundle
       - name: Drive the app
-        timeout-minutes: 45
+        timeout-minutes: 60
         run: |
           set -euo pipefail
           # As on a Windows computer with Git's defaults: the release must still arrive unchanged.
@@ -253,5 +261,6 @@ jobs:
             ${{ runner.temp }}/desktop-run/*.png
             ${{ runner.temp }}/desktop-run/*.json
             ${{ runner.temp }}/desktop-run/*.log
+            ${{ runner.temp }}/desktop-run/audio-export.*
           if-no-files-found: ignore
           retention-days: 7
