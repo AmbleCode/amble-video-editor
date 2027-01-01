@@ -1,7 +1,8 @@
 // Local auto-captions: what is downloaded, what is shipped, and what the states are.
 //
-// Nothing here runs recognition. The speech model is an optional download into the
-// plugin's data directory (never bundled, never fetched without consent); the runtime that
+// Nothing here runs recognition. Amble downloads the speech model while it installs the
+// add-on (`installFiles` in amble-plugin.json); on an older Amble it is a download the person
+// starts. The runtime that
 // runs it (a browser build of transformers.js with onnxruntime-web's CPU WebAssembly) ships
 // inside this package under vendor/ with its licences and provenance (vendor/PROVENANCE.json).
 // Recognition happens in the open panel; audio never leaves the computer.
@@ -62,6 +63,15 @@ export const CAPTION_MODEL = {
     },
   ] as readonly CaptionModelFile[],
 } as const;
+
+/** What the model file is called among the add-on's install files and in its release. */
+export function captionInstallName(file: string): string {
+  const base = file
+    .slice(file.lastIndexOf("/") + 1)
+    .replaceAll("_", "-")
+    .replace(/^(encoder|decoder)-model/u, "$1");
+  return `whisper-${base}`;
+}
 
 export const CAPTION_MODEL_BYTES = CAPTION_MODEL.files.reduce((sum, file) => sum + file.bytes, 0);
 

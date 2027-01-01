@@ -12,6 +12,7 @@ import { keyframesFeature } from "./keyframes";
 import { layersFeature } from "./layers";
 import { markersFeature } from "./markers";
 import { masterAudioFeature } from "./master-audio";
+import { reframeFeature } from "./reframe";
 import { shapesFeature } from "./shapes";
 import { speedFeature } from "./speed";
 import { subtitlesFeature } from "./subtitles";
@@ -37,6 +38,7 @@ export const EDITOR_FEATURES = [
   shapesFeature,
   subtitlesFeature,
   layersFeature,
+  reframeFeature,
 ] as const;
 
 /** Every feature operation schema, as a typed tuple so `EditorOperation` stays precise. */
@@ -56,6 +58,7 @@ const featureOperations = [
   ...shapesFeature.operations,
   ...subtitlesFeature.operations,
   ...layersFeature.operations,
+  ...reframeFeature.operations,
 ] as const;
 type SchemasOf<Operations extends readonly { schema: unknown }[]> = {
   [Index in keyof Operations]: Operations[Index] extends { schema: infer Schema } ? Schema : never;

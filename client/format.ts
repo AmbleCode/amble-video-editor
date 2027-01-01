@@ -105,6 +105,8 @@ export function friendlyError(code: string): string {
     return "Choose what to change: normalize, limiter, or both.";
   if (code === "VIDEO_EDITOR_MASTER_TARGET")
     return "Give a loudness target as a number or a name, not both.";
+  if (code === "VIDEO_EDITOR_REFRAME_SIZE")
+    return "That shape would make the picture smaller than the editor allows. Pick another ratio.";
   if (code === "VIDEO_EDITOR_SILENCE_SPAN") return "A silence span must end after it starts.";
   if (code === "VIDEO_EDITOR_SILENCE_RANGE")
     return "A silence span lies outside the selected clip. Find the silences again; the clip may have moved.";
@@ -165,6 +167,7 @@ export function friendlyError(code: string): string {
   if (code === "VIDEO_EDITOR_AUDIO_DUCK_SOURCE")
     return "Choose a different audio or video track as the voice to duck under.";
   if (code === "VIDEO_EDITOR_AUDIO_UNSUPPORTED") return "this browser cannot render audio offline";
+  if (code === "VIDEO_EDITOR_AUDIO_NO_TRACK") return "this media has no sound";
   if (code === "VIDEO_EDITOR_AUDIO_DECODE") return "some media audio could not be decoded";
   if (code === "VIDEO_EDITOR_AUDIO_SOURCE_UNAVAILABLE")
     return "some media audio could not be read; close and reopen the project, then try again";

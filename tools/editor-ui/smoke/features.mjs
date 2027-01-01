@@ -2,7 +2,7 @@
 // and the interface itself for what has no operation. Every check is separate and reported, so one
 // failure does not hide the rest.
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, copyFile } from "node:fs/promises";
 import path from "node:path";
 
 // Public-domain speech (J. F. Kennedy, 1961) as shipped in whisper.cpp; a test input only.
@@ -11,10 +11,13 @@ const SPEECH = {
   sha256: "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
 };
 
-/** Two short shots with a hard cut and a tone, or a stretch of speech, recorded in the frame as WebM. */
-async function makeVideo(frame, colours, voice) {
+/**
+ * Two short shots with a hard cut and a tone, or a stretch of speech, recorded in the frame as WebM.
+ * `videoFrom` holds the picture back that many milliseconds, so the sound starts before it.
+ */
+async function makeVideo(frame, colours, voice, videoFrom = 0) {
   return Buffer.from(
-    await frame.evaluate(async ({ shades, voice }) => {
+    await frame.evaluate(async ({ shades, voice, videoFrom }) => {
       const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 180 });
       const context = canvas.getContext("2d");
       const audio = new AudioContext();
@@ -27,7 +30,9 @@ async function makeVideo(frame, colours, voice) {
         sound = audio.createOscillator();
       }
       sound.connect(sink);
-      const stream = canvas.captureStream(30);
+      // At a rate of 0 the recording gets only the frames asked for below.
+      const stream = canvas.captureStream(videoFrom ? 0 : 30);
+      const [picture] = stream.getVideoTracks();
       stream.addTrack(sink.stream.getAudioTracks()[0]);
       const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8,opus" });
       const parts = [];
@@ -35,10 +40,12 @@ async function makeVideo(frame, colours, voice) {
       const started = performance.now();
       const draw = setInterval(() => {
         const second = (performance.now() - started) / 1000;
+        if (second * 1000 < videoFrom) return;
         context.fillStyle = shades[second < 2 ? 0 : 1];
         context.fillRect(0, 0, 320, 180);
         context.fillStyle = "#fff";
         context.fillRect(40 + second * 40, 60, 48, 48);
+        if (videoFrom) picture.requestFrame();
       }, 33);
       recorder.start();
       if (voice) sound.start(audio.currentTime + voice.at, voice.from, voice.length);
@@ -51,7 +58,7 @@ async function makeVideo(frame, colours, voice) {
       clearInterval(draw);
       await audio.close();
       return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
-    }, { shades: colours, voice: voice && { ...voice, bytes: [...voice.bytes] } }),
+    }, { shades: colours, voice: voice && { ...voice, bytes: [...voice.bytes] }, videoFrom }),
   );
 }
 
@@ -219,6 +226,27 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     const track = await tool("get_motion_track", { clipId: videoClip.id });
     if (!track) throw new Error("no track was saved");
   });
+  await feature("motion tracking: footage whose picture starts late", async () => {
+    const file = path.join(folder, "late-picture.webm");
+    await writeFile(file, await makeVideo(frame(), ["#161", "#611"], undefined, 1000));
+    const [item] = await importFiles([file]);
+    const trackIds = async () => {
+      const tracks = await tool("list_tracks");
+      return (Array.isArray(tracks) ? tracks : tracks.tracks).map((track) => track.id);
+    };
+    const had = new Set(await trackIds());
+    await tool("add_track", { trackType: "video" });
+    const trackId = (await trackIds()).find((id) => !had.has(id));
+    try {
+      await tool("add_clip", { trackId, mediaId: item.id, startTime: 30 });
+      const clip = (await clips()).find((each) => each.mediaId === item.id);
+      await tool("track_motion", { clipId: clip.id });
+    } finally {
+      // Later checks and exports see the timeline as it was.
+      await tool("remove_track", { trackId });
+      await tool("delete_media", { mediaId: item.id });
+    }
+  });
   await feature("multicam", async () => {
     await tool("create_multicam", {
       mediaIds: [idOf("camera-1"), idOf("camera-2")],
@@ -367,13 +395,49 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await tool("redo");
     if ((await clips()).length !== before) throw new Error("redo did not restore the timeline");
   });
+  await feature("history: quick moves of different clips undo separately", async () => {
+    const read = async (clipId) => {
+      const data = await tool("get_clip", { clipId });
+      const start = (data?.clip ?? data)?.startTime ?? (data?.clip ?? data)?.start;
+      if (!Number.isFinite(start)) throw new Error(`no start time: ${JSON.stringify(data).slice(0, 200)}`);
+      return start;
+    };
+    const ids = [(await clipOf(idOf("camera-1"))).id, (await clipOf(idOf("speech"))).id];
+    const before = [await read(ids[0]), await read(ids[1])];
+    for (const [at, clipId] of ids.entries()) {
+      await tool("move_clip", { clipId, startTime: before[at] + 0.5 });
+    }
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+    await tool("undo");
+    if (!near(await read(ids[1]), before[1])) throw new Error("undo did not restore the last move");
+    if (!near(await read(ids[0]), before[0] + 0.5)) throw new Error("one undo reverted both moves");
+    await tool("undo");
+    if (!near(await read(ids[0]), before[0])) throw new Error("the first move was not restored");
+  });
   /** Checks a rendered file's container, and imports it again to prove it decodes. */
   async function checked(file, magic) {
     const bytes = await readFile(file);
     if (!magic(bytes)) {
       throw new Error(`not the asked container: ${bytes.subarray(0, 16).toString("hex")}`);
     }
-    const [item] = await importFiles([file]);
+    const said = [];
+    const hear = (message) => said.push(`${message.type()}: ${message.text()}`.slice(0, 300));
+    page.on("console", hear);
+    const [item] = await importFiles([file])
+      .catch(async (error) => {
+        // The editor says why in its task list, which loads when it is opened.
+        await frame().getByText(/task failed/u).first().click({ timeout: 5000 }).catch(() => undefined);
+        await page.waitForTimeout(5000);
+        const text = await frame().locator("body").innerText();
+        const at = text.search(/tasks? failed/iu);
+        const why = text.slice(Math.max(0, at - 100), at + 900).replace(/\s+/gu, " ");
+        await page.screenshot({ path: path.join(folder, "import-tasks.png") });
+        await page.keyboard.press("Escape");
+        throw new Error(
+          `${error.message} (${bytes.length} bytes): ${why} | console: ${said.slice(-15).join(" / ")}`,
+        );
+      })
+      .finally(() => page.off("console", hear));
     const duration = item.durationSec;
     if (!(duration > 1)) {
       throw new Error(`the exported file has no duration: ${JSON.stringify(item).slice(0, 300)}`);
@@ -417,14 +481,38 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
   await feature("agent video export: chosen size", () =>
     rendered("export_video", { format: "mp4", width: 640, height: 360 }, isMp4),
   );
-  await feature("agent audio export: WAV", () =>
-    rendered("export_audio", { format: "wav" }, isWave),
-  );
+  // Each must be its own format, not WAV data under another name, and import again. The files are
+  // kept for check-audio.mjs, which decodes them with FFmpeg's tools.
+  const audioMagic = {
+    wav: isWave,
+    mp3: (bytes) =>
+      bytes.toString("latin1", 0, 3) === "ID3" || (bytes[0] === 0xff && (bytes[1] & 0xe6) === 0xe2),
+    aac: (bytes) => bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0,
+    flac: (bytes) => bytes.toString("latin1", 0, 4) === "fLaC",
+    ogg: (bytes) =>
+      bytes.toString("latin1", 0, 4) === "OggS" && bytes.subarray(0, 80).includes("OpusHead"),
+  };
+  for (const [format, magic] of Object.entries(audioMagic)) {
+    await feature(`agent audio export: ${format.toUpperCase()} is that format`, async () => {
+      const out = await tool("export_audio", { format });
+      if (!out?.path) throw new Error(`no file: ${JSON.stringify(out).slice(0, 200)}`);
+      const file = await readExport(out.path);
+      await copyFile(file, path.join(folder, `audio-export.${format}`));
+      return checked(file, magic);
+    });
+  }
+  await feature("agent audio export: a format the editor lacks is refused", async () => {
+    const answer = await run("export_audio", { format: "ac3" });
+    if (answer.ok || !/not available/u.test(JSON.stringify(answer.result))) {
+      throw new Error(JSON.stringify(answer.result).slice(0, 300));
+    }
+  });
   await feature("export from the Export button downloads a file", async () => {
     await frame().getByRole("button", { name: "Export", exact: true }).first().click();
     const dialog = frame().getByRole("dialog");
     await dialog.getByRole("button", { name: /^Export/u }).last().click();
-    const file = await takeDownload(600_000);
+    // A full-size render on a runner with no GPU takes about 7 minutes, and slower runners past 10.
+    const file = await takeDownload(1_200_000);
     const bytes = await readFile(file);
     await page.keyboard.press("Escape");
     if (!isMp4(bytes) && !isWebm(bytes)) throw new Error("not a video file");

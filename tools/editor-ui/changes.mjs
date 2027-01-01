@@ -45,6 +45,35 @@ export const REWRITES = {
         "        }\n        $&",
     ],
     [/setEncoderBackendFactory\(\(\) => nativeBackendFactory\(\)\);/, "setEncoderBackendFactory(null);"],
+    // An unknown audio format was rendered as WAV. Refuse it instead.
+    [
+      /const format = typeof params\.format === "string" \? params\.format : "wav";(?=\r?\n\s*const loudness)/,
+      'const format = typeof params.format === "string" ? params.format.toLowerCase() : "wav";\n' +
+        '        if (!AUDIO_FORMATS.has(format as AudioExportSettings["format"])) {\n' +
+        "          return { ok: false, error: `Audio export to ${format} is not available. Use mp3, wav, aac, flac or ogg.` };\n" +
+        "        }",
+    ],
+  ],
+  // Upstream writes WAV data for AAC, FLAC and OGG audio, and ships no MP3 encoder. Amble's
+  // editor-ui-src/audio writes each format. Dolby audio needs FFmpeg, so it is not offered.
+  "packages/core/src/export/export-engine.ts": [
+    [
+      /private async encodeAudioWithMediaBunny\([\s\S]*?(?=\r?\n\s*\/\*\*\r?\n\s*\* AC-3)/,
+      "private async encodeAudioWithMediaBunny(buffer: AudioBuffer, settings: AudioExportSettings): Promise<Blob> {\n" +
+        "    return encodeAudioFile(this.mediabunny!, browserAudioCodec, buffer, settings);\n" +
+        "  }\n",
+    ],
+    [/\{\r?\n\s*id: "audio-ac3",[\s\S]*?id: "audio-eac3",[\s\S]*?bitrate: 256 \},\r?\n\s*\},/, ""],
+    [
+      /^/,
+      'import { encodeAudioFile } from "amble:audio-export";\nimport { browserAudioCodec } from "./browser-audio-codec";\n',
+    ],
+  ],
+  "apps/web/src/services/export-presets.ts": [
+    [/AUDIO_PRESETS\.push\(\r?\n\s*dolbyAudioPreset\([\s\S]*?\r?\n\);/, ""],
+  ],
+  "apps/web/src/components/editor/ExportDialog.tsx": [
+    [/DOLBY_VIDEO_CONTAINERS\.includes\(customSettings\.format\)/, "false"],
   ],
   // The speech model is part of the add-on, so nothing is downloaded on first use.
   "apps/web/src/components/editor/inspector/EnhanceSpeechSection.tsx": [
@@ -186,6 +215,30 @@ export const REWRITES = {
   ],
   "packages/core/src/multicam/silero-vad.ts": [
     [/"https:\/\/cdn\.jsdelivr\.net\/[^"]*silero_vad\.onnx"/, '"/models/silero/silero_vad.onnx"'],
+  ],
+  // A recording's picture can start after its sound (screen and browser recordings often do). The
+  // decoder has no frame for the time before it, which failed motion tracking; tracking reads the
+  // first frame there instead. Export and preview keep asking as before.
+  "packages/core/src/media/mediabunny-engine.ts": [
+    // The picker's MIME type comes from the computer: Windows calls an .aac file audio/vnd.dlna.adts,
+    // and .m4a is audio/x-m4a; the desktop app calls .flac audio/x-flac. The editor refused them,
+  // including its own AAC and FLAC exports.
+    [
+      /"audio\/aac",(?=\r?\n\s*"audio\/flac")/,
+      '$& "audio/vnd.dlna.adts", "audio/x-aac", "audio/x-hx-aac-adts", "audio/x-m4a", "audio/x-flac", "audio/x-wav",',
+    ],
+    [
+      /async getFrame\(timestamp: number\): Promise<OffscreenCanvas \| null> (\{[\s\S]*?)const framePromise = this\.decodeTail\.then\(\(\) => this\.getSequentialFrame\(timestamp\)\);/,
+      "async getFrame(timestamp: number, holdFirstFrame = false): Promise<OffscreenCanvas | null> $1" +
+        "const framePromise = this.decodeTail.then(async () => {\n" +
+        "      const track = this.videoTrack as { getFirstTimestamp(): Promise<number> } | null;\n" +
+        "      const first = holdFirstFrame && track ? await track.getFirstTimestamp() : timestamp;\n" +
+        "      return this.getSequentialFrame(Math.max(timestamp, first));\n" +
+        "    });",
+    ],
+  ],
+  "apps/web/src/services/motion-tracking-source.ts": [
+    [/decoder\.getFrame\(sourceTime\(\(frame \+ frameOffset\) \/ frameRate\)/, "$&, true"],
   ],
   // FFmpeg's WebAssembly core is built with GPL encoders, so it is not shipped. Say so at once.
   "packages/core/src/media/ffmpeg-fallback.ts": [

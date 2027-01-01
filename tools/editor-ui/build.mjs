@@ -2,6 +2,7 @@
 //
 //   node tools/editor-ui/build.mjs --upstream <checkout with dependencies installed> [--out <dir>]
 //     [--aac-encoder <your own build of @mediabunny/aac-encoder>]
+//     [--mp3-encoder <your own build of @mediabunny/mp3-encoder>]
 //
 // The checkout is used as scratch space (a folder is added under apps/web); its source is not edited.
 // Install its dependencies with scripts off: pnpm install --frozen-lockfile --ignore-scripts
@@ -41,7 +42,12 @@ if (execFileSync("git", ["-C", upstream, "diff", "--stat", "HEAD"]).toString().t
 }
 
 const pins = JSON.parse(readFileSync(path.join(here, "replacements.json"), "utf8"));
-const ownEncoder = option("--aac-encoder");
+const own = Object.fromEntries(
+  [
+    ["@mediabunny/aac-encoder", option("--aac-encoder")],
+    ["@mediabunny/mp3-encoder", option("--mp3-encoder")],
+  ].filter(([, folder]) => folder),
+);
 
 const app = path.join(upstream, "apps/web");
 const staging = path.join(app, "amble");
@@ -53,7 +59,14 @@ cpSync(path.join(here, "changes.mjs"), path.join(staging, "changes.mjs"));
 for (const name of ["vite.config.mjs", "replacements.json", "mediabunny-compat.mjs"]) {
   cpSync(path.join(here, name), path.join(staging, name));
 }
-await stagePackages({ pins, staging, ownEncoder });
+// Keep website demos out of the staged public tree before Vite copies static files.
+const publicSource = path.join(app, "public");
+const demos = path.join(publicSource, "demos");
+cpSync(publicSource, path.join(staging, "public"), {
+  recursive: true,
+  filter: (file) => file !== demos,
+});
+await stagePackages({ pins, staging, own });
 
 const vite = path.join(app, "node_modules/vite/bin/vite.js");
 const built = path.join(staging, "dist");
@@ -118,7 +131,7 @@ for (const name of urls(faces.filter(excluded).join(""))) {
 writeFileSync(fontCss, kept);
 
 cpSync(path.join(upstream, pin.licenceFile), path.join(built, "LICENSE.txt"));
-await writeSources({ pins, built, ownEncoder });
+await writeSources({ pins, built, own, upstream, commit: pin.commit });
 const notices = writeNotices({
   out: built,
   moduleIds: readFileSync(modules, "utf8").split("\n").filter(Boolean),
@@ -127,6 +140,8 @@ const notices = writeNotices({
   apache: path.join(root, "LICENSE"),
   models: extra.notices,
   encoder: path.join(staging, "replaced/node_modules/@mediabunny/aac-encoder"),
+  lame: path.join(staging, "replaced/node_modules/@mediabunny/mp3-encoder/licenses/lame"),
+  libflac: path.join(staging, "replaced/node_modules/@mediabunny/flac-encoder/licenses/libflac"),
   vendored: [path.join(root, "vendor")],
 });
 console.log(

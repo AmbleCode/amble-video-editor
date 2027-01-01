@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import {
   CAPTION_MODEL,
   CAPTION_RUNTIME_FILES,
+  captionInstallName,
   type CaptionModelFile,
   type CaptionModelState,
 } from "../shared/captions";
@@ -51,6 +52,9 @@ export class CaptionModelStore {
   private running: Promise<void> | null = null;
   private runtimeChecked: { ok: boolean; reason: string | null } | null = null;
 
+  /** Resolves when the model files that arrived with the add-on are in place. */
+  private readonly adopted: Promise<void>;
+
   constructor(private readonly options: CaptionStoreOptions) {
     this.manifest = options.manifest ?? CAPTION_MODEL;
     this.fetchImpl = options.fetch ?? fetch;
@@ -67,6 +71,37 @@ export class CaptionModelStore {
       file: null,
       error: null,
     };
+    this.adopted = this.adopt().catch(() => undefined);
+  }
+
+  /**
+   * Moves the model Amble downloaded with the add-on into the model folder, each file only after
+   * its size and SHA-256 match the pin. Anything missing or different is left for `start()`.
+   */
+  private async adopt(): Promise<void> {
+    const source = this.options.pluginDirectory;
+    if (!source) return;
+    let complete = true;
+    for (const file of this.manifest.files) {
+      const target = this.filePath(file.name);
+      if (await this.hasFile(target, file.bytes)) continue;
+      const arrived = path.join(source, "installed-files", captionInstallName(file.name));
+      if (!(await this.hasFile(arrived, file.bytes)) || (await sha256(arrived)) !== file.sha256) {
+        complete = false;
+        continue;
+      }
+      await mkdir(path.dirname(target), { recursive: true });
+      await rename(arrived, target).catch(() => copyFile(arrived, target));
+    }
+    if (complete) await this.writeMarker();
+  }
+
+  private async writeMarker(): Promise<void> {
+    await mkdir(this.directory, { recursive: true });
+    await writeFile(
+      path.join(this.directory, "ready.json"),
+      JSON.stringify({ revision: this.manifest.revision, at: new Date().toISOString() }),
+    );
   }
 
   private total(): number {
@@ -124,6 +159,7 @@ export class CaptionModelStore {
   }
 
   async status(): Promise<CaptionStatus> {
+    await this.adopted;
     if (this.state.status !== "downloading") {
       const bytes = await this.present();
       const ready = bytes === this.total() && (await this.marker());
@@ -216,10 +252,7 @@ export class CaptionModelStore {
         });
         finished += file.bytes;
       }
-      await writeFile(
-        path.join(this.directory, "ready.json"),
-        JSON.stringify({ revision: this.manifest.revision, at: new Date().toISOString() }),
-      );
+      await this.writeMarker();
       this.state = {
         status: "ready",
         bytesDone: finished,
@@ -295,6 +328,7 @@ export class CaptionModelStore {
 
   /** Removes the downloaded model. A running download is cancelled first. */
   async delete(): Promise<CaptionStatus> {
+    await this.adopted;
     await this.cancel();
     await rm(path.join(this.options.dataDirectory, "captions", this.manifest.id), {
       recursive: true,

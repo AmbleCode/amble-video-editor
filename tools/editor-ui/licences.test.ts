@@ -33,8 +33,13 @@ describe("declared licences", () => {
     }
   });
 
-  it("passes exactly the two approved copyleft components", () => {
-    expect(Object.keys(APPROVED)).toEqual(["@mediabunny/aac-encoder@1.66.8", "mediabunny@1.25.3"]);
+  it("passes exactly the approved copyleft components", () => {
+    expect(Object.keys(APPROVED)).toEqual([
+      "@mediabunny/aac-encoder@1.66.8",
+      "@mediabunny/flac-encoder@1.66.8",
+      "@mediabunny/mp3-encoder@1.66.8",
+      "mediabunny@1.25.3",
+    ]);
     expect(refusedPackages(Object.entries(APPROVED).map(([n, l]) => listed(n, l)))).toEqual([]);
   });
 
@@ -94,6 +99,26 @@ describe("code compiled into shipped files", () => {
       "x264 (GPL-2.0-or-later) in editor-web/vendor/x/x264.wasm",
     ]);
   });
+});
+
+it("passes LAME only in its own file", () => {
+  const root = folder({
+    "assets/mediabunny-mp3-encoder-a1.js": "Failed to initialize the MP3 encoder.",
+    "assets/index-a1.js": "Failed to initialize the MP3 encoder.",
+  });
+  expect(refusedFiles([root])).toEqual(["LAME (LGPL-2.0-or-later) in editor-web/assets/index-a1.js"]);
+});
+
+it("the written notices name the LAME source", () => {
+  const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
+  const pins = JSON.parse(read("./replacements.json"));
+  for (const file of ["./licences/copyleft.txt", "../../NOTICE.md"]) {
+    const text = read(file);
+    expect(text).toContain(`LAME ${pins.sources.lame.version}`);
+    for (const name of ["mp3-encoder", "flac-encoder"]) {
+      expect(text).toContain(pins.packages[`@mediabunny/${name}`].version);
+    }
+  }
 });
 
 it("the written notices name the pinned versions", () => {
