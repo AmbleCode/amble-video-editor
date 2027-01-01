@@ -73,7 +73,7 @@ const reframeProject = defineFeatureOperation(
 export const reframeFeature = {
   id: "reframe",
   title: "Reframe project",
-  status: { schema: true, operations: true, render: true, ui: false },
+  status: { schema: true, operations: true, render: true, ui: true },
   operations: [reframeProject] as const,
   validators: [],
   capabilities: {

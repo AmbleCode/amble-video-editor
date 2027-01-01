@@ -5,6 +5,7 @@ import { NUMERIC, numberDraft } from "../format";
 import { useEditorTheme, useStyles } from "../theme";
 import { Action, Field } from "../ui";
 import { MasterAudioSection } from "./master-audio";
+import { ReframeSection } from "./reframe";
 import type { InspectorTabProps } from "./types";
 
 function ProjectFields({
@@ -69,6 +70,7 @@ export function ProjectTab({ api, busy }: InspectorTabProps) {
   return (
     <View style={{ gap: 10 }}>
       <ProjectFields document={api.document} busy={busy} onApply={api.apply} />
+      <ReframeSection api={api} busy={busy} />
       <MasterAudioSection api={api} busy={busy} />
       <View style={styles.section}>
         <Text style={styles.text}>Project package</Text>
