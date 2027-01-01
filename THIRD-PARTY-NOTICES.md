@@ -83,3 +83,10 @@ guid-typescript, the ISC licence terms are:
 
 Transformers.js, @huggingface/jinja, @huggingface/tokenizers, protobufjs, long, flatbuffers and
 platform ship licence files, which are kept as `vendor/LICENSE-*.txt`. See [NOTICE](NOTICE).
+
+## Speech model
+
+Amble downloads the auto-captions model while installing the add-on: unmodified files of
+[Xenova/whisper-tiny.en](https://huggingface.co/Xenova/whisper-tiny.en) (revision
+79fb389fc764e7c395bd330e9531d9d32ada7049), an ONNX conversion of openai/whisper-tiny.en,
+licensed Apache-2.0 according to its model card.
