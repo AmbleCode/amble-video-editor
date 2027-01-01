@@ -11,10 +11,13 @@ const SPEECH = {
   sha256: "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
 };
 
-/** Two short shots with a hard cut and a tone, or a stretch of speech, recorded in the frame as WebM. */
-async function makeVideo(frame, colours, voice) {
+/**
+ * Two short shots with a hard cut and a tone, or a stretch of speech, recorded in the frame as WebM.
+ * `videoFrom` holds the picture back that many milliseconds, so the sound starts before it.
+ */
+async function makeVideo(frame, colours, voice, videoFrom = 0) {
   return Buffer.from(
-    await frame.evaluate(async ({ shades, voice }) => {
+    await frame.evaluate(async ({ shades, voice, videoFrom }) => {
       const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 180 });
       const context = canvas.getContext("2d");
       const audio = new AudioContext();
@@ -27,7 +30,9 @@ async function makeVideo(frame, colours, voice) {
         sound = audio.createOscillator();
       }
       sound.connect(sink);
-      const stream = canvas.captureStream(30);
+      // At a rate of 0 the recording gets only the frames asked for below.
+      const stream = canvas.captureStream(videoFrom ? 0 : 30);
+      const [picture] = stream.getVideoTracks();
       stream.addTrack(sink.stream.getAudioTracks()[0]);
       const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8,opus" });
       const parts = [];
@@ -35,10 +40,12 @@ async function makeVideo(frame, colours, voice) {
       const started = performance.now();
       const draw = setInterval(() => {
         const second = (performance.now() - started) / 1000;
+        if (second * 1000 < videoFrom) return;
         context.fillStyle = shades[second < 2 ? 0 : 1];
         context.fillRect(0, 0, 320, 180);
         context.fillStyle = "#fff";
         context.fillRect(40 + second * 40, 60, 48, 48);
+        if (videoFrom) picture.requestFrame();
       }, 33);
       recorder.start();
       if (voice) sound.start(audio.currentTime + voice.at, voice.from, voice.length);
@@ -51,7 +58,7 @@ async function makeVideo(frame, colours, voice) {
       clearInterval(draw);
       await audio.close();
       return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
-    }, { shades: colours, voice: voice && { ...voice, bytes: [...voice.bytes] } }),
+    }, { shades: colours, voice: voice && { ...voice, bytes: [...voice.bytes] }, videoFrom }),
   );
 }
 
@@ -218,6 +225,21 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     await tool("track_motion", { clipId: videoClip.id });
     const track = await tool("get_motion_track", { clipId: videoClip.id });
     if (!track) throw new Error("no track was saved");
+  });
+  await feature("motion tracking: footage whose picture starts late", async () => {
+    const file = path.join(folder, "late-picture.webm");
+    await writeFile(file, await makeVideo(frame(), ["#161", "#611"], undefined, 1000));
+    const [item] = await importFiles([file]);
+    const { trackId } = await tool("add_track", { trackType: "video" });
+    try {
+      await tool("add_clip", { trackId, mediaId: item.id, startTime: 30 });
+      const clip = (await clips()).find((each) => each.mediaId === item.id);
+      await tool("track_motion", { clipId: clip.id });
+    } finally {
+      // Later checks and exports see the timeline as it was.
+      await tool("remove_track", { trackId });
+      await tool("delete_media", { mediaId: item.id });
+    }
   });
   await feature("multicam", async () => {
     await tool("create_multicam", {
