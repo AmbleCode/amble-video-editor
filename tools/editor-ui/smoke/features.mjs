@@ -230,7 +230,13 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     const file = path.join(folder, "late-picture.webm");
     await writeFile(file, await makeVideo(frame(), ["#161", "#611"], undefined, 1000));
     const [item] = await importFiles([file]);
-    const { trackId } = await tool("add_track", { trackType: "video" });
+    const trackIds = async () => {
+      const tracks = await tool("list_tracks");
+      return (Array.isArray(tracks) ? tracks : tracks.tracks).map((track) => track.id);
+    };
+    const had = new Set(await trackIds());
+    await tool("add_track", { trackType: "video" });
+    const trackId = (await trackIds()).find((id) => !had.has(id));
     try {
       await tool("add_clip", { trackId, mediaId: item.id, startTime: 30 });
       const clip = (await clips()).find((each) => each.mediaId === item.id);
