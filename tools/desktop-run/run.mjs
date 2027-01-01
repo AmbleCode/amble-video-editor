@@ -98,7 +98,12 @@ const env = {
 };
 
 const results = [];
+// Editor operations answered since the last report, and whether every check that used one passed.
+const unreported = new Set();
+const tools = {};
 function report(name, passed, detail = "") {
+  for (const tool of unreported) tools[tool] = passed && tools[tool] !== false;
+  unreported.clear();
   results.push({ name, passed, detail });
   console.log(`${passed ? "ok  " : "FAIL"} ${name}${detail ? `: ${detail}` : ""}`);
 }
@@ -263,7 +268,9 @@ try {
       { id, call: { kind: "run", tool, args }, patience },
     );
     const result = typeof answer.result === "string" ? JSON.parse(answer.result) : answer.result;
-    return { ok: answer.ok && result?.ok !== false, result: result ?? answer.error };
+    const ok = answer.ok && result?.ok !== false;
+    if (ok) unreported.add(tool);
+    return { ok, result: result ?? answer.error };
   }
 
   // What the editor tells its panel: that the saved project is open, and how each save ended.
@@ -579,7 +586,7 @@ try {
 } finally {
   await writeFile(
     path.join(out, "desktop.json"),
-    JSON.stringify({ platform: process.platform, results, consoleErrors }, null, 1),
+    JSON.stringify({ platform: process.platform, results, tools, consoleErrors }, null, 1),
   );
   try {
     cli("daemon", "stop", "--force");
