@@ -221,10 +221,11 @@ export const REWRITES = {
   // first frame there instead. Export and preview keep asking as before.
   "packages/core/src/media/mediabunny-engine.ts": [
     // The picker's MIME type comes from the computer: Windows calls an .aac file audio/vnd.dlna.adts,
-    // and .m4a is audio/x-m4a. The editor refused both, including its own AAC export.
+    // and .m4a is audio/x-m4a; the desktop app calls .flac audio/x-flac. The editor refused them,
+  // including its own AAC and FLAC exports.
     [
       /"audio\/aac",(?=\r?\n\s*"audio\/flac")/,
-      '$& "audio/vnd.dlna.adts", "audio/x-aac", "audio/x-hx-aac-adts", "audio/x-m4a",',
+      '$& "audio/vnd.dlna.adts", "audio/x-aac", "audio/x-hx-aac-adts", "audio/x-m4a", "audio/x-flac", "audio/x-wav",',
     ],
     [
       /async getFrame\(timestamp: number\): Promise<OffscreenCanvas \| null> (\{[\s\S]*?)const framePromise = this\.decodeTail\.then\(\(\) => this\.getSequentialFrame\(timestamp\)\);/,
