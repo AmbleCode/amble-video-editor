@@ -169,7 +169,7 @@ panel or **Open video editor** in the command center.
    `trim_clip` operation and the returned revision. The panel polls the same project.
 3. Undo the agent edit manually, then make a manual cut and ask the agent to read
    the new revision.
-4. Export WebM. If the panel is open, it claims and renders the queued job. Save the
+4. Export WebM or MP4 (MP4 is offered when the browser can encode H.264). If the panel is open, it claims and renders the queued job. Save the
    completed output from **Exports**.
 
 ## Tracks and clip operations
