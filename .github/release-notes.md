@@ -1,4 +1,4 @@
-# Amble Video Editor 0.2.5
+# Amble Video Editor 0.2.6
 
-- The auto-captions speech model (Whisper tiny, English, 41 MiB) now arrives when the add-on is installed, on Amble 0.2.10 or newer. Older versions still offer it as a download in the captions panel.
+- The Project tab has a Reframe control: pick a ratio and contain or cover, with one undo step.
 - Needs Amble 0.2.4 or newer.

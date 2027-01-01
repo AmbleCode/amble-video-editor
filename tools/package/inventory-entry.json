@@ -1,7 +1,7 @@
 {
   "id": "video-editor",
   "directory": "app/extensions/video-editor",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "delivery": "candidate",
   "requiredNotices": [
     "LICENSE",
@@ -85,6 +85,7 @@
     "client/inspector/index.ts",
     "client/inspector/master-audio.tsx",
     "client/inspector/project.tsx",
+    "client/inspector/reframe.tsx",
     "client/inspector/shape.tsx",
     "client/inspector/speed.tsx",
     "client/inspector/style-controls.tsx",
