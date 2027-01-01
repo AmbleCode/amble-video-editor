@@ -261,5 +261,6 @@ jobs:
             ${{ runner.temp }}/desktop-run/*.png
             ${{ runner.temp }}/desktop-run/*.json
             ${{ runner.temp }}/desktop-run/*.log
+            ${{ runner.temp }}/desktop-run/audio-export.*
           if-no-files-found: ignore
           retention-days: 7

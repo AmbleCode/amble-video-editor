@@ -420,7 +420,15 @@ export async function proveFeatures({ page, frame, run, takeDownload, readExport
     if (!magic(bytes)) {
       throw new Error(`not the asked container: ${bytes.subarray(0, 16).toString("hex")}`);
     }
-    const [item] = await importFiles([file]);
+    const [item] = await importFiles([file]).catch(async (error) => {
+      // The editor says why in its task list.
+      await frame().getByText(/task failed/u).first().click({ timeout: 5000 }).catch(() => undefined);
+      const text = await frame().locator("body").innerText();
+      const at = text.search(/fail/iu);
+      const why = text.slice(Math.max(0, at - 200), at + 600).replace(/\s+/gu, " ");
+      await page.keyboard.press("Escape");
+      throw new Error(`${error.message} (${bytes.length} bytes): ${why}`);
+    });
     const duration = item.durationSec;
     if (!(duration > 1)) {
       throw new Error(`the exported file has no duration: ${JSON.stringify(item).slice(0, 300)}`);
