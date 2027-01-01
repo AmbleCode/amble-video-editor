@@ -69,6 +69,14 @@ export const REWRITES = {
       'import { encodeAudioFile } from "amble:audio-export";\nimport { browserAudioCodec } from "./browser-audio-codec";\n',
     ],
   ],
+  // The picker's MIME type comes from the computer: Windows calls an .aac file audio/vnd.dlna.adts,
+  // and .m4a is audio/x-m4a. The editor refused both, including its own AAC export.
+  "packages/core/src/media/mediabunny-engine.ts": [
+    [
+      /"audio\/aac",(?=\r?\n\s*"audio\/flac")/,
+      '$& "audio/vnd.dlna.adts", "audio/x-aac", "audio/x-hx-aac-adts", "audio/x-m4a",',
+    ],
+  ],
   "apps/web/src/services/export-presets.ts": [
     [/AUDIO_PRESETS\.push\(\r?\n\s*dolbyAudioPreset\([\s\S]*?\r?\n\);/, ""],
   ],
