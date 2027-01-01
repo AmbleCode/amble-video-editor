@@ -16,16 +16,16 @@ async function download({ tarball, integrity }) {
 }
 
 /**
- * Unpacks the replacement packages into <staging>/replaced/node_modules. `ownEncoder` is a folder
- * holding a person's own build of the AAC encoder, used instead of the pinned one.
+ * Unpacks the replacement packages into <staging>/replaced/node_modules. `own` maps a package name
+ * to a folder holding a person's own build of it, used instead of the pinned one.
  */
-export async function stagePackages({ pins, staging, ownEncoder }) {
+export async function stagePackages({ pins, staging, own }) {
   const replaced = path.join(staging, "replaced");
   for (const [name, pin] of Object.entries(pins.packages)) {
     const folder = path.join(replaced, "node_modules", name);
     mkdirSync(folder, { recursive: true });
-    if (ownEncoder && name === "@mediabunny/aac-encoder") {
-      cpSync(ownEncoder, folder, { recursive: true });
+    if (own[name]) {
+      cpSync(own[name], folder, { recursive: true });
       continue;
     }
     const archive = `${path.basename(name)}-${pin.version}.tgz`;
@@ -37,10 +37,10 @@ export async function stagePackages({ pins, staging, ownEncoder }) {
 }
 
 /** Writes the corresponding source of the MPL and LGPL components into <built>/source. */
-export async function writeSources({ pins, built, ownEncoder, upstream, commit }) {
+export async function writeSources({ pins, built, own, upstream, commit }) {
   const folder = path.join(built, "source");
   mkdirSync(folder, { recursive: true });
-  const { mediabunny, ffmpeg } = pins.sources;
+  const { mediabunny, lame, ffmpeg } = pins.sources;
   writeFileSync(
     path.join(folder, `mediabunny-${mediabunny.version}.tgz`),
     await download(mediabunny),
@@ -50,13 +50,16 @@ export async function writeSources({ pins, built, ownEncoder, upstream, commit }
     throw new Error("The Mediabunny source patch does not match the reviewed OpenReel patch.");
   }
   writeFileSync(path.join(folder, path.basename(mediabunny.patch.path)), patch);
+  const keep = async (name, pin) =>
+    writeFileSync(path.join(folder, `${name}-${pin.version}.tgz`), await download(pin));
   // A person's own encoder has its own source; the pinned one would describe the wrong binary.
-  if (ownEncoder) return;
-  const encoder = pins.packages["@mediabunny/aac-encoder"];
-  writeFileSync(
-    path.join(folder, `mediabunny-aac-encoder-${encoder.version}.tgz`),
-    await download(encoder),
-  );
+  if (!own["@mediabunny/mp3-encoder"]) {
+    await keep("mediabunny-mp3-encoder", pins.packages["@mediabunny/mp3-encoder"]);
+    writeFileSync(path.join(folder, `lame-${lame.version}.tar.gz`), await download(lame));
+  }
+  await keep("mediabunny-flac-encoder", pins.packages["@mediabunny/flac-encoder"]);
+  if (own["@mediabunny/aac-encoder"]) return;
+  await keep("mediabunny-aac-encoder", pins.packages["@mediabunny/aac-encoder"]);
   const checkout = mkdtempSync(path.join(os.tmpdir(), "amble-ffmpeg-source-"));
   const git = (...args) => execFileSync("git", ["-C", checkout, ...args], { stdio: "inherit" });
   try {

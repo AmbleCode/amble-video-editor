@@ -35,12 +35,13 @@ function ambleChanges({ worker = false } = {}) {
     enforce: "pre",
     async resolveId(specifier, importer, options) {
       if (!importer || specifier.startsWith("\0")) return null;
+      if (specifier === "amble:audio-export") return `${staging}/src/audio/export-audio.ts`;
       if (Object.hasOwn(replacements, specifier)) {
         return `${replaced}/${specifier}/${replacements[specifier].entry}`;
       }
       if (specifier === "mediabunny") {
         const from = slashed(importer);
-        if (from.startsWith(`${replaced}/@mediabunny/aac-encoder/`)) return compat;
+        if (from.startsWith(`${replaced}/@mediabunny/`)) return compat;
         if (from === compat) {
           return this.resolve(specifier, mediabunnyUser, { ...options, skipSelf: true });
         }
