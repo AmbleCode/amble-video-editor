@@ -69,14 +69,6 @@ export const REWRITES = {
       'import { encodeAudioFile } from "amble:audio-export";\nimport { browserAudioCodec } from "./browser-audio-codec";\n',
     ],
   ],
-  // The picker's MIME type comes from the computer: Windows calls an .aac file audio/vnd.dlna.adts,
-  // and .m4a is audio/x-m4a. The editor refused both, including its own AAC export.
-  "packages/core/src/media/mediabunny-engine.ts": [
-    [
-      /"audio\/aac",(?=\r?\n\s*"audio\/flac")/,
-      '$& "audio/vnd.dlna.adts", "audio/x-aac", "audio/x-hx-aac-adts", "audio/x-m4a",',
-    ],
-  ],
   "apps/web/src/services/export-presets.ts": [
     [/AUDIO_PRESETS\.push\(\r?\n\s*dolbyAudioPreset\([\s\S]*?\r?\n\);/, ""],
   ],
@@ -228,10 +220,16 @@ export const REWRITES = {
   // decoder has no frame for the time before it, which failed motion tracking; tracking reads the
   // first frame there instead. Export and preview keep asking as before.
   "packages/core/src/media/mediabunny-engine.ts": [
+    // The picker's MIME type comes from the computer: Windows calls an .aac file audio/vnd.dlna.adts,
+    // and .m4a is audio/x-m4a. The editor refused both, including its own AAC export.
     [
-      /async getFrame\(timestamp: number\): Promise<OffscreenCanvas \| null> \{\s*const framePromise = this\.decodeTail\.then\(\(\) => this\.getSequentialFrame\(timestamp\)\);/,
-      "async getFrame(timestamp: number, holdFirstFrame = false): Promise<OffscreenCanvas | null> {\n" +
-        "    const framePromise = this.decodeTail.then(async () => {\n" +
+      /"audio\/aac",(?=\r?\n\s*"audio\/flac")/,
+      '$& "audio/vnd.dlna.adts", "audio/x-aac", "audio/x-hx-aac-adts", "audio/x-m4a",',
+    ],
+    [
+      /async getFrame\(timestamp: number\): Promise<OffscreenCanvas \| null> (\{[\s\S]*?)const framePromise = this\.decodeTail\.then\(\(\) => this\.getSequentialFrame\(timestamp\)\);/,
+      "async getFrame(timestamp: number, holdFirstFrame = false): Promise<OffscreenCanvas | null> $1" +
+        "const framePromise = this.decodeTail.then(async () => {\n" +
         "      const track = this.videoTrack as { getFirstTimestamp(): Promise<number> } | null;\n" +
         "      const first = holdFirstFrame && track ? await track.getFirstTimestamp() : timestamp;\n" +
         "      return this.getSequentialFrame(Math.max(timestamp, first));\n" +
